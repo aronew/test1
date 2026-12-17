@@ -320,7 +320,7 @@ export class Chunks {
       let sx = px;
       while (sx < px + C) {
         const seg = r.range(10, 26);
-        ctx.fillStyle = `rgba(236,228,210,${r.range(0.36, 0.62)})`;
+        ctx.fillStyle = `rgba(236,228,210,${r.range(0.22, 0.42)})`;
         ctx.fillRect(sx, py, Math.min(seg, px + C - sx), 2.2);
         sx += seg + r.range(1, 5);
       }
@@ -328,14 +328,14 @@ export class Chunks {
       if (m > 0.47 && above !== T.RollGap) {
         const k = clamp((m - 0.47) * 5, 0, 1);
         const n = Math.round(4 + k * 7);
-        for (let i = 0; i < n; i++) dab(ctx, px + r.range(0, C), py + r.range(1, 7), r.range(5, 11), r.range(2.5, 5), r.range(-0.2, 0.2), shade(r.pick(MOSS), r.range(0.8, 1.15)), r.range(0.6, 0.95));
+        for (let i = 0; i < n; i++) dab(ctx, px + r.range(0, C), py + r.range(1, 7), r.range(5, 11), r.range(2.5, 5), r.range(-0.2, 0.2), shade(r.pick(MOSS), r.range(0.6, 0.88)), r.range(0.6, 0.95));
         if (above === T.Air) {
           // grass standing in front of whoever walks here
           ctx.lineCap = 'round';
           const blades = Math.round(3 + k * 9);
           for (let i = 0; i < blades; i++) {
             const bx = px + r.range(1, C - 1), bh = r.range(5, 14 + k * 5), lean = r.range(-5, 5);
-            ctx.strokeStyle = rgbCss(shade(r.pick(MOSS), r.range(0.85, 1.35)));
+            ctx.strokeStyle = rgbCss(shade(r.pick(MOSS), r.range(0.58, 0.95)));
             ctx.lineWidth = r.range(1.4, 2.6);
             ctx.beginPath();
             ctx.moveTo(bx, py + 3);

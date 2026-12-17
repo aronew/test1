@@ -488,8 +488,8 @@ export class Player {
 
         // ladders
         const cx = Math.floor(b.x);
-        if (ay < 0 && L.ladder(cx, Math.floor(b.y - 0.6)) && !aiming) { this.enterLadder(cx); break; }
-        if (ay > 0 && b.onGround && L.ladder(cx, Math.floor(b.y + 0.1)) && this.jumpBuf <= 0) { this.enterLadder(cx); b.y += 0.12; break; }
+        if (ay < 0 && L.climbable(cx, Math.floor(b.y - 0.6)) && !aiming) { this.enterLadder(cx); break; }
+        if (ay > 0 && b.onGround && L.climbable(cx, Math.floor(b.y + 0.1)) && this.jumpBuf <= 0) { this.enterLadder(cx); b.y += 0.12; break; }
 
         if (this.jumpBuf > 0) {
           const onPlank = b.onGround && !this.solidUnderFeet(w);
@@ -596,7 +596,7 @@ export class Player {
         this.airJumps = 1; this.airDash = 1;
         let ny = b.y + b.vy * dt;
         if (b.vy < 0) {
-          if (!L.ladder(cx, Math.floor(ny - 0.05))) {
+          if (!L.climbable(cx, Math.floor(ny - 0.05))) {
             // over the top: step onto whatever the ladder leads to
             ny = Math.floor(ny - 0.05) + 1;
             b.y = ny; b.vy = 0; b.onGround = true;
@@ -606,7 +606,7 @@ export class Player {
           if (L.solid(cx, Math.floor(ny - b.h))) ny = b.y;
         } else if (b.vy > 0) {
           if (L.solid(cx, Math.floor(ny))) { b.y = Math.floor(ny); b.vy = 0; b.onGround = true; this.setState('normal'); break; }
-          if (!L.ladder(cx, Math.floor(ny - 0.05)) && !L.ladder(cx, Math.floor(ny + 0.3))) { b.y = ny; this.setState('normal'); break; }
+          if (!L.climbable(cx, Math.floor(ny - 0.05)) && !L.climbable(cx, Math.floor(ny + 0.3))) { b.y = ny; this.setState('normal'); break; }
         }
         b.y = ny;
         b.onGround = false;

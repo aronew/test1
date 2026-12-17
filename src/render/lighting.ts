@@ -139,9 +139,9 @@ export class Lighting {
     const img = ctx.createImageData(W, H);
     for (let i = 0; i < W * H; i++) {
       // half-strength encoding with a soft shoulder, so overlapping torches do not clip to flat white
-      img.data[i * 4] = 255 * (1 - Math.exp(-R[i] * 0.95));
-      img.data[i * 4 + 1] = 255 * (1 - Math.exp(-G[i] * 0.95));
-      img.data[i * 4 + 2] = 255 * (1 - Math.exp(-B[i] * 0.95));
+      img.data[i * 4] = 255 * (1 - Math.exp(-R[i] * 0.8));
+      img.data[i * 4 + 1] = 255 * (1 - Math.exp(-G[i] * 0.8));
+      img.data[i * 4 + 2] = 255 * (1 - Math.exp(-B[i] * 0.8));
       img.data[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);

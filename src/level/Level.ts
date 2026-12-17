@@ -147,6 +147,11 @@ export class Level {
   ladder(x: number, y: number): boolean {
     return this.at(x, y) === T.Ladder;
   }
+  /** A ladder cell, or the hatch platform a ladder ends under: the hero climbs through it in both directions. */
+  climbable(x: number, y: number): boolean {
+    const t = this.at(x, y);
+    return t === T.Ladder || (t === T.OneWay && this.at(x, y + 1) === T.Ladder);
+  }
   /** Open cell with something to stand on directly below. */
   standable(x: number, y: number): boolean {
     const t = this.at(x, y);
@@ -461,6 +466,8 @@ export class Level {
   private addTorch(x: number, y: number, col: [number, number, number], r: number, intensity: number) {
     const cx = Math.floor(x), cy = Math.floor(y);
     if (this.at(cx, cy) !== T.Air) return false;
+    // two flames side by side only burn the wall out
+    if (this.lights.some(l => l.kind === 'torch' && Math.abs(l.x - x) < 4.2 && Math.abs(l.y - y) < 3)) return false;
     this.lights.push({ x, y, r, color: col, intensity, flicker: true, kind: 'torch' });
     this.props.push({ kind: 'torch', x, y, variant: 0, flip: false });
     return true;

@@ -90,15 +90,18 @@ export class GameScene extends Phaser.Scene {
   private build(depth: number, seed: number, carry: Carry | null) {
     const w = this.w;
     let level: Level | null = null;
+    const t0 = performance.now();
     for (let i = 0; i < 6 && !level; i++) {
       try { level = new Level(seed + i * 101, depth); } catch (err) { console.warn(err); }
     }
+    const t1 = performance.now();
     if (!level) throw new Error('could not build a level');
     w.level = level;
     w.depthIndex = depth;
     w.time = 0;
     this.chunks = new Chunks(this, level, this.art);
     w.lighting = new Lighting(this, level);
+    const tLight = performance.now();
     this.bg = new Background(this, level);
     w.fx = new Fx(this, level, this.chunks, w.lighting, this.art);
     w.player = new Player(this, level.start.x, level.start.y);
@@ -129,6 +132,7 @@ export class GameScene extends Phaser.Scene {
     const v = this.view();
     this.chunks.prewarm(v.x, v.y, v.w, v.h);
     this.acc = 0;
+    console.debug(`level ${level.w}x${level.h}, ${level.rooms.length} rooms: generate ${(t1 - t0) | 0} ms, light bake ${(tLight - t1) | 0} ms, all ${(performance.now() - t0) | 0} ms`);
   }
 
   private teardown() {

@@ -31,7 +31,7 @@ Then open the address Vite prints. `npm run build` type-checks and writes a stat
 | Right mouse | off-hand weapon, aimed at the cursor |
 | E | use (pedestals, chests, gates, waystones, the way down) |
 | Q | flask |
-| Esc | pause (O painterly filter, B bloom, M mute, R restart) |
+| Esc | pause (O oil-paint filter, B bloom, M mute, R restart) |
 
 Without a mouse: J sword, K off-hand, L roll, F use.
 
@@ -52,6 +52,9 @@ Each depth is one style of the generator:
 After the fourth the run loops with harder foes. A level holds an entrance, fight rooms, a key chest and the locked gate
 it opens (the sealed exit behind it heals you), ember shrines that sell boons, chests (plain, paid and cursed), a
 fountain, trap rooms, an elite, a walled-up doorway to break through, waystones to travel between, and two ways down.
+
+The art is painted with brushwork to begin with; the oil-paint filter (O on the pause screen, or `?paint=1`) smears the
+whole frame further and is off by default because it softens the characters.
 
 Useful addresses while working on it: `?seed=7` fixes the level, `?autostart=1` skips the title, `?slow=0.25` runs at
 quarter speed, `?nopost=1` turns post-processing off.
