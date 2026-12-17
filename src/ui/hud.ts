@@ -1,0 +1,302 @@
+// The interface is plain DOM laid over the canvas: crisp at any resolution and cheap to restyle.
+
+import type { Player } from '../game/player';
+import { RANGED } from '../game/player';
+import { RangedKind } from '../config';
+
+const ICON: Record<string, string> = {
+  sword: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6 16 30l-3-3L37 5z" fill="rgba(255,226,168,.25)"/><path d="m10 26 10 10M15 31 7 39M5 41l2-2"/></g></svg>',
+  bow: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6c20 4 28 16 28 32"/><path d="M10 6 38 38" stroke-width="1.2"/><path d="M8 40 30 18M30 18l-6 1M30 18l-1 6"/></g></svg>',
+  gun: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16h34v7H20l-3 5h-6" fill="rgba(255,226,168,.25)"/><path d="M11 23c0 8-2 12-5 16h8c2-4 4-8 4-11"/><path d="M40 14v11"/></g></svg>',
+  cast: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8" fill="rgba(255,176,84,.45)"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>',
+};
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+export const roman = (n: number) => ROMAN[Math.min(ROMAN.length - 1, Math.max(0, n))];
+
+const el = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
+
+export class Hud {
+  private root = el<HTMLElement>('#hud');
+  private overlay = el<HTMLElement>('#overlay');
+  private cursor: HTMLElement;
+  private hpFill!: HTMLElement;
+  private hpLag!: HTMLElement;
+  private hpRally!: HTMLElement;
+  private hpText!: HTMLElement;
+  private hpBar!: HTMLElement;
+  private flasks!: HTMLElement;
+  private shards!: HTMLElement;
+  private keysEl!: HTMLElement;
+  private placeEl!: HTMLElement;
+  private foes!: HTMLElement;
+  private slot!: HTMLElement;
+  private slotIcon!: HTMLElement;
+  private slotName!: HTMLElement;
+  private slotCd!: HTMLElement;
+  private slotAmmo!: HTMLElement;
+  private promptEl!: HTMLElement;
+  private promptText!: HTMLElement;
+  private bannerEl!: HTMLElement;
+  private hintsEl!: HTMLElement;
+  private hurtEl!: HTMLElement;
+  private lowEl!: HTMLElement;
+  private fadeEl!: HTMLElement;
+  private depthEl!: HTMLElement;
+  private depthLine!: HTMLElement;
+  private screen: HTMLElement | null = null;
+  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, ammo: -1, foes: -1, prompt: '', cd: -1 };
+  private toastT = 0;
+  private promptWanted = '';
+
+  constructor() {
+    this.root.innerHTML = `
+      <div class="vitals">
+        <div class="sigil"><span data-depth>I</span></div>
+        <div class="bars">
+          <div class="bar" data-hp><i class="lag"></i><i class="rally"></i><i class="fill"></i><i class="gloss"></i><b></b></div>
+          <div class="flasks" data-flasks></div>
+        </div>
+      </div>
+      <div class="place">
+        <h3 data-place>The Hollow Keep</h3>
+        <p data-depthline>First descent</p>
+        <div><span class="keys" data-keys></span><span class="shards" data-shards>0</span></div>
+        <div class="foes" data-foes></div>
+      </div>
+      <div class="arms">
+        <div class="slot"><kbd>LMB</kbd>${ICON.sword}<div class="name">Wakeblade</div></div>
+        <div class="slot empty" data-slot><kbd>RMB</kbd><span data-icon>${ICON.bow}</span><div class="cd"></div><div class="ammo"></div><div class="name">Empty hand</div></div>
+      </div>
+      <div class="prompt"><kbd>E</kbd><span></span></div>
+      <div class="banner"><h2></h2><p></p></div>
+      <div class="hints">
+        <div><kbd>A</kbd><kbd>D</kbd> move</div>
+        <div><kbd>Space</kbd> jump, again in the air</div>
+        <div><kbd>Shift</kbd> roll through danger</div>
+        <div><kbd>S</kbd>+<kbd>Space</kbd> drop, or slam from the air</div>
+        <div><kbd>Q</kbd> flask &nbsp; <kbd>E</kbd> use</div>
+      </div>
+      <div class="vignette-hurt"></div>
+      <div class="vignette-low"></div>
+      <div class="fade"></div>`;
+    const r = this.root;
+    this.hpBar = el('[data-hp]', r);
+    this.hpFill = el('.fill', this.hpBar);
+    this.hpLag = el('.lag', this.hpBar);
+    this.hpRally = el('.rally', this.hpBar);
+    this.hpText = el('b', this.hpBar);
+    this.flasks = el('[data-flasks]', r);
+    this.shards = el('[data-shards]', r);
+    this.keysEl = el('[data-keys]', r);
+    this.placeEl = el('[data-place]', r);
+    this.foes = el('[data-foes]', r);
+    this.slot = el('[data-slot]', r);
+    this.slotIcon = el('[data-icon]', this.slot);
+    this.slotName = el('.name', this.slot);
+    this.slotCd = el('.cd', this.slot);
+    this.slotAmmo = el('.ammo', this.slot);
+    this.promptEl = el('.prompt', r);
+    this.promptText = el('.prompt span', r);
+    this.bannerEl = el('.banner', r);
+    this.hintsEl = el('.hints', r);
+    this.hurtEl = el('.vignette-hurt', r);
+    this.lowEl = el('.vignette-low', r);
+    this.fadeEl = el('.fade', r);
+    this.depthEl = el('[data-depth]', r);
+    this.depthLine = el('[data-depthline]', r);
+
+    let cursor = document.getElementById('cursor');
+    if (!cursor) {
+      cursor = document.createElement('div');
+      cursor.id = 'cursor';
+      document.body.appendChild(cursor);
+    }
+    this.cursor = cursor;
+    window.addEventListener('mousemove', e => {
+      this.cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    });
+    window.addEventListener('mousedown', () => {
+      this.cursor.classList.add('fire');
+      setTimeout(() => this.cursor.classList.remove('fire'), 120);
+    });
+  }
+
+  show(on: boolean) { this.root.classList.toggle('on', on); }
+
+  setDepth(depth: number, place?: string) {
+    if (place) this.placeEl.textContent = place;
+    this.depthEl.textContent = roman(depth);
+    this.depthLine.textContent = ['First descent', 'Second descent', 'Third descent', 'Fourth descent', 'Fifth descent'][depth] ?? `Descent ${depth + 1}`;
+  }
+
+  update(p: Player, foes: number, dt: number) {
+    const L = this.last;
+    const hp = Math.ceil(p.hp);
+    if (hp !== L.hp || Math.round(p.rally) !== L.rally) {
+      const k = p.hp / p.maxHp;
+      this.hpFill.style.transform = `scaleX(${k})`;
+      this.hpLag.style.transform = `scaleX(${k})`;
+      this.hpRally.style.transform = `scaleX(${Math.min(1, (p.hp + p.rally) / p.maxHp)})`;
+      this.hpText.textContent = `${hp} / ${p.maxHp}`;
+      this.lowEl.classList.toggle('on', k < 0.3 && hp > 0);
+      L.hp = hp;
+      L.rally = Math.round(p.rally);
+    }
+    if (p.flasks !== L.flasks || p.maxFlasks !== L.maxFlasks) {
+      let h = '';
+      for (let i = 0; i < p.maxFlasks; i++) h += `<div class="flask${i < p.flasks ? '' : ' empty'}"></div>`;
+      this.flasks.innerHTML = h + '<kbd>Q</kbd>';
+      L.flasks = p.flasks;
+      L.maxFlasks = p.maxFlasks;
+    }
+    if (p.keys !== L.keys) {
+      this.keysEl.textContent = p.keys > 1 ? 'Keys ' + p.keys : p.keys === 1 ? 'Key' : '';
+      this.keysEl.classList.toggle('on', p.keys > 0);
+      L.keys = p.keys;
+    }
+    if (p.shards !== L.shards) {
+      this.shards.textContent = String(p.shards);
+      if (L.shards >= 0) {
+        this.shards.classList.remove('bump');
+        void this.shards.offsetWidth;
+        this.shards.classList.add('bump');
+      }
+      L.shards = p.shards;
+    }
+    if (foes !== L.foes) {
+      this.foes.textContent = foes > 0 ? `${foes} still walk` : 'The keep is quiet';
+      L.foes = foes;
+    }
+    const rk = p.ranged ?? '';
+    if (rk !== L.ranged) {
+      this.slot.classList.toggle('empty', !p.ranged);
+      if (p.ranged) {
+        this.slotIcon.innerHTML = ICON[p.ranged];
+        this.slotName.textContent = RANGED[p.ranged].name;
+        this.slot.classList.remove('pulse');
+        void this.slot.offsetWidth;
+        this.slot.classList.add('pulse');
+      }
+      L.ranged = rk;
+      L.ammo = -1;
+    }
+    if (p.ranged) {
+      const ammo = p.ammoMax > 0 ? p.ammo : -2;
+      if (ammo !== L.ammo) {
+        this.slotAmmo.textContent = ammo >= 0 ? String(ammo) : '';
+        L.ammo = ammo;
+      }
+      const cd = Math.round((1 - p.rangedReady) * 40);
+      if (cd !== L.cd) {
+        this.slotCd.style.height = `${(cd / 40) * 100}%`;
+        L.cd = cd;
+      }
+    }
+    // prompt
+    if (this.toastT > 0) {
+      this.toastT -= dt;
+      if (this.toastT <= 0) this.promptEl.classList.remove('on');
+    } else if (this.promptWanted !== L.prompt) {
+      L.prompt = this.promptWanted;
+      if (this.promptWanted) {
+        this.promptEl.firstElementChild!.textContent = 'E';
+        (this.promptEl.firstElementChild as HTMLElement).style.display = '';
+        this.promptText.textContent = this.promptWanted;
+      }
+      this.promptEl.classList.toggle('on', !!this.promptWanted);
+    }
+    this.promptWanted = '';
+  }
+
+  /** Call every frame an interaction is in reach. */
+  prompt(text: string) { this.promptWanted = text; }
+
+  toast(text: string, seconds = 1.8) {
+    (this.promptEl.firstElementChild as HTMLElement).style.display = 'none';
+    this.promptText.textContent = text;
+    this.promptEl.classList.add('on');
+    this.toastT = seconds;
+    this.last.prompt = '\u0000';
+  }
+
+  banner(title: string, sub: string) {
+    el('h2', this.bannerEl).textContent = title;
+    el('p', this.bannerEl).textContent = sub;
+    this.bannerEl.classList.remove('show');
+    void this.bannerEl.offsetWidth;
+    this.bannerEl.classList.add('show');
+  }
+
+  hurt(k: number) {
+    this.hurtEl.style.transition = 'none';
+    this.hurtEl.style.opacity = String(Math.min(1, 0.45 + k * 2));
+    void this.hurtEl.offsetWidth;
+    this.hurtEl.style.transition = '';
+    this.hurtEl.style.opacity = '0';
+    this.hpBar.classList.remove('hurt');
+    void this.hpBar.offsetWidth;
+    this.hpBar.classList.add('hurt');
+  }
+
+  hideHints() { this.hintsEl.classList.add('fade'); }
+
+  fade(on: boolean) { this.fadeEl.classList.toggle('on', on); }
+
+  // ---- screens -------------------------------------------------------------------------------------------------------------
+
+  private setScreen(html: string | null, cls = '') {
+    if (this.screen) {
+      const old = this.screen;
+      old.classList.remove('on');
+      setTimeout(() => old.remove(), 700);
+      this.screen = null;
+    }
+    if (html === null) return;
+    const s = document.createElement('div');
+    s.className = 'screen ' + cls;
+    s.innerHTML = html;
+    this.overlay.appendChild(s);
+    void s.offsetWidth;
+    s.classList.add('on');
+    this.screen = s;
+  }
+
+  title() {
+    this.setScreen(`<div>
+      <h1>Emberwake</h1>
+      <p class="sub">The keep fell in a night. Its fires did not.</p>
+      <div class="keys">
+        <div><kbd>A</kbd><kbd>D</kbd> Move</div><div><kbd>Space</kbd> Jump</div><div><kbd>Shift</kbd> Roll</div><div><kbd>W</kbd><kbd>S</kbd> Ladders</div>
+        <div><kbd>LMB</kbd> Sword</div><div><kbd>RMB</kbd> Off-hand</div><div><kbd>Q</kbd> Flask</div><div><kbd>E</kbd> Use</div>
+      </div>
+      <p class="go">Press any key</p>
+    </div>`, 'title');
+  }
+
+  death(kills: number, shards: number, depth: number, seconds: number) {
+    const m = Math.floor(seconds / 60), s = Math.floor(seconds % 60);
+    this.setScreen(`<div>
+      <h1>The fire goes out</h1>
+      <p class="sub">The keep keeps what it kills. You, it gives back.</p>
+      <div class="tally">
+        <div><b>${roman(depth)}</b>Depth</div><div><b>${kills}</b>Slain</div><div><b>${shards}</b>Embers</div><div><b>${m}:${String(s).padStart(2, '0')}</b>Time</div>
+      </div>
+      <p class="go">Press R to rise again</p>
+    </div>`, 'death');
+  }
+
+  pause(on: boolean, painterly: boolean, bloom: boolean, muted: boolean) {
+    if (!on) { this.setScreen(null); return; }
+    this.setScreen(`<div>
+      <h1 style="font-size:clamp(40px,6vw,88px)">Paused</h1>
+      <div class="keys" style="grid-template-columns:repeat(3,auto)">
+        <div><kbd>Esc</kbd> Resume</div><div><kbd>R</kbd> New run</div><div><kbd>M</kbd> Sound: ${muted ? 'off' : 'on'}</div>
+        <div><kbd>O</kbd> Oil-paint filter: ${painterly ? 'on' : 'off'}</div><div><kbd>B</kbd> Bloom: ${bloom ? 'on' : 'off'}</div><div><kbd>S</kbd>+<kbd>Space</kbd> Drop / slam</div>
+      </div>
+    </div>`, 'pause');
+  }
+
+  clearScreen() { this.setScreen(null); }
+
+  static weaponName(k: RangedKind) { return RANGED[k].name; }
+}

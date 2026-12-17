@@ -1,0 +1,59 @@
+// Global constants. World space is pixels; gameplay logic is in cells (1 cell = CELL px).
+
+export const CELL = 48;
+/** Vertical size of the camera view, in cells. */
+export const VIEW_CELLS_H = 15.5;
+/** Fixed logic step (seconds). */
+export const STEP = 1 / 60;
+/** The internal render height is capped so post-processing stays cheap on 4K screens. */
+export const MAX_RENDER_HEIGHT = 1080;
+
+/** Collision codes, as in the room template format. */
+export const enum T {
+  Air = 0,
+  Wall = 1,
+  OneWay = 2,
+  Ladder = 3,
+  Invisible = 4,
+  RollGap = 5,
+  /** A shut gate or a walled-up doorway: blocks like a wall, drawn as its own sprite, can be opened. */
+  Gate = 6,
+}
+
+export const DEPTH = {
+  sky: 0,
+  parallax: 2,
+  backWall: 10,
+  backProps: 12,
+  ladders: 14,
+  interact: 16,
+  corpses: 18,
+  enemies: 20,
+  hero: 22,
+  projectiles: 24,
+  frontWall: 26,
+  frontProps: 28,
+  particles: 30,
+  foreground: 34,
+  lightmap: 40,
+  glow: 42,
+  emissive: 44,
+  fog: 46,
+  numbers: 48,
+};
+
+/** The Hollow Keep palette: cold stone and deep teal shadow against amber fire. */
+export const PAL = {
+  ambient: [0.2, 0.255, 0.39] as [number, number, number],
+  torch: [1.0, 0.55, 0.2] as [number, number, number],
+  hero: [0.75, 0.82, 1.0] as [number, number, number],
+  rock: ['#55565f', '#656670', '#767782', '#898992', '#a09fa5', '#515259', '#70737b', '#91949c'],
+  rockWarm: ['#766d65', '#908073', '#635d5d'],
+  moss: ['#3f644e', '#52835e', '#6fa567', '#96c873', '#39564c'],
+  back: ['#2c2d35', '#363842', '#404350', '#484c5a', '#33353e', '#434650'],
+  wood: ['#573f33', '#6f503c', '#8a6348', '#a57854', '#45322a'],
+  blood: ['#7a0c12', '#93101a', '#a8141c', '#5c070d', '#c01a22'],
+  sky: ['#070a14', '#0c1424', '#12203a', '#1a3350', '#28506a'],
+};
+
+export type RangedKind = 'bow' | 'gun' | 'cast';

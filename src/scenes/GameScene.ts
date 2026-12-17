@@ -1,0 +1,340 @@
+// The run: builds a level, steps the simulation at a fixed rate, and drives the camera, lighting and interface.
+
+import * as Phaser from 'phaser';
+import { CELL, DEPTH, RangedKind, STEP, VIEW_CELLS_H } from '../config';
+import { clamp, damp, hash2, rnd } from '../core/util';
+import { Level } from '../level/Level';
+import { Chunks } from '../render/chunks';
+import { Lighting } from '../render/lighting';
+import { Background } from '../render/background';
+import { PostFx } from '../render/postfx';
+import { Art, registerArt } from '../render/textures';
+import { Input } from '../game/input';
+import { Fx } from '../game/fx';
+import { Sfx } from '../game/audio';
+import { Player } from '../game/player';
+import { Enemy, makeEnemy, updateEnemies } from '../game/enemies';
+import { Shots } from '../game/shots';
+import { Pickups } from '../game/pickups';
+import { Hud } from '../ui/hud';
+import type { World } from '../game/world';
+
+type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused';
+interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; ranged: RangedKind | null }
+
+const params = new URLSearchParams(location.search);
+/** ?slow=0.25 runs the whole game at quarter speed, for studying animation and effects frame by frame. */
+const SLOW = Math.min(1, Math.max(0.02, +(params.get('slow') || 1)));
+
+export class GameScene extends Phaser.Scene {
+  private w!: World;
+  private art!: Art;
+  private chunks!: Chunks;
+  private bg!: Background;
+  private post: PostFx | null = null;
+  private shafts: Phaser.GameObjects.Image[] = [];
+  private mode: Mode = 'title';
+  private acc = 0;
+  private camX = 0;
+  private camY = 0;
+  private lookX = 0;
+  private lookY = 0;
+  private clock = 0;
+  private runTime = 0;
+  private modeT = 0;
+  private moved = 0;
+  private seed = 1;
+  private frameMs: number[] = [];
+
+  constructor() {
+    super('game');
+  }
+
+  create() {
+    this.art = registerArt(this);
+    const input = new Input(this.game.canvas);
+    const hud = new Hud();
+    const sfx = new Sfx();
+    this.w = { scene: this, input, hud, sfx, time: 0, aimX: 0, aimY: 0, depthIndex: 0, kills: 0, enemies: [] } as unknown as World;
+    if (!params.has('nopost')) {
+      try {
+        this.post = new PostFx(this, this.cameras.main);
+        if (params.has('paint')) this.post.setPainterly(true);
+      } catch (err) {
+        console.warn('post-processing unavailable', err);
+      }
+    }
+    this.seed = Number(params.get('seed')) || 20261217;
+    this.build(0, this.seed, null);
+    this.scale.on('resize', () => this.w.lighting.resize());
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'KeyM') { sfx.setMuted(!sfx.muted); this.refreshPause(); }
+      if (this.mode !== 'paused') return;
+      if (e.code === 'KeyO' && this.post) { this.post.setPainterly(!this.post.painterly); this.refreshPause(); }
+      if (e.code === 'KeyB' && this.post) { this.post.setBloom(!this.post.bloomOn); this.refreshPause(); }
+    });
+    const unlock = () => sfx.unlock();
+    window.addEventListener('keydown', unlock);
+    window.addEventListener('mousedown', unlock);
+
+    if (params.has('autostart')) this.begin();
+    else hud.title();
+    document.querySelector('.loading')?.classList.add('off');
+    (window as any).__w = this.w;
+    (window as any).__scene = this;
+  }
+
+  // ---- level lifecycle -------------------------------------------------------------------------------------------------
+
+  private build(depth: number, seed: number, carry: Carry | null) {
+    const w = this.w;
+    let level: Level | null = null;
+    for (let i = 0; i < 6 && !level; i++) {
+      try { level = new Level(seed + i * 101, depth); } catch (err) { console.warn(err); }
+    }
+    if (!level) throw new Error('could not build a level');
+    w.level = level;
+    w.depthIndex = depth;
+    w.time = 0;
+    this.chunks = new Chunks(this, level, this.art);
+    w.lighting = new Lighting(this, level);
+    this.bg = new Background(this, level);
+    w.fx = new Fx(this, level, this.chunks, w.lighting, this.art);
+    w.player = new Player(this, level.start.x, level.start.y);
+    if (carry) {
+      w.player.maxHp = carry.maxHp;
+      w.player.edge = carry.edge;
+      w.player.hp = carry.hp;
+      w.player.flasks = carry.flasks;
+      w.player.maxFlasks = carry.maxFlasks;
+      w.player.shards = carry.shards;
+      if (carry.ranged) w.player.equip(carry.ranged);
+    }
+    w.enemies = level.mobs.map(makeEnemy);
+    w.shots = new Shots(w);
+    w.pickups = new Pickups(w);
+    w.pickups.onExit = () => this.descend();
+    w.pickups.onTeleport = () => { this.snapCamera(); const tv = this.view(); this.chunks.prewarm(tv.x, tv.y, tv.w, tv.h); };
+
+    // shafts of moonlight through the breaches
+    for (const l of level.lights) {
+      if (l.kind !== 'moon' || hash2(l.x, l.y, 7) > 0.3) continue;
+      this.shafts.push(this.add.image(l.x * CELL, (l.y - 3) * CELL, 'shaft').setOrigin(0.5, 0).setDepth(DEPTH.glow)
+        .setBlendMode(Phaser.BlendModes.ADD).setTint(0x9fc4ff).setAlpha(0.1).setRotation(0.32).setScale(1.1, 1.2));
+    }
+
+    w.hud.setDepth(depth, level.biome.name);
+    this.snapCamera();
+    const v = this.view();
+    this.chunks.prewarm(v.x, v.y, v.w, v.h);
+    this.acc = 0;
+  }
+
+  private teardown() {
+    const w = this.w;
+    w.pickups.destroy();
+    w.shots.destroy();
+    for (const e of w.enemies) e.destroy();
+    w.player.destroy();
+    w.fx.destroy();
+    this.bg.destroy();
+    w.lighting.destroy();
+    this.chunks.destroy();
+    for (const s of this.shafts) s.destroy();
+    this.shafts.length = 0;
+  }
+
+  private begin() {
+    const w = this.w;
+    this.mode = 'play';
+    this.modeT = 0;
+    w.sfx.unlock();
+    w.hud.clearScreen();
+    w.hud.show(true);
+    w.hud.banner(w.level.biome.name, w.depthIndex === 0 ? 'Take up a weapon for the off-hand' : w.level.biome.line);
+  }
+
+  private restart() {
+    const w = this.w;
+    this.teardown();
+    w.kills = 0;
+    this.runTime = 0;
+    this.seed = (Math.random() * 1e9) | 0;
+    this.build(0, this.seed, null);
+    w.hud.fade(false);
+    this.begin();
+  }
+
+  private descend() {
+    if (this.mode !== 'play') return;
+    this.mode = 'descend';
+    this.modeT = 0;
+    this.w.hud.fade(true);
+  }
+
+  private refreshPause() {
+    if (this.mode === 'paused') this.w.hud.pause(true, !!this.post?.painterly, !!this.post?.bloomOn, this.w.sfx.muted);
+  }
+
+  // ---- camera ----------------------------------------------------------------------------------------------------------------
+
+  private zoom() {
+    return this.cameras.main.height / (VIEW_CELLS_H * CELL);
+  }
+
+  private view() {
+    const cam = this.cameras.main, z = this.zoom();
+    const vw = cam.width / z, vh = cam.height / z;
+    return { x: this.camX - vw / 2, y: this.camY - vh / 2, w: vw, h: vh };
+  }
+
+  private snapCamera() {
+    const b = this.w.player.body;
+    this.camX = b.x * CELL;
+    this.camY = (b.y - 2.2) * CELL;
+    this.lookX = this.lookY = 0;
+  }
+
+  private updateCamera(dt: number) {
+    const w = this.w, p = w.player, b = p.body, fx = w.fx, cam = this.cameras.main;
+    const z = this.zoom();
+    const vw = cam.width / z, vh = cam.height / z;
+    // look a little ahead of the hero and toward the cursor
+    let lx = p.facing * 70 + clamp(b.vx * 9, -110, 110), ly = clamp(b.vy * 5, -40, 120);
+    if (w.input.mouseSeen && this.mode === 'play') {
+      lx += (w.input.mx - 0.5) * vw * 0.16;
+      ly += (w.input.my - 0.5) * vh * 0.14;
+    }
+    this.lookX = damp(this.lookX, lx, 2.6, dt);
+    this.lookY = damp(this.lookY, ly, 2.6, dt);
+    const tx = p.rx + this.lookX, ty = p.ry - 2.2 * CELL + this.lookY;
+    this.camX = damp(this.camX, tx, 9, dt);
+    this.camY = damp(this.camY, ty, b.onGround ? 6 : 9, dt);
+    if (this.mode === 'title') this.camY = damp(this.camY, ty - 20 + Math.sin(this.clock * 0.4) * 8, 2, dt);
+
+    const t2 = fx.trauma * fx.trauma, t = this.clock;
+    const ox = (Math.sin(t * 61.3) + Math.sin(t * 37.1 + 1.3)) * 0.5 * t2 * 15 + fx.kickX;
+    const oy = (Math.sin(t * 53.7 + 2.1) + Math.sin(t * 29.9 + 0.4)) * 0.5 * t2 * 15 + fx.kickY;
+    const zz = z * (1 + fx.zoomPunch + (this.mode === 'title' ? 0.06 : 0));
+    cam.setZoom(zz);
+    cam.setRotation(Math.sin(t * 43.3) * t2 * 0.012);
+    cam.setScroll(this.camX + ox - cam.width / 2, this.camY + oy - cam.height / 2);
+    return { x: this.camX + ox - vw / 2, y: this.camY + oy - vh / 2, w: vw, h: vh };
+  }
+
+  // ---- frame ---------------------------------------------------------------------------------------------------------------
+
+  private step(dt: number) {
+    const w = this.w;
+    w.time += dt;
+    const v = this.view();
+    w.aimX = (v.x + w.input.mx * v.w) / CELL;
+    w.aimY = (v.y + w.input.my * v.h) / CELL;
+    w.player.update(dt, w);
+    updateEnemies(w, dt);
+    w.shots.update(dt);
+    w.pickups.update(dt);
+    w.input.endStep();
+  }
+
+  update(_: number, deltaMs: number) {
+    const w = this.w, fx = w.fx, inp = w.input, p = w.player;
+    const real = Math.min(0.05, deltaMs / 1000) * SLOW;
+    this.clock += real;
+    this.modeT += real;
+    this.frameMs.push(deltaMs);
+    if (this.frameMs.length > 120) this.frameMs.shift();
+
+    // ---- mode changes
+    if (this.mode === 'title') {
+      if (inp.anyKey) { inp.endStep(); this.begin(); }
+    } else if (this.mode === 'play') {
+      if (inp.hit('pause')) { this.mode = 'paused'; this.refreshPause(); inp.endStep(); }
+      else if (p.dead && p.deadT > 1.5) {
+        this.mode = 'dead';
+        this.modeT = 0;
+        w.hud.death(w.kills, p.shards, w.depthIndex, this.runTime);
+      }
+    } else if (this.mode === 'paused') {
+      if (inp.hit('pause')) { this.mode = 'play'; w.hud.pause(false, false, false, false); }
+      else if (inp.hit('restart')) { w.hud.pause(false, false, false, false); this.restart(); return; }
+      inp.endStep();
+    } else if (this.mode === 'dead') {
+      if (inp.hit('restart') || (this.modeT > 1 && (inp.hit('jump') || inp.hit('interact')))) { w.hud.clearScreen(); this.restart(); return; }
+    } else if (this.mode === 'descend') {
+      if (this.modeT > 0.55) {
+        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, ranged: p.ranged };
+        const depth = w.depthIndex + 1;
+        this.teardown();
+        this.build(depth, this.seed + depth * 7919, carry);
+        w.hud.fade(false);
+        this.begin();
+        return;
+      }
+    }
+
+    // ---- simulation
+    const running = this.mode === 'play' || this.mode === 'dead' || this.mode === 'descend';
+    let simScale = 0;
+    if (running) {
+      if (fx.freeze > 0) fx.freeze -= real;
+      else {
+        simScale = fx.slowT > 0 ? fx.slowRate : 1;
+        fx.slowT -= real;
+        this.acc += real * simScale;
+        let n = 0;
+        while (this.acc >= STEP && n++ < 5) { this.step(STEP); this.acc -= STEP; }
+        if (n >= 5) this.acc = 0;
+        if (this.mode === 'play') this.runTime += real;
+      }
+    } else if (this.mode === 'title') {
+      w.time += real;
+    }
+    const alpha = running ? clamp(this.acc / STEP, 0, 1) : 1;
+    const animDt = this.mode === 'paused' ? 0 : fx.freeze > 0 ? 0 : real * (running ? simScale || 1 : 1);
+
+    // ---- presentation
+    p.render(animDt, alpha, w);
+    for (const e of w.enemies) if (!e.dead && e.awake) e.render(animDt, alpha, w);
+    if (this.mode === 'title') for (const e of w.enemies) if (!e.dead && Math.abs(e.body.x - p.body.x) < 30) e.wake(w);
+    w.shots.render();
+    w.pickups.render(animDt);
+    const v = this.updateCamera(real);
+    // dust hanging in the air
+    if (this.mode !== 'paused' && Math.random() < 0.5) {
+      fx.ember(v.x + Math.random() * v.w, v.y + Math.random() * v.h, rnd(-14, 14), rnd(-4, 22), 3.2, Math.random() < 0.3 ? 0xffc890 : 0x9fb8e0, 0.55).a0 = 0.35;
+    }
+    fx.update(this.mode === 'paused' ? 0 : fx.freeze > 0 ? real * 0.12 : real * (running ? simScale || 1 : 1));
+    const m = 56;
+    // masonry is painted a little ahead of the camera, nearest first, so nothing pops in at a run
+    const pre = 340;
+    this.chunksPending = this.chunks.update(v.x - pre, v.y - pre, v.w + pre * 2, v.h + pre * 2, 2);
+    this.bg.update(v.x - m, v.y - m, v.w + m * 2, v.h + m * 2, this.clock);
+    w.lighting.render(v.x - m, v.y - m, v.w + m * 2, v.h + m * 2, this.clock);
+
+    if (this.post) {
+      const g = this.post.grade;
+      g.time = this.clock;
+      g.aberration = fx.aberration;
+      g.hurt = damp(g.hurt, p.dead ? 0.7 : p.hurtFlash * 0.55 + (p.hp / p.maxHp < 0.3 ? 0.14 : 0), 12, real);
+      g.desat = damp(g.desat, p.dead ? 0.75 : 0, 2.5, real);
+    }
+
+    if (this.mode === 'play') {
+      this.moved += Math.abs(p.body.vx) * real;
+      if (this.moved > 60) w.hud.hideHints();
+    }
+    let foes = 0;
+    for (const e of w.enemies) if (!e.dead) foes++;
+    w.hud.update(p, foes, real);
+  }
+
+  /** Chunks still waiting to be painted around the camera, for tests. */
+  chunksPending = 0;
+
+  /** Average frame time over the last couple of seconds, for tests. */
+  get avgFrameMs() {
+    return this.frameMs.reduce((a, b) => a + b, 0) / Math.max(1, this.frameMs.length);
+  }
+}

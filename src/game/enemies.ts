@@ -1,0 +1,673 @@
+// The keep's garrison. One shared brain shape (notice, close in, telegraph, strike, recover) with four bodies:
+// the husk claws, the archer keeps its distance, the warden hides behind a shield, the moth spits from the air.
+
+import * as Phaser from 'phaser';
+import { CELL, DEPTH } from '../config';
+import { MobSpawn } from '../level/Level';
+import { approach, clamp, clamp01, lerp, rnd, rndInt, TAU } from '../core/util';
+import { Body, makeBody, stepBody } from './body';
+import { GRAV, DRAG } from './player';
+import { ARCHER_SPEC, HUSK_SPEC, PartSnap, Pose, Rig, RigSpec, WARDEN_SPEC, blendPose, copyPose } from '../render/rig';
+import * as poses from './poses';
+import type { Hit, HitResult, World } from './world';
+
+export abstract class Enemy {
+  body: Body;
+  kind: string;
+  hp = 1;
+  maxHp = 1;
+  facing = 1;
+  dead = false;
+  awake = false;
+  elite: boolean;
+  tier: number;
+  dmgMul: number;
+  state = 'patrol';
+  stateT = 0;
+  cd = 0;
+  aware = false;
+  protected turnT = 0;
+  protected lostT = 0;
+  protected hurtDur = 0.2;
+  protected stunDur = 1.5;
+  protected kbRes = 1;
+  protected shardsDrop = 5;
+  protected flying = false;
+  protected prevX = 0;
+  protected prevY = 0;
+  protected animT = Math.random() * 10;
+  protected phase = Math.random() * 6;
+  protected struck = false;
+  private hpBg: Phaser.GameObjects.Image | null = null;
+  private hpFill: Phaser.GameObjects.Image | null = null;
+  private hpShow = 0;
+  protected built = false;
+
+  constructor(spawn: MobSpawn, w: number, h: number, baseHp: number) {
+    this.kind = spawn.kind;
+    this.elite = spawn.elite;
+    this.tier = spawn.tier;
+    this.body = makeBody(spawn.x + 0.5, spawn.y + 1, w, h);
+    this.prevX = this.body.x;
+    this.prevY = this.body.y;
+    this.maxHp = this.hp = Math.round(baseHp * (1 + 0.16 * (spawn.tier - 1)) * (spawn.elite ? 2.2 : 1));
+    this.dmgMul = (1 + 0.12 * (spawn.tier - 1)) * (spawn.elite ? 1.35 : 1);
+    this.facing = Math.random() < 0.5 ? -1 : 1;
+  }
+
+  protected abstract think(dt: number, w: World): void;
+  protected abstract build(scene: Phaser.Scene): void;
+  protected abstract draw(dt: number, x: number, y: number, w: World): void;
+  protected abstract parts(): PartSnap[];
+  protected abstract flash(): void;
+  protected abstract dispose(): void;
+  protected abstract show(v: boolean): void;
+  protected blocks(_hit: Hit): boolean { return false; }
+  protected onBlock(_hit: Hit, _w: World) {}
+
+  protected set(state: string) {
+    this.state = state;
+    this.stateT = 0;
+    this.struck = false;
+  }
+
+  wake(w: World) {
+    if (this.awake) return;
+    this.awake = true;
+    if (!this.built) {
+      this.build(w.scene);
+      this.built = true;
+      this.hpBg = w.scene.add.image(0, 0, 'white').setDepth(DEPTH.numbers - 1).setTint(0x0a0608).setVisible(false).setOrigin(0, 0.5);
+      this.hpFill = w.scene.add.image(0, 0, 'white').setDepth(DEPTH.numbers - 0.9).setTint(this.elite ? 0xffb054 : 0xd8303a).setVisible(false).setOrigin(0, 0.5);
+    }
+    this.show(true);
+  }
+
+  sleep() {
+    if (!this.awake) return;
+    this.awake = false;
+    this.show(false);
+    this.hpBg?.setVisible(false);
+    this.hpFill?.setVisible(false);
+  }
+
+  // ---- senses and legs -------------------------------------------------------------------------------------------------
+
+  protected sees(w: World, ahead = 12, behind = 5, tall = 4.5): boolean {
+    const p = w.player;
+    if (p.dead) return false;
+    const b = this.body, dx = p.body.x - b.x, dy = p.body.y - b.y;
+    if (Math.abs(dy) > tall) return false;
+    const lim = Math.sign(dx) === this.facing || this.aware ? ahead : behind;
+    if (Math.abs(dx) > lim) return false;
+    return w.level.lineOfSight(b.x, b.y - b.h * 0.75, p.body.x, p.body.y - 0.9);
+  }
+
+  /** Ground ahead and nothing in the way: walkers never leave their platform. */
+  protected canWalk(w: World, dir: number): boolean {
+    const b = this.body, L = w.level;
+    const ax = Math.floor(b.x + dir * (b.w / 2 + 0.3)), fy = Math.floor(b.y - 0.5);
+    if (L.solid(ax, fy) || L.solid(ax, Math.floor(b.y - b.h + 0.1))) return false;
+    const gy = Math.floor(b.y + 0.1);
+    return L.solid(ax, gy) || L.oneWayTop(ax, gy);
+  }
+
+  protected face(dir: number, dt: number, delay = 0.28) {
+    if (!dir || dir === this.facing) { this.turnT = 0; return; }
+    this.turnT += dt;
+    if (this.turnT >= delay) { this.facing = dir; this.turnT = 0; }
+  }
+
+  protected notice(w: World) {
+    this.aware = true;
+    this.set('alert');
+    const b = this.body;
+    w.fx.impact(b.x * CELL, (b.y - b.h - 0.5) * CELL, 0, 0.6, 0xffe08a);
+    w.sfx.play(this.kind === 'moth' ? 'alert' : 'growl', 0.8, this.kind === 'warden' ? 0.7 : 1);
+  }
+
+  protected telegraph(w: World, x: number, y: number) {
+    w.fx.impact(x * CELL, y * CELL, 0.4, 0.95, 0xff5a40);
+    w.fx.light(x * CELL, y * CELL, 220, 0xff4a30, 0.8, 0.3);
+    w.sfx.play('telegraph', 0.8, this.kind === 'warden' ? 0.7 : 1);
+  }
+
+  /** Did a box in front of the mob (cells) catch the hero? */
+  protected strikeBox(w: World, reach: number, up: number, down: number, dmg: number, knock = 8): boolean {
+    const p = w.player, b = this.body, pb = p.body;
+    const x0 = this.facing > 0 ? b.x - 0.2 : b.x - reach, x1 = this.facing > 0 ? b.x + reach : b.x + 0.2;
+    if (pb.x + pb.w / 2 < x0 || pb.x - pb.w / 2 > x1 || pb.y < b.y - up || pb.y - pb.h > b.y + down) return false;
+    return p.damage(Math.round(dmg * this.dmgMul), b.x, w, knock);
+  }
+
+  // ---- being hit ---------------------------------------------------------------------------------------------------------
+
+  hurt(hit: Hit, w: World): HitResult {
+    if (this.dead) return 'miss';
+    const b = this.body, fx = w.fx;
+    const px = hit.x * CELL, py = hit.y * CELL;
+    if (!this.aware) { this.aware = true; this.facing = hit.dirX > 0 ? -1 : 1; }
+    if (this.blocks(hit)) {
+      this.onBlock(hit, w);
+      return 'blocked';
+    }
+    const stunned = this.state === 'stun';
+    const dmg = Math.max(1, Math.round(hit.dmg * (stunned ? 1.5 : 1)));
+    this.hp -= dmg;
+    this.hpShow = 3;
+    this.flash();
+    fx.blood(px, py, hit.dirX, hit.dirY - 0.12, hit.heavy ? 1.6 : 1, hit.kind === 'blast' ? 1.4 : 0.55);
+    fx.number(px, (b.y - b.h - 0.3) * CELL, String(dmg), stunned ? '#ffd24a' : hit.heavy ? '#ffb86a' : '#ffffff', hit.heavy || stunned ? 1.25 : 1);
+    w.sfx.play(hit.heavy ? 'hitHeavy' : 'hit', 1, this.kind === 'moth' ? 1.5 : this.kind === 'warden' ? 0.8 : 1);
+    w.sfx.play('squelch', 0.8);
+    if (this.hp <= 0) {
+      this.die(hit, w);
+      return 'dead';
+    }
+    b.vx = hit.dirX * hit.knock * this.kbRes;
+    if (hit.dirY < -0.3 || this.flying) b.vy = Math.min(b.vy, hit.dirY * hit.knock * 0.9 * this.kbRes - (this.flying ? 0 : 3));
+    if (!stunned && this.staggers(hit)) this.set('hurt');
+    return 'hit';
+  }
+
+  /** Light blows do not interrupt a mob that is already committed to a swing. */
+  protected staggers(hit: Hit): boolean {
+    return hit.heavy || (this.state !== 'wind' && this.state !== 'strike');
+  }
+
+  protected die(hit: Hit, w: World) {
+    const b = this.body, fx = w.fx;
+    this.dead = true;
+    const px = b.x * CELL, py = (b.y - b.h / 2) * CELL;
+    fx.blood(px, py, hit.dirX, hit.dirY - 0.3, 2.6, 0.9);
+    fx.blood(px, py, -hit.dirX * 0.3, -1, 1.4, 1.3);
+    fx.gib(this.parts(), hit.dirX * hit.knock * 34, -260 + hit.dirY * 200);
+    fx.dust(px, py, 4, hit.dirX, 1.2, 0x6a3038);
+    fx.light(px, py, 420, 0xffe0d0, 1.1, 0.2);
+    fx.ring(px, py, 120, 0xff8a70, 0.25, 0.6);
+    w.sfx.play('kill', 1, this.kind === 'moth' ? 1.4 : 1);
+    w.pickups.dropShards(b.x, b.y - b.h / 2, Math.round(this.shardsDrop * rnd(0.8, 1.25) * (this.elite ? 3 : 1)), hit.dirX);
+    w.kills++;
+    this.dispose();
+    this.hpBg?.destroy();
+    this.hpFill?.destroy();
+  }
+
+  // ---- frame ---------------------------------------------------------------------------------------------------------------
+
+  update(dt: number, w: World) {
+    const b = this.body;
+    this.prevX = b.x;
+    this.prevY = b.y;
+    this.stateT += dt;
+    this.cd -= dt;
+    this.hpShow -= dt;
+    if (this.state === 'hurt') {
+      b.vx = approach(b.vx, 0, (this.flying ? 14 : 34) * dt);
+      if (this.flying) b.vy = approach(b.vy, 0, 14 * dt);
+      if (this.stateT >= this.hurtDur) this.set('chase');
+    } else if (this.state === 'stun') {
+      b.vx = approach(b.vx, 0, 30 * dt);
+      if (Math.random() < 0.2) w.fx.ember(b.x * CELL + rnd(-16, 16), (b.y - b.h - 0.2) * CELL, 0, -40, 0.5, 0xffe08a, 1.2);
+      if (this.stateT >= this.stunDur) this.set('chase');
+    } else this.think(dt, w);
+    if (!this.flying) b.vy += (GRAV - DRAG * b.vy) * dt;
+    stepBody(w.level, b, dt);
+  }
+
+  render(dt: number, alpha: number, w: World) {
+    const b = this.body;
+    this.animT += dt;
+    const x = lerp(this.prevX, b.x, alpha) * CELL, y = lerp(this.prevY, b.y, alpha) * CELL;
+    this.draw(dt, x, y, w);
+    const show = this.hpShow > 0 && this.hp < this.maxHp;
+    if (this.hpBg && this.hpFill) {
+      this.hpBg.setVisible(show);
+      this.hpFill.setVisible(show);
+      if (show) {
+        const wpx = this.elite ? 64 : 46, by = y - b.h * CELL - 16;
+        this.hpBg.setPosition(x - wpx / 2 - 1.5, by).setDisplaySize(wpx + 3, 7).setAlpha(clamp01(this.hpShow));
+        this.hpFill.setPosition(x - wpx / 2, by).setDisplaySize(wpx * clamp01(this.hp / this.maxHp), 4).setAlpha(clamp01(this.hpShow));
+      }
+    }
+  }
+
+  destroy() {
+    if (this.built && !this.dead) this.dispose();
+    this.hpBg?.destroy();
+    this.hpFill?.destroy();
+  }
+}
+
+// ---- puppets on the shared skeleton ------------------------------------------------------------------------------------
+
+abstract class RigEnemy extends Enemy {
+  rig!: Rig;
+  protected abstract spec: RigSpec;
+  protected abstract pose(): Pose;
+  protected poseRate = 22;
+
+  protected build(scene: Phaser.Scene) {
+    const spec = this.elite ? { ...this.spec, scale: this.spec.scale * 1.14 } : this.spec;
+    this.rig = new Rig(scene, spec, DEPTH.enemies + Math.random() * 0.8);
+    if (this.elite) this.rig.setTintNow(0xffc8a0);
+  }
+  protected draw(dt: number, x: number, y: number, _w: World) {
+    const target = this.pose();
+    if (this.state === 'strike') copyPose(this.rig.pose, target);
+    else blendPose(this.rig.pose, target, 1 - Math.exp(-this.poseRate * dt));
+    this.rig.apply(x, y, this.facing, dt);
+  }
+  protected parts() { return this.rig.snapshot(); }
+  protected flash() { this.rig.flash(0.08); }
+  protected dispose() { this.rig.destroy(); }
+  protected show(v: boolean) {
+    this.rig.visible = v;
+    this.rig.apply(this.body.x * CELL, this.body.y * CELL, this.facing, 0);
+  }
+  protected stride(dt: number, k = 1) {
+    this.phase += Math.abs(this.body.vx) * dt * 2.3 * k;
+  }
+}
+
+class Husk extends RigEnemy {
+  protected spec = HUSK_SPEC;
+  protected shardsDrop = 5;
+  constructor(s: MobSpawn) { super(s, 0.72, 1.6, 88); }
+
+  protected think(dt: number, w: World) {
+    const b = this.body, p = w.player, dx = p.body.x - b.x, dy = p.body.y - b.y, adx = Math.abs(dx);
+    switch (this.state) {
+      case 'patrol':
+        if (this.canWalk(w, this.facing)) b.vx = approach(b.vx, this.facing * 2.1, 20 * dt);
+        else { b.vx = 0; this.turnT += dt; if (this.turnT > 0.6) { this.facing = -this.facing; this.turnT = 0; } }
+        if (this.sees(w, 11, 5)) this.notice(w);
+        break;
+      case 'alert':
+        b.vx = approach(b.vx, 0, 40 * dt);
+        this.facing = Math.sign(dx) || this.facing;
+        if (this.stateT > 0.34) this.set('chase');
+        break;
+      case 'chase': {
+        const dir = Math.sign(dx) || this.facing;
+        this.face(dir, dt);
+        if (adx < 2.05 && Math.abs(dy) < 1.7 && this.cd <= 0 && this.facing === dir && !p.dead) {
+          this.set('wind');
+          this.telegraph(w, b.x + this.facing * 0.5, b.y - 1.7);
+          break;
+        }
+        const want = adx > 1.5 && this.facing === dir && this.canWalk(w, dir) ? dir * 5.7 : 0;
+        b.vx = approach(b.vx, want, 34 * dt);
+        if (adx > 22 || Math.abs(dy) > 8 || p.dead) { this.lostT += dt; if (this.lostT > 2.5) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
+        break;
+      }
+      case 'wind':
+        b.vx = approach(b.vx, 0, 40 * dt);
+        if (this.stateT >= 0.44) { this.set('strike'); b.vx = this.facing * 12; w.sfx.play('swing', 0.8, 0.7); }
+        break;
+      case 'strike':
+        b.vx = approach(b.vx, 0, 50 * dt);
+        if (!this.struck && this.strikeBox(w, 2.25, 2, 0.3, 12)) this.struck = true;
+        if (this.stateT < 0.05) w.fx.slash((b.x + this.facing * 0.5) * CELL, (b.y - 1) * CELL, this.facing > 0 ? 0.2 : -0.2, 100, this.facing < 0, false, false, 0xff9a80, 0.14);
+        if (this.stateT >= 0.17) this.set('recover');
+        break;
+      case 'recover':
+        b.vx = approach(b.vx, 0, 40 * dt);
+        if (this.stateT >= 0.52) { this.set('chase'); this.cd = 0.5; }
+        break;
+    }
+    this.stride(dt);
+  }
+
+  protected pose() {
+    const dur = this.state === 'wind' ? 0.44 : this.state === 'strike' ? 0.17 : this.state === 'recover' ? 0.52 : this.hurtDur;
+    return poses.huskPose(this.state, this.phase, clamp01(Math.abs(this.body.vx) / 3), this.animT, clamp01(this.stateT / dur));
+  }
+}
+
+class Archer extends RigEnemy {
+  protected spec = ARCHER_SPEC;
+  protected shardsDrop = 5;
+  private aimX = 1;
+  private aimY = 0;
+  private laser: Phaser.GameObjects.Image | null = null;
+  constructor(s: MobSpawn) { super(s, 0.62, 1.65, 62); }
+
+  protected build(scene: Phaser.Scene) {
+    super.build(scene);
+    this.laser = scene.add.image(0, 0, 'white').setOrigin(0, 0.5).setDepth(DEPTH.emissive).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff3a2a).setVisible(false);
+  }
+  protected dispose() { super.dispose(); this.laser?.destroy(); }
+  protected show(v: boolean) { super.show(v); if (!v) this.laser?.setVisible(false); }
+
+  protected think(dt: number, w: World) {
+    const b = this.body, p = w.player, dx = p.body.x - b.x, dy = p.body.y - 0.9 - (b.y - 1.25), adx = Math.abs(dx);
+    const dir = Math.sign(dx) || this.facing;
+    switch (this.state) {
+      case 'patrol':
+        b.vx = approach(b.vx, 0, 30 * dt);
+        if (Math.sin(this.animT * 0.4) > 0.97) this.facing = -this.facing;
+        if (this.sees(w, 14, 6, 7)) this.notice(w);
+        break;
+      case 'alert':
+        this.facing = dir;
+        if (this.stateT > 0.3) this.set('chase');
+        break;
+      case 'chase': {
+        this.face(dir, dt, 0.2);
+        const los = !p.dead && w.level.lineOfSight(b.x, b.y - 1.25, p.body.x, p.body.y - 0.9);
+        let want = 0;
+        if (adx < 4.2 && this.canWalk(w, -dir)) want = -dir * 4.4; // back off
+        else if ((!los || adx > 13) && adx > 2 && this.canWalk(w, dir)) want = dir * 3.6;
+        b.vx = approach(b.vx, want, 30 * dt);
+        if (los && adx < 15 && Math.abs(dy) < 8 && this.cd <= 0 && this.facing === dir && Math.abs(want) < 0.1) {
+          this.set('wind');
+          w.sfx.play('draw', 1.4, 0.8);
+        }
+        if (adx > 26 || p.dead) { this.lostT += dt; if (this.lostT > 3) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
+        break;
+      }
+      case 'wind': {
+        b.vx = approach(b.vx, 0, 40 * dt);
+        // tracks the hero, then commits for the last stretch so a late dodge works
+        if (this.stateT < 0.58) {
+          const l = Math.hypot(dx, dy) || 1;
+          this.aimX = dx / l; this.aimY = dy / l;
+          this.facing = dir;
+        } else if (this.stateT - dt < 0.58) this.telegraph(w, b.x + this.aimX * 0.9, b.y - 1.25 + this.aimY * 0.9);
+        if (this.stateT >= 0.84) {
+          w.shots.spawn('earrow', b.x + this.aimX * 0.9, b.y - 1.25 + this.aimY * 0.9, this.aimX * 27, this.aimY * 27, Math.round(10 * this.dmgMul));
+          w.sfx.play('bow', 0.8, 0.8);
+          this.set('recover');
+        }
+        break;
+      }
+      case 'recover':
+        if (this.stateT >= 0.45) { this.set('chase'); this.cd = 1.5; }
+        break;
+    }
+    this.stride(dt);
+  }
+
+  protected pose() {
+    return poses.archerPose(this.state, this.phase, clamp01(Math.abs(this.body.vx) / 3), this.animT, clamp01(this.stateT / this.hurtDur));
+  }
+
+  protected draw(dt: number, x: number, y: number, w: World) {
+    const rig = this.rig, aiming = this.state === 'wind';
+    rig.ikB = rig.ikF = null;
+    rig.offhandAbs = null;
+    if (aiming || this.state === 'recover') {
+      const la = Math.atan2(this.aimY, this.aimX * this.facing);
+      const ux = Math.cos(la), uy = Math.sin(la);
+      const shx = (rig.shoulder.x - x) * this.facing / rig.spec.scale, shy = (rig.shoulder.y - y) / rig.spec.scale;
+      const pull = aiming ? clamp01(this.stateT / 0.5) : 0;
+      rig.ikB = { x: shx + ux * 27, y: shy + uy * 27 };
+      rig.ikF = { x: shx + ux * (20 - pull * 14), y: shy + uy * (20 - pull * 14) };
+      rig.offhandAbs = la;
+    }
+    super.draw(dt, x, y, w);
+    const laser = this.laser!;
+    if (aiming) {
+      const ox = (this.body.x + this.aimX * 0.9) * CELL, oy = (this.body.y - 1.25 + this.aimY * 0.9) * CELL;
+      const len = w.level.raycast(this.body.x, this.body.y - 1.25, this.aimX, this.aimY, 18) * CELL;
+      const locked = this.stateT >= 0.58;
+      laser.setVisible(true).setPosition(ox, oy).setRotation(Math.atan2(this.aimY, this.aimX))
+        .setDisplaySize(len, locked ? 3.5 : 1.5).setAlpha(locked ? 0.85 : 0.25 + 0.2 * Math.sin(this.animT * 30));
+    } else laser.setVisible(false);
+  }
+}
+
+class Warden extends RigEnemy {
+  protected spec = WARDEN_SPEC;
+  protected shardsDrop = 11;
+  protected kbRes = 0.4;
+  private guard = 0;
+  constructor(s: MobSpawn) { super(s, 0.95, 1.95, 185); this.hurtDur = 0.16; this.stunDur = 1.7; }
+
+  protected blocks(hit: Hit) {
+    if (hit.kind === 'slam') return false;
+    if (hit.dirX * this.facing >= 0) return false; // from behind
+    return this.state === 'patrol' || this.state === 'alert' || this.state === 'chase' || this.state === 'block';
+  }
+
+  protected onBlock(hit: Hit, w: World) {
+    const b = this.body, fx = w.fx;
+    const px = (b.x + this.facing * 0.7) * CELL, py = clamp(hit.y, b.y - 1.9, b.y - 0.3) * CELL;
+    this.guard += hit.breach;
+    fx.sparks(px, py, -hit.dirX, -0.5, 14, 0xffe0b0);
+    fx.impact(px, py, rnd(0, TAU), 0.9, 0xfff2d0);
+    fx.light(px, py, 240, 0xffe0b0, 0.9, 0.12);
+    b.vx = hit.dirX * 2.4;
+    if (this.guard >= 3) {
+      // guard broken: the shield arm is thrown wide and it stands open
+      this.guard = 0;
+      this.set('stun');
+      fx.ring(px, py, 150, 0xffe08a, 0.3, 0.9);
+      fx.sparks(px, py, -hit.dirX, -1, 20, 0xffd060, 1.2);
+      fx.shake(0.3);
+      fx.number(px, (b.y - b.h - 0.3) * CELL, 'BREAK', '#ffd24a', 1.1);
+      w.sfx.play('clang', 1.1, 0.7);
+      w.sfx.play('hitHeavy', 0.7);
+      if (hit.kind === 'blast') this.hp -= Math.round(hit.dmg * 0.5);
+    } else {
+      this.set('block');
+      w.sfx.play('clang', 0.8);
+    }
+  }
+
+  protected staggers(hit: Hit) {
+    return !!hit.heavy && this.state !== 'wind' && this.state !== 'strike';
+  }
+
+  protected think(dt: number, w: World) {
+    const b = this.body, p = w.player, dx = p.body.x - b.x, dy = p.body.y - b.y, adx = Math.abs(dx);
+    const dir = Math.sign(dx) || this.facing;
+    this.guard = Math.max(0, this.guard - dt * 0.35);
+    switch (this.state) {
+      case 'patrol':
+        if (this.canWalk(w, this.facing)) b.vx = approach(b.vx, this.facing * 1.4, 12 * dt);
+        else { b.vx = 0; this.turnT += dt; if (this.turnT > 1) { this.facing = -this.facing; this.turnT = 0; } }
+        if (this.sees(w, 11, 4)) this.notice(w);
+        break;
+      case 'alert':
+        b.vx = approach(b.vx, 0, 30 * dt);
+        this.facing = dir;
+        if (this.stateT > 0.45) this.set('chase');
+        break;
+      case 'block':
+        b.vx = approach(b.vx, 0, 26 * dt);
+        if (this.stateT > 0.22) this.set('chase');
+        break;
+      case 'chase': {
+        this.face(dir, dt, 0.5);
+        if (adx < 2.7 && Math.abs(dy) < 2 && this.cd <= 0 && this.facing === dir && !p.dead) {
+          this.set('wind');
+          this.telegraph(w, b.x + this.facing * 0.2, b.y - 2.6);
+          break;
+        }
+        const want = adx > 2.1 && this.facing === dir && this.canWalk(w, dir) ? dir * 2.6 : 0;
+        b.vx = approach(b.vx, want, 16 * dt);
+        if (adx > 22 || Math.abs(dy) > 8 || p.dead) { this.lostT += dt; if (this.lostT > 2.5) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
+        break;
+      }
+      case 'wind':
+        b.vx = approach(b.vx, 0, 30 * dt);
+        if (this.stateT >= 0.64) { this.set('strike'); b.vx = this.facing * 5; w.sfx.play('swingHeavy', 1, 0.8); }
+        break;
+      case 'strike':
+        b.vx = approach(b.vx, 0, 40 * dt);
+        if (this.stateT >= 0.1 && !this.struck) {
+          this.struck = true;
+          this.strikeBox(w, 3.1, 2.8, 0.4, 22, 12);
+          const px = (b.x + this.facing * 2.1) * CELL, py = b.y * CELL;
+          w.fx.dust(px, py, 9, this.facing, 1.8);
+          w.fx.debris(px, py - 4, 7);
+          w.fx.ring(px, py - 8, 150, 0xffd0a0, 0.28, 0.7);
+          w.fx.sparks(px, py - 6, this.facing, -1, 10, 0xffd9a0, 0.8);
+          w.fx.shake(0.36);
+          w.fx.kick(0, 14);
+          w.sfx.play('slam', 0.7);
+        }
+        if (this.stateT < 0.05) w.fx.slash((b.x + this.facing * 0.6) * CELL, (b.y - 1.3) * CELL, this.facing > 0 ? -0.1 : 0.1, 150, this.facing < 0, false, true, 0xffb090, 0.2);
+        if (this.stateT >= 0.18) this.set('recover');
+        break;
+      case 'recover':
+        b.vx = approach(b.vx, 0, 40 * dt);
+        if (this.stateT >= 0.95) { this.set('chase'); this.cd = 0.9; }
+        break;
+    }
+    this.stride(dt, 1.4);
+  }
+
+  protected pose() {
+    const dur = this.state === 'wind' ? 0.64 : this.state === 'strike' ? 0.12 : this.state === 'recover' ? 0.95 : this.state === 'block' ? 0.22 : this.hurtDur;
+    return poses.wardenPose(this.state, this.phase, clamp01(Math.abs(this.body.vx) / 2), this.animT, clamp01(this.stateT / dur));
+  }
+}
+
+class Moth extends Enemy {
+  protected flying = true;
+  protected shardsDrop = 3;
+  private img!: Phaser.GameObjects.Image;
+  private wingA!: Phaser.GameObjects.Image;
+  private wingB!: Phaser.GameObjects.Image;
+  private glow!: Phaser.GameObjects.Image;
+  private side = Math.random() < 0.5 ? -1 : 1;
+  private sideT = 3;
+  private flashT = 0;
+  private homeX: number;
+  private homeY: number;
+  constructor(s: MobSpawn) {
+    super(s, 0.8, 0.8, 34);
+    this.body.y -= 2.2;
+    this.homeX = this.body.x;
+    this.homeY = this.body.y;
+    this.hurtDur = 0.28;
+    this.kbRes = 1.5;
+  }
+
+  protected build(scene: Phaser.Scene) {
+    const d = DEPTH.enemies + 0.9;
+    this.wingB = scene.add.image(0, 0, 'moth_wing').setOrigin(4 / 52, 34 / 40).setDepth(d - 0.02).setTint(0x8088a0);
+    this.img = scene.add.image(0, 0, 'moth_body').setDepth(d);
+    this.wingA = scene.add.image(0, 0, 'moth_wing').setOrigin(4 / 52, 34 / 40).setDepth(d + 0.02);
+    this.glow = scene.add.image(0, 0, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff8a40).setScale(0.3);
+  }
+
+  protected think(dt: number, w: World) {
+    const b = this.body, p = w.player;
+    const tx0 = p.body.x, ty0 = p.body.y - 0.9;
+    const dx = tx0 - b.x, dy = ty0 - (b.y - 0.4), dist = Math.hypot(dx, dy);
+    const steer = (tx: number, ty: number, acc: number, max: number) => {
+      const ax = tx - b.x, ay = ty - b.y, l = Math.hypot(ax, ay) || 1;
+      b.vx = approach(b.vx, (ax / l) * Math.min(max, l * 2.4), acc * dt);
+      b.vy = approach(b.vy, (ay / l) * Math.min(max, l * 2.4), acc * dt);
+    };
+    switch (this.state) {
+      case 'patrol':
+        steer(this.homeX + Math.sin(this.animT * 0.7) * 2.2, this.homeY + Math.sin(this.animT * 1.3) * 0.6, 7, 2);
+        if (!p.dead && dist < 10 && w.level.lineOfSight(b.x, b.y - 0.4, tx0, ty0)) this.notice(w);
+        break;
+      case 'alert':
+        b.vx = approach(b.vx, 0, 12 * dt);
+        b.vy = approach(b.vy, -1.5, 12 * dt);
+        if (this.stateT > 0.3) this.set('chase');
+        break;
+      case 'chase': {
+        this.sideT -= dt;
+        if (this.sideT <= 0) { this.sideT = rnd(2.4, 4.2); this.side = -this.side; }
+        steer(tx0 + this.side * 5.2 + Math.sin(this.animT * 1.7) * 1.2, ty0 - 2.9 + Math.sin(this.animT * 2.6) * 0.7, 20, 6.6);
+        this.facing = dx >= 0 ? 1 : -1;
+        if (!p.dead && this.cd <= 0 && dist < 9.5 && dist > 2.5 && w.level.lineOfSight(b.x, b.y - 0.4, tx0, ty0)) {
+          this.set('wind');
+          this.telegraph(w, b.x + this.facing * 0.4, b.y - 0.3);
+        }
+        if (dist > 24 || p.dead) { this.lostT += dt; if (this.lostT > 3) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
+        break;
+      }
+      case 'wind':
+        b.vx = approach(b.vx, 0, 16 * dt);
+        b.vy = approach(b.vy, 0, 16 * dt);
+        this.facing = dx >= 0 ? 1 : -1;
+        if (this.stateT >= 0.5) {
+          const l = dist || 1;
+          w.shots.spawn('spit', b.x + (dx / l) * 0.5, b.y - 0.4 + (dy / l) * 0.5, (dx / l) * 13.5, (dy / l) * 13.5, Math.round(8 * this.dmgMul));
+          w.fx.glow(b.x * CELL, (b.y - 0.4) * CELL, 1, 0xff8a40, 0.18, 1);
+          w.sfx.play('cast', 0.45, 1.7);
+          b.vx = -(dx / l) * 6;
+          b.vy = -(dy / l) * 6;
+          this.cd = rnd(1.9, 2.6);
+          this.set('chase');
+        }
+        break;
+    }
+    // bounce off the masonry instead of scraping along it
+    if (b.wallDir) b.vx = -b.wallDir * 3;
+    if (b.hitCeil) b.vy = 2.5;
+    if (b.onGround) b.vy = -3.5;
+  }
+
+  protected draw(dt: number, x: number, y: number, _w: World) {
+    const f = this.facing, cy = y - 0.4 * CELL;
+    const s = this.elite ? 1.2 : 1;
+    const flap = Math.sin(this.animT * (this.state === 'wind' ? 46 : 30));
+    const bob = Math.sin(this.animT * 5) * 2;
+    this.img.setPosition(x, cy + bob).setScale(f * 0.5 * s, 0.5 * s).setRotation(clamp(this.body.vx * 0.04, -0.4, 0.4));
+    const wa = -0.5 + flap * 0.75;
+    for (const [wing, k] of [[this.wingA, 1], [this.wingB, 0.8]] as [Phaser.GameObjects.Image, number][]) {
+      wing.setPosition(x - f * 3, cy + bob - 3).setScale(-f * 0.5 * s * k, 0.5 * s * (0.55 + 0.45 * Math.abs(flap)) * k).setRotation(-f * wa * (k === 1 ? 1 : 0.8));
+    }
+    const charge = this.state === 'wind' ? this.stateT / 0.5 : 0;
+    this.glow.setPosition(x + f * 5, cy + bob + 1).setScale(0.26 + charge * 0.6).setAlpha(0.7 + charge * 0.3);
+    if (this.flashT > 0) {
+      this.flashT -= dt;
+      const on = this.flashT > 0;
+      for (const o of [this.img, this.wingA, this.wingB]) {
+        if (on) o.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+        else o.setTintMode(Phaser.TintModes.MULTIPLY).setTint(o === this.wingB ? 0x8088a0 : 0xffffff);
+      }
+    }
+  }
+  protected parts(): PartSnap[] {
+    return [this.img, this.wingA, this.wingB].map(i => ({ key: i.texture.key, x: i.x, y: i.y, rot: i.rotation, sx: i.scaleX, sy: i.scaleY, ox: i.originX, oy: i.originY }));
+  }
+  protected flash() { this.flashT = 0.08; }
+  protected dispose() { this.img.destroy(); this.wingA.destroy(); this.wingB.destroy(); this.glow.destroy(); }
+  protected show(v: boolean) { for (const o of [this.img, this.wingA, this.wingB, this.glow]) o.setVisible(v); }
+}
+
+export function makeEnemy(s: MobSpawn): Enemy {
+  switch (s.kind) {
+    case 'archer': return new Archer(s);
+    case 'warden': return new Warden(s);
+    case 'moth': return new Moth(s);
+    default: return new Husk(s);
+  }
+}
+
+/** Steps every mob near the hero; the rest sleep. */
+export function updateEnemies(w: World, dt: number) {
+  const p = w.player.body, list = w.enemies;
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (e.dead) continue;
+    const near = Math.abs(e.body.x - p.x) < 36 && Math.abs(e.body.y - p.y) < 24;
+    if (near) e.wake(w); else e.sleep();
+    if (!e.awake) continue;
+    e.update(dt, w);
+    // mobs shoulder each other apart rather than stacking into one
+    for (let j = i + 1; j < list.length; j++) {
+      const o = list[j];
+      if (o.dead || !o.awake || o.kind === 'moth' || e.kind === 'moth') continue;
+      const dx = o.body.x - e.body.x;
+      if (Math.abs(dx) < 0.85 && Math.abs(o.body.y - e.body.y) < 1) {
+        const push = (0.85 - Math.abs(dx)) * 6 * (dx >= 0 ? 1 : -1);
+        if (e.state !== 'strike') e.body.vx -= push * dt * 10;
+        if (o.state !== 'strike') o.body.vx += push * dt * 10;
+      }
+    }
+  }
+}
+
+export { rndInt };

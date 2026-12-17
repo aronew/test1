@@ -1,0 +1,907 @@
+// The wanderer: movement, the three-stroke sword, the ranged off-hand, and the puppet that shows it all.
+
+import * as Phaser from 'phaser';
+import { CELL, DEPTH, RangedKind } from '../config';
+import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
+import { Body, boxBlocked, makeBody, stepBody } from './body';
+import { HERO_SPEC, Rig, Pose, blendPose, copyPose } from '../render/rig';
+import * as poses from './poses';
+import type { Enemy } from './enemies';
+import type { World } from './world';
+
+// ---- tuning (cells, seconds) ---------------------------------------------------------------------------------------------
+const RUN = 9.86;
+const ACC_G = 130, DEC_G = 150, ACC_A = 85, DEC_A = 40;
+export const GRAV = 61.6, DRAG = 3.16;
+const JUMP_V = 19.86;
+const COYOTE = 0.12, JUMP_BUF = 0.13;
+const ROLL_T = 0.4, ROLL_V0 = 19.5, ROLL_V1 = 11, ROLL_CD = 0.37;
+const DASH_T = 0.2, DASH_V0 = 21, DASH_V1 = 13;
+const H_STAND = 1.7, H_ROLL = 0.86, W_BODY = 0.62;
+
+interface Swing {
+  wind: number; active: number; rec: number;
+  dmg: number; reach: number; up: number; down: number;
+  lunge: number; stop: number; shake: number; knock: number; breach: number;
+  heavy: boolean; flipY: boolean; rot: number;
+}
+const SWINGS: Swing[] = [
+  { wind: 0.05, active: 0.08, rec: 0.2, dmg: 24, reach: 2.5, up: 2.5, down: 0.35, lunge: 7.5, stop: 0.05, shake: 0.16, knock: 5, breach: 1, heavy: false, flipY: false, rot: -0.3 },
+  { wind: 0.06, active: 0.08, rec: 0.22, dmg: 28, reach: 2.6, up: 2.8, down: 0.3, lunge: 6.5, stop: 0.06, shake: 0.2, knock: 6, breach: 1, heavy: false, flipY: true, rot: 0.3 },
+  { wind: 0.15, active: 0.1, rec: 0.36, dmg: 54, reach: 3.05, up: 3.3, down: 0.55, lunge: 11, stop: 0.12, shake: 0.46, knock: 13, breach: 3, heavy: true, flipY: false, rot: -0.2 },
+];
+
+export const RANGED: Record<RangedKind, { name: string; blurb: string; ammo: number; part: string }> = {
+  bow: { name: 'Thornbow', blurb: 'Hold to draw. A full draw pierces.', ammo: 6, part: 'hero_bow' },
+  gun: { name: 'Emberlock', blurb: 'Two barrels. Loud. Kicks like a mule.', ammo: 2, part: 'hero_gun' },
+  cast: { name: 'Cinder Sigil', blurb: 'Throws a coal that bursts.', ammo: 0, part: 'hero_focus' },
+};
+
+type State = 'normal' | 'roll' | 'attack' | 'ladder' | 'mantle' | 'hurt' | 'flask' | 'slam' | 'recover';
+
+const SCARF_N = 9, SCARF_SEG = 6.5;
+
+export class Player {
+  body: Body;
+  facing = 1;
+  hp = 100;
+  maxHp = 100;
+  rally = 0;
+  private rallyT = 0;
+  flasks = 2;
+  maxFlasks = 2;
+  shards = 0;
+  /** Keys in hand: one opens one locked gate. */
+  keys = 0;
+  /** Sword damage multiplier (whetstones raise it). */
+  edge = 1;
+  ranged: RangedKind | null = null;
+  ammo = 0;
+  ammoMax = 0;
+  /** 0..1 progress of whatever the off-hand is waiting on (reload, cooldown); 1 when ready. */
+  rangedReady = 1;
+  private reloadT = 0;
+  private regenT = 0;
+  private rangedCd = 0;
+  private shootBuf = 0;
+  drawing = false;
+  drawT = 0;
+  casting = false;
+  private castT = 0;
+  private aimShowT = 0;
+  private aimAng = 0;
+
+  state: State = 'normal';
+  private stateT = 0;
+  dead = false;
+  deadT = 0;
+  invuln = 0;
+  hurtFlash = 0;
+
+  private coyote = 0;
+  private jumpBuf = 0;
+  private airJumps = 1;
+  private airDash = 1;
+  private jumpT = 9;
+  private jumpCut = true;
+  private rollBuf = 0;
+  private rollCd = 0;
+  private rollDir = 1;
+  private rollAir = false;
+  private rollLen = ROLL_T;
+
+  private atk = 0;
+  private nextAtk = 0;
+  private atkBuf = 0;
+  private comboT = 0;
+  private swung = false;
+  private atkHit = new Set<Enemy>();
+  private wallSpark = false;
+  private airSwings = 0;
+
+  private mant = { sx: 0, sy: 0, tx: 0, ty: 0 };
+  private recoverT = 0;
+
+  // ---- presentation
+  rig: Rig;
+  private scarf: Phaser.GameObjects.Graphics;
+  private sx = new Float32Array(SCARF_N);
+  private sy = new Float32Array(SCARF_N);
+  private spx = new Float32Array(SCARF_N);
+  private spy = new Float32Array(SCARF_N);
+  private eye: Phaser.GameObjects.Image;
+  private target: Pose = poses.heroIdle(0);
+  private runPhase = 0;
+  private ladderPhase = 0;
+  private landK = 0;
+  private stepAcc = 0;
+  private prevX = 0;
+  private prevY = 0;
+  private trailT = 0;
+  private animT = 0;
+  /** Where the puppet was last drawn (px). */
+  rx = 0;
+  ry = 0;
+
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    this.body = makeBody(x, y, W_BODY, H_STAND);
+    this.prevX = x;
+    this.prevY = y;
+    this.rig = new Rig(scene, HERO_SPEC, DEPTH.hero);
+    this.rig.hideOffhand = true;
+    this.scarf = scene.add.graphics().setDepth(DEPTH.hero - 0.02);
+    this.eye = scene.add.image(0, 0, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff9a40).setScale(0.2).setAlpha(0.85);
+    for (let i = 0; i < SCARF_N; i++) {
+      this.sx[i] = this.spx[i] = x * CELL - i * SCARF_SEG;
+      this.sy[i] = this.spy[i] = (y - 1.4) * CELL;
+    }
+  }
+
+  // ---- helpers ---------------------------------------------------------------------------------------------------------
+
+  get rolling() { return this.state === 'roll'; }
+  get centerY() { return this.body.y - this.body.h / 2; }
+
+  teleport(x: number, y: number) {
+    this.body.x = this.prevX = x;
+    this.body.y = this.prevY = y;
+    this.body.vx = this.body.vy = 0;
+  }
+
+  equip(kind: RangedKind) {
+    this.ranged = kind;
+    this.ammoMax = RANGED[kind].ammo;
+    this.ammo = this.ammoMax;
+    this.reloadT = 0;
+    this.rangedCd = 0.3;
+    this.drawing = this.casting = false;
+    this.rig.setPartTexture('offhand', RANGED[kind].part);
+    this.aimShowT = 1.2;
+  }
+
+  heal(amount: number) {
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+    this.rally = 0;
+  }
+
+  /** Something hit the hero. Returns false if it was dodged. */
+  damage(amount: number, fromX: number, w: World, knock = 8): boolean {
+    if (this.dead || this.invuln > 0) return false;
+    if (this.state === 'roll' && this.stateT < this.rollLen * 0.85) return false;
+    const b = this.body;
+    this.hp -= amount;
+    this.rally = Math.min(this.maxHp - Math.max(0, this.hp), this.rally + amount * 0.65);
+    this.rallyT = 2.4;
+    this.invuln = 0.75;
+    this.hurtFlash = 1;
+    const dir = b.x >= fromX ? 1 : -1;
+    const px = b.x * CELL, py = this.centerY * CELL;
+    w.fx.blood(px, py, dir, -0.35, 1, 0.8);
+    w.fx.hitstop(0.1);
+    w.fx.shake(0.55);
+    w.fx.kick(dir * 16, -6);
+    w.fx.punch(0.02, 1.2);
+    w.fx.light(px, py, 300, 0xff4040, 0.9, 0.2);
+    this.rig.flash(0.09);
+    this.drawing = this.casting = false;
+    if (this.hp <= 0) {
+      this.hp = 0;
+      this.dead = true;
+      this.deadT = 0;
+      this.state = 'hurt';
+      b.vx = dir * 9;
+      b.vy = -11;
+      b.h = H_STAND;
+      b.rolling = false;
+      w.fx.blood(px, py, dir, -0.6, 2.6, 1.2);
+      w.fx.slowmo(1.1, 0.22);
+      w.fx.shake(0.9);
+      w.sfx.play('die');
+      w.hud.hurt(1);
+      return true;
+    }
+    w.sfx.play('hurt');
+    w.hud.hurt(amount / this.maxHp);
+    if (this.state !== 'roll') {
+      if (this.state === 'ladder' || this.state === 'mantle' || this.state === 'slam') b.vy = 0;
+      this.setState('hurt');
+      b.vx = dir * knock;
+      b.vy = Math.min(b.vy, -7);
+    }
+    return true;
+  }
+
+  private setState(s: State) {
+    this.state = s;
+    this.stateT = 0;
+  }
+
+  private stand(w: World): boolean {
+    const b = this.body;
+    if (b.h >= H_STAND) return true;
+    if (boxBlocked(w.level, b.x, b.y, b.w, H_STAND, false)) return false;
+    b.h = H_STAND;
+    b.rolling = false;
+    return true;
+  }
+
+  // ---- actions -----------------------------------------------------------------------------------------------------------
+
+  private jump(w: World, second: boolean) {
+    const b = this.body, px = b.x * CELL, py = b.y * CELL;
+    b.vy = -JUMP_V * (second ? 0.98 : 1);
+    b.onGround = false;
+    this.coyote = 0;
+    this.jumpBuf = 0;
+    this.jumpT = 0;
+    this.jumpCut = false;
+    if (second) {
+      this.airJumps--;
+      w.fx.ring(px, py, 60, 0xffd9a8, 0.25, 0.5);
+      for (let i = 0; i < 8; i++) w.fx.ember(px + rnd(-14, 14), py, rnd(-90, 90), rnd(40, 160), 0.5, 0xffc080, 1.2);
+      w.sfx.play('jump2');
+    } else {
+      w.fx.dust(px, py, 4, -Math.sign(b.vx) * 0.4, 0.8);
+      w.sfx.play('jump');
+    }
+  }
+
+  private startRoll(w: World, dir: number, air: boolean) {
+    const b = this.body;
+    this.setState('roll');
+    this.rollBuf = 0;
+    this.rollDir = dir;
+    this.rollAir = air;
+    this.rollLen = air ? DASH_T : ROLL_T;
+    this.facing = dir;
+    this.drawing = this.casting = false;
+    b.h = H_ROLL;
+    b.rolling = true;
+    if (air) { this.airDash--; b.vy = Math.min(b.vy, 0) * 0.2; }
+    w.fx.dust(b.x * CELL, b.y * CELL, air ? 2 : 6, -dir, 1.2);
+    w.sfx.play('roll');
+  }
+
+  private startAttack(w: World) {
+    const b = this.body;
+    this.setState('attack');
+    this.atk = this.nextAtk;
+    this.atkBuf = 0;
+    this.swung = false;
+    this.wallSpark = false;
+    this.atkHit.clear();
+    this.drawing = this.casting = false;
+    // strike toward the cursor when the mouse is in play, otherwise the way the stick points
+    if (w.input.mouseSeen && Math.abs(w.aimX - b.x) > 0.25) this.facing = w.aimX > b.x ? 1 : -1;
+    else if (w.input.axisX) this.facing = w.input.axisX;
+    if (!b.onGround) this.airSwings++;
+  }
+
+  private swingHits(w: World, s: Swing) {
+    const b = this.body, f = this.facing, fx = w.fx;
+    const x0 = f > 0 ? b.x - 0.35 : b.x - s.reach, x1 = f > 0 ? b.x + s.reach : b.x + 0.35;
+    const y0 = b.y - s.up, y1 = b.y + s.down;
+    let landed = false;
+    for (const e of w.enemies) {
+      if (e.dead || !e.awake || this.atkHit.has(e)) continue;
+      const eb = e.body;
+      if (eb.x + eb.w / 2 < x0 || eb.x - eb.w / 2 > x1 || eb.y < y0 || eb.y - eb.h > y1) continue;
+      this.atkHit.add(e);
+      const cx = clamp(b.x + f * s.reach * 0.6, eb.x - eb.w / 2, eb.x + eb.w / 2), cy = clamp(b.y - 1.1, eb.y - eb.h, eb.y) - 0.15;
+      const dirY = s.heavy ? 0.5 : s.flipY ? -0.55 : 0.25;
+      const dmg = s.dmg * this.edge * rnd(0.92, 1.08);
+      const res = e.hurt({ dmg, dirX: f, dirY, knock: s.knock, breach: s.breach, kind: 'sword', heavy: s.heavy, x: cx, y: cy }, w);
+      if (res === 'miss') continue;
+      landed = true;
+      const px = cx * CELL, py = cy * CELL;
+      if (res === 'blocked') {
+        fx.hitstop(0.07);
+        fx.shake(0.22);
+        // the blade bounces off the guard
+        b.vx = -f * 6;
+      } else {
+        fx.hitstop(res === 'dead' ? s.stop + 0.05 : s.stop);
+        fx.shake(res === 'dead' ? s.shake + 0.14 : s.shake);
+        fx.kick(f * (s.heavy ? 22 : 9), dirY * 10);
+        fx.impact(px, py, Math.atan2(dirY, f), s.heavy ? 1.5 : 1);
+        fx.light(px, py, s.heavy ? 380 : 250, 0xfff0d8, s.heavy ? 1.2 : 0.8, 0.14);
+        if (s.heavy) { fx.punch(0.035, 1); fx.ring(px, py, 130, 0xffe6c8, 0.22, 0.7); }
+        if (res === 'dead' && s.heavy) fx.slowmo(0.16, 0.3);
+        if (this.rally > 0) {
+          const back = Math.min(this.rally, dmg * 0.14);
+          this.rally -= back;
+          this.hp = Math.min(this.maxHp, this.hp + back);
+        }
+      }
+    }
+    if (w.shots.deflect(x0, y0, x1, y1) > 0) { w.sfx.play('clang', 0.7, 1.3); fx.hitstop(0.04); landed = true; }
+    if (w.pickups.smash(x0, y0, x1, y1, f)) landed = true;
+    if (!landed && !this.wallSpark) {
+      // steel on stone
+      const d = w.level.raycast(b.x, b.y - 1.0, f, 0, s.reach - 0.2);
+      if (d < s.reach - 0.25) {
+        this.wallSpark = true;
+        const px = (b.x + f * d) * CELL, py = (b.y - 1.0) * CELL;
+        fx.sparks(px, py, -f, -0.6, s.heavy ? 14 : 7, 0xffe0b0, 0.7);
+        fx.light(px, py, 160, 0xffd9a0, 0.5, 0.1);
+        w.sfx.play('clang', s.heavy ? 0.4 : 0.22, 1.5);
+        if (s.heavy) { fx.debris(px, py, 4); fx.shake(0.12); }
+      }
+    }
+  }
+
+  private fireRanged(w: World, dt: number) {
+    const b = this.body, inp = w.input, fx = w.fx;
+    if (inp.hit('shoot')) this.shootBuf = 0.18;
+    if (!this.ranged) {
+      if (this.shootBuf > 0) { this.shootBuf = 0; w.hud.toast('No off-hand weapon yet'); w.sfx.play('deny'); }
+      return;
+    }
+    const sx = b.x, sy = b.y - 1.28;
+    let ax = w.aimX - sx, ay = w.aimY - sy;
+    if (!inp.mouseSeen) { ax = this.facing; ay = 0; }
+    const al = Math.hypot(ax, ay) || 1;
+    ax /= al; ay /= al;
+    this.aimAng = Math.atan2(ay, ax);
+    const mx = sx + ax * 1.15, my = sy + ay * 1.15; // muzzle
+    const busy = this.state !== 'normal';
+
+    if (this.ranged === 'bow') {
+      if (this.ammo < this.ammoMax) {
+        this.regenT += dt;
+        if (this.regenT >= 1.1) { this.regenT = 0; this.ammo++; }
+      }
+      this.rangedReady = this.ammo > 0 ? 1 : this.regenT / 1.1;
+      if (busy) { this.drawing = false; return; }
+      if (this.shootBuf > 0 && !this.drawing && this.rangedCd <= 0) {
+        this.shootBuf = 0;
+        if (this.ammo > 0) { this.drawing = true; this.drawT = 0; w.sfx.play('draw'); } else w.sfx.play('deny');
+      }
+      if (this.drawing) {
+        this.drawT += dt;
+        this.facing = ax >= 0 ? 1 : -1;
+        this.aimShowT = 0.45;
+        if (this.drawT > 0.62 && this.drawT - dt <= 0.62) { fx.glow(mx * CELL, my * CELL, 0.5, 0xffd9a0, 0.2, 0.9); w.sfx.play('ui', 0.6, 1.6); }
+        if (!inp.held('shoot')) {
+          const power = clamp01((this.drawT - 0.06) / 0.56);
+          const sp = lerp(30, 56, power);
+          w.shots.spawn('arrow', mx, my, ax * sp, ay * sp - (1 - power) * 2, lerp(16, 48, power), power);
+          this.ammo--;
+          this.regenT = 0;
+          this.drawing = false;
+          this.rangedCd = 0.14;
+          fx.kick(-ax * (3 + power * 6), -ay * (3 + power * 6));
+          if (power >= 0.98) { fx.ring(mx * CELL, my * CELL, 50, 0xffd9a0, 0.18, 0.6); fx.shake(0.12); }
+          w.sfx.play('bow', 0.7 + power * 0.4, 0.9 + power * 0.25);
+        }
+      }
+    } else if (this.ranged === 'gun') {
+      if (this.reloadT > 0) {
+        this.reloadT -= dt;
+        this.rangedReady = 1 - this.reloadT / 1.15;
+        if (this.reloadT <= 0) { this.ammo = this.ammoMax; w.sfx.play('reload'); }
+      } else this.rangedReady = 1;
+      if (busy) return;
+      if (this.shootBuf > 0 && this.rangedCd <= 0 && this.ammo > 0) {
+        this.shootBuf = 0;
+        this.facing = ax >= 0 ? 1 : -1;
+        this.aimShowT = 0.6;
+        w.shots.spawn('bullet', mx, my, ax * 96, ay * 96, 38, 1);
+        this.ammo--;
+        this.rangedCd = 0.26;
+        if (this.ammo <= 0) this.reloadT = 1.15;
+        // recoil: a shove on the ground, a real push in the air
+        b.vx -= ax * (b.onGround ? 6 : 8.5);
+        if (!b.onGround) b.vy = Math.min(b.vy, b.vy * 0.4) - ay * 9;
+        const px = mx * CELL, py = my * CELL;
+        fx.glow(px + ax * 20, py + ay * 20, 1.5, 0xffc880, 0.12, 1);
+        fx.glow(px, py, 0.8, 0xffffff, 0.08, 1);
+        fx.trail('spark', px + ax * 44, py + ay * 44, this.aimAng, 2.4, 2.2, 0xffe0b0, 0.09, 1);
+        fx.sparks(px, py, ax, ay, 12, 0xffc070, 1.2);
+        fx.dust(px, py, 4, ax, 1.2, 0x8a8890);
+        fx.light(px, py, 520, 0xffc080, 1.5, 0.16);
+        fx.shake(0.34);
+        fx.kick(-ax * 20, -ay * 20);
+        fx.punch(0.015, 0.7);
+        w.sfx.play('gun');
+      }
+    } else {
+      this.rangedReady = this.rangedCd > 0 ? 1 - this.rangedCd / 1.3 : 1;
+      if (busy) { this.casting = false; return; }
+      if (this.shootBuf > 0 && this.rangedCd <= 0 && !this.casting) {
+        this.shootBuf = 0;
+        this.casting = true;
+        this.castT = 0;
+        w.sfx.play('charge');
+      }
+      if (this.casting) {
+        this.castT += dt;
+        this.facing = ax >= 0 ? 1 : -1;
+        this.aimShowT = 0.5;
+        const px = mx * CELL, py = my * CELL, k = this.castT / 0.34;
+        // embers are pulled into the hand
+        const a = rnd(0, Math.PI * 2), r = rnd(30, 70);
+        fx.ember(px + Math.cos(a) * r, py + Math.sin(a) * r, -Math.cos(a) * r * 5, -Math.sin(a) * r * 5 + 60, 0.2, 0xffa050, 1.4);
+        void k;
+        if (this.castT >= 0.34) {
+          this.casting = false;
+          this.rangedCd = 1.3;
+          w.shots.spawn('orb', mx, my, ax * 22, ay * 22 - 1.2, 46, 1);
+          fx.glow(px, py, 1.5, 0xffa050, 0.2, 1);
+          fx.ring(px, py, 70, 0xffc890, 0.2, 0.7);
+          fx.kick(-ax * 10, -ay * 10);
+          fx.shake(0.16);
+          b.vx -= ax * 3;
+          w.sfx.play('cast');
+        }
+      }
+    }
+  }
+
+  // ---- simulation --------------------------------------------------------------------------------------------------------
+
+  update(dt: number, w: World) {
+    const b = this.body, inp = w.input, L = w.level, fx = w.fx;
+    this.prevX = b.x;
+    this.prevY = b.y;
+    this.stateT += dt;
+    this.invuln -= dt;
+    this.rollCd -= dt;
+    this.rangedCd -= dt;
+    this.jumpBuf -= dt;
+    this.rollBuf -= dt;
+    this.atkBuf -= dt;
+    this.shootBuf -= dt;
+    this.coyote -= dt;
+    this.jumpT += dt;
+    this.aimShowT -= dt;
+    this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.2);
+    if (this.rally > 0) {
+      this.rallyT -= dt;
+      if (this.rallyT <= 0) this.rally = Math.max(0, this.rally - 30 * dt);
+    }
+
+    if (this.dead) {
+      this.deadT += dt;
+      b.vx = approach(b.vx, 0, (b.onGround ? 40 : 4) * dt);
+      b.vy += (GRAV - DRAG * b.vy) * dt;
+      stepBody(L, b, dt);
+      if (this.deadT < 1 && Math.random() < 0.3) fx.bleed(b.x * CELL, (b.y - 0.4) * CELL, 1, 90);
+      return;
+    }
+
+    const ax = inp.axisX, ay = inp.axisY;
+    if (inp.hit('jump')) this.jumpBuf = JUMP_BUF;
+    if (inp.hit('roll')) this.rollBuf = 0.3;
+    if (inp.hit('attack')) this.atkBuf = 0.28;
+    const wasGround = b.onGround;
+    if (b.onGround) { this.coyote = COYOTE; this.airJumps = 1; this.airDash = 1; this.airSwings = 0; }
+
+    switch (this.state) {
+      case 'normal': {
+        const aiming = this.drawing || this.casting;
+        const slow = aiming ? 0.5 : 1;
+        b.vx = approach(b.vx, ax * RUN * slow, (b.onGround ? (ax ? ACC_G : DEC_G) : ax ? ACC_A : DEC_A) * dt);
+        if (ax && !aiming) this.facing = ax;
+        this.comboT -= dt;
+        if (this.comboT <= 0) this.nextAtk = 0;
+
+        // ladders
+        const cx = Math.floor(b.x);
+        if (ay < 0 && L.ladder(cx, Math.floor(b.y - 0.6)) && !aiming) { this.enterLadder(cx); break; }
+        if (ay > 0 && b.onGround && L.ladder(cx, Math.floor(b.y + 0.1)) && this.jumpBuf <= 0) { this.enterLadder(cx); b.y += 0.12; break; }
+
+        if (this.jumpBuf > 0) {
+          const onPlank = b.onGround && !this.solidUnderFeet(w);
+          if (ay > 0 && onPlank) { b.dropT = 0.22; b.onGround = false; this.coyote = 0; this.jumpBuf = 0; b.vy = 2; }
+          else if (ay > 0 && !b.onGround && this.coyote <= 0) { this.jumpBuf = 0; this.setState('slam'); b.vx = 0; b.vy = 0; break; }
+          else if (this.coyote > 0) this.jump(w, false);
+          else if (this.airJumps > 0) this.jump(w, true);
+        }
+        if (!inp.held('jump') && b.vy < 0 && !this.jumpCut && this.jumpT > 0.05) { b.vy *= 0.5; this.jumpCut = true; }
+
+        if (this.rollBuf > 0 && this.rollCd <= 0) {
+          if (b.onGround || this.coyote > 0) { this.startRoll(w, ax || this.facing, false); break; }
+          if (this.airDash > 0) { this.startRoll(w, ax || this.facing, true); break; }
+        }
+        if (this.atkBuf > 0) { this.startAttack(w); break; }
+        if (inp.hit('flask')) {
+          if (this.flasks > 0 && this.hp < this.maxHp) { this.setState('flask'); break; }
+          w.sfx.play('deny');
+        }
+        b.vy += (GRAV - DRAG * b.vy) * dt;
+        stepBody(L, b, dt);
+        this.tryMantle(w, ax);
+        break;
+      }
+
+      case 'roll': {
+        const t = this.stateT / this.rollLen;
+        const sp = this.rollAir ? lerp(DASH_V0, DASH_V1, t) : lerp(ROLL_V0, ROLL_V1, t);
+        b.vx = this.rollDir * sp;
+        if (this.rollAir && t < 0.75) b.vy = 0;
+        else b.vy += (GRAV - DRAG * b.vy) * dt;
+        stepBody(L, b, dt);
+        this.trailT -= dt;
+        if (this.trailT <= 0) {
+          this.trailT = 0.028;
+          const py = (b.y - 0.45) * CELL;
+          fx.trail('spark', b.x * CELL - this.rollDir * 10, py + rnd(-14, 14), this.rollDir > 0 ? 0 : Math.PI, 1.3, 0.7, this.rollAir ? 0xffc080 : 0xbfd0ff, 0.16, 0.45);
+          if (b.onGround && Math.random() < 0.5) fx.dust(b.x * CELL, b.y * CELL, 1, -this.rollDir, 0.7);
+        }
+        // jump out of a roll keeps the speed
+        if (this.jumpBuf > 0 && (b.onGround || this.coyote > 0) && this.stateT > 0.1 && this.stand(w)) {
+          this.setState('normal');
+          this.rollCd = ROLL_CD;
+          this.jump(w, false);
+          b.vx = this.rollDir * RUN * 1.25;
+          break;
+        }
+        if (this.stateT >= this.rollLen) {
+          if (this.stand(w)) {
+            this.setState('normal');
+            this.rollCd = this.rollAir ? 0.15 : ROLL_CD;
+            b.vx = this.rollDir * RUN * (ax === this.rollDir ? 1 : 0.55);
+          } else {
+            // still under something low: keep going until there is room to stand
+            b.vx = this.rollDir * ROLL_V1;
+          }
+        }
+        break;
+      }
+
+      case 'attack': {
+        const s = SWINGS[this.atk], t = this.stateT;
+        const end = s.wind + s.active;
+        if (b.onGround) {
+          if (t < end) b.vx = approach(b.vx, this.facing * s.lunge, 220 * dt);
+          else b.vx = approach(b.vx, ax * RUN * 0.2, 70 * dt);
+        } else {
+          b.vx = approach(b.vx, ax * RUN * 0.75, ACC_A * dt);
+          // the first strokes in the air hang for a moment
+          if (b.vy > 0 && t < end + 0.06 && this.airSwings <= 3) b.vy *= Math.exp(-14 * dt);
+        }
+        b.vy += (GRAV - DRAG * b.vy) * dt;
+        stepBody(L, b, dt);
+        if (!this.swung && t >= s.wind) {
+          this.swung = true;
+          const f = this.facing;
+          fx.slash((b.x + f * 0.35) * CELL, (b.y - 1.12) * CELL, f > 0 ? s.rot : -s.rot, s.reach * CELL * 1.02, f < 0, s.flipY, s.heavy);
+          fx.kick(f * (s.heavy ? 10 : 4), 0);
+          w.sfx.play(s.heavy ? 'swingHeavy' : 'swing', 1, this.atk === 1 ? 1.12 : 1);
+          if (s.heavy && b.onGround) fx.dust((b.x + f * 1.6) * CELL, b.y * CELL, 5, f, 1.3);
+        }
+        if (t >= s.wind && t < end) this.swingHits(w, s);
+        if (t >= end || t < s.wind) {
+          if (this.rollBuf > 0 && this.rollCd <= 0 && (b.onGround || this.airDash > 0)) { this.endAttack(); this.startRoll(w, ax || this.facing, !b.onGround); break; }
+        }
+        if (t >= end) {
+          if (this.jumpBuf > 0 && (this.coyote > 0 || this.airJumps > 0)) { this.endAttack(); this.setState('normal'); this.jump(w, this.coyote <= 0); break; }
+          if (this.atkBuf > 0 && t >= end + s.rec * (this.atk === 2 ? 0.8 : 0.42)) {
+            this.nextAtk = (this.atk + 1) % SWINGS.length;
+            this.startAttack(w);
+            break;
+          }
+        }
+        if (t >= end + s.rec) { this.endAttack(); this.setState('normal'); }
+        break;
+      }
+
+      case 'ladder': {
+        const cx = Math.floor(b.x);
+        b.x = damp(b.x, cx + 0.5, 22, dt);
+        b.vx = 0;
+        b.vy = ay * 7.2;
+        this.ladderPhase += b.vy * dt * 3.2;
+        this.airJumps = 1; this.airDash = 1;
+        let ny = b.y + b.vy * dt;
+        if (b.vy < 0) {
+          if (!L.ladder(cx, Math.floor(ny - 0.05))) {
+            // over the top: step onto whatever the ladder leads to
+            ny = Math.floor(ny - 0.05) + 1;
+            b.y = ny; b.vy = 0; b.onGround = true;
+            this.setState('normal');
+            break;
+          }
+          if (L.solid(cx, Math.floor(ny - b.h))) ny = b.y;
+        } else if (b.vy > 0) {
+          if (L.solid(cx, Math.floor(ny))) { b.y = Math.floor(ny); b.vy = 0; b.onGround = true; this.setState('normal'); break; }
+          if (!L.ladder(cx, Math.floor(ny - 0.05)) && !L.ladder(cx, Math.floor(ny + 0.3))) { b.y = ny; this.setState('normal'); break; }
+        }
+        b.y = ny;
+        b.onGround = false;
+        if (this.jumpBuf > 0) {
+          this.setState('normal');
+          if (ay > 0) { this.jumpBuf = 0; b.vy = 3; } else { this.coyote = COYOTE; this.jump(w, false); b.vx = ax * RUN * 0.8; }
+          break;
+        }
+        if (this.rollBuf > 0 && ax) { this.setState('normal'); this.startRoll(w, ax, true); this.airDash = 0; break; }
+        if (this.atkBuf > 0) { this.setState('normal'); this.startAttack(w); }
+        break;
+      }
+
+      case 'mantle': {
+        const t = clamp01(this.stateT / 0.15), m = this.mant;
+        const ey = 1 - (1 - t) * (1 - t), ex = t * t;
+        b.x = lerp(m.sx, m.tx, ex);
+        b.y = lerp(m.sy, m.ty, ey);
+        b.vx = b.vy = 0;
+        if (t >= 1) {
+          b.x = m.tx; b.y = m.ty;
+          b.onGround = true;
+          b.vx = this.facing * RUN * 0.7;
+          this.setState('normal');
+        }
+        break;
+      }
+
+      case 'hurt': {
+        b.vx = approach(b.vx, 0, (b.onGround ? 50 : 8) * dt);
+        b.vy += (GRAV - DRAG * b.vy) * dt;
+        stepBody(L, b, dt);
+        if (this.stateT > 0.24) this.setState('normal');
+        break;
+      }
+
+      case 'flask': {
+        b.vx = approach(b.vx, ax * RUN * 0.35, ACC_G * dt);
+        if (ax) this.facing = ax;
+        b.vy += (GRAV - DRAG * b.vy) * dt;
+        stepBody(L, b, dt);
+        if (this.stateT >= 0.36 && this.stateT - dt < 0.36) {
+          this.flasks--;
+          this.heal(this.maxHp * 0.6);
+          const px = b.x * CELL, py = this.centerY * CELL;
+          fx.ring(px, py, 110, 0x7dffb0, 0.4, 0.7);
+          fx.glow(px, py, 1.8, 0x48d98c, 0.5, 0.8);
+          for (let i = 0; i < 16; i++) fx.ember(px + rnd(-26, 26), py + rnd(-30, 40), 0, -120, 1, 0x7dffb0, 1.4);
+          fx.light(px, py, 340, 0x60ffa0, 0.9, 0.5);
+          w.sfx.play('heal');
+        }
+        if (this.rollBuf > 0 && this.rollCd <= 0 && b.onGround && this.stateT < 0.3) { this.startRoll(w, ax || this.facing, false); break; }
+        if (this.stateT > 0.62) this.setState('normal');
+        break;
+      }
+
+      case 'slam': {
+        if (this.stateT < 0.09) { b.vx = 0; b.vy = 0; break; }
+        b.vx = 0;
+        b.vy = 40;
+        stepBody(L, b, dt);
+        this.trailT -= dt;
+        if (this.trailT <= 0) { this.trailT = 0.02; fx.trail('spark', b.x * CELL + rnd(-12, 12), (b.y - 1.2) * CELL, Math.PI / 2, 1.6, 0.8, 0xffd9a8, 0.18, 0.6); }
+        if (b.onGround) {
+          const px = b.x * CELL, py = b.y * CELL;
+          for (const e of w.enemies) {
+            if (e.dead || !e.awake) continue;
+            const dx = e.body.x - b.x;
+            if (Math.abs(dx) < 2.7 && Math.abs(e.body.y - b.y) < 1.6) {
+              e.hurt({ dmg: 32, dirX: Math.sign(dx) || 1, dirY: -1, knock: 10, breach: 3, kind: 'slam', heavy: true, x: e.body.x, y: e.body.y - 0.4 }, w);
+            }
+          }
+          w.pickups.smash(b.x - 2.4, b.y - 1.5, b.x + 2.4, b.y + 0.3, 0);
+          fx.ring(px, py - 6, 190, 0xffe6c8, 0.32, 0.8);
+          fx.dust(px - 30, py, 7, -1, 2);
+          fx.dust(px + 30, py, 7, 1, 2);
+          fx.debris(px, py - 4, 10, 0x8a8f9f, 1.2);
+          fx.sparks(px, py - 4, 0, -1, 14, 0xffe0b0, 0.8);
+          fx.light(px, py, 380, 0xffe0c0, 1, 0.2);
+          fx.shake(0.6);
+          fx.kick(0, 26);
+          fx.hitstop(0.07);
+          fx.punch(0.03, 0.8);
+          w.sfx.play('slam');
+          this.landK = 1;
+          this.recoverT = 0.2;
+          this.setState('recover');
+        }
+        break;
+      }
+
+      case 'recover': {
+        b.vx = approach(b.vx, 0, 90 * dt);
+        b.vy += (GRAV - DRAG * b.vy) * dt;
+        stepBody(L, b, dt);
+        if (this.stateT >= this.recoverT) this.setState('normal');
+        break;
+      }
+    }
+
+    this.fireRanged(w, dt);
+
+    // landing and footsteps
+    if (!wasGround && b.onGround && this.state !== 'slam' && this.state !== 'recover') {
+      const k = clamp01((b.landSpeed - 6) / 14);
+      this.landK = Math.max(this.landK, 0.35 + 0.65 * k);
+      fx.dust(b.x * CELL, b.y * CELL, 2 + Math.round(k * 5), 0, 0.8 + k);
+      w.sfx.play('land', 0.4 + k * 0.8);
+      if (k > 0.75) fx.shake(0.14);
+    }
+    if (b.onGround && this.state === 'normal') {
+      this.stepAcc += Math.abs(b.vx) * dt;
+      if (this.stepAcc > 1.55) {
+        this.stepAcc = 0;
+        w.sfx.play('step', 0.7 + Math.random() * 0.5);
+        if (Math.random() < 0.6) fx.dust(b.x * CELL - this.facing * 10, b.y * CELL, 1, -this.facing, 0.5);
+      }
+    }
+  }
+
+  private endAttack() {
+    this.nextAtk = (this.atk + 1) % SWINGS.length;
+    this.comboT = this.atk === SWINGS.length - 1 ? 0 : 0.42;
+    if (this.atk === SWINGS.length - 1) this.nextAtk = 0;
+  }
+
+  private enterLadder(cx: number) {
+    this.setState('ladder');
+    this.body.vx = 0;
+    this.body.vy = 0;
+    this.drawing = this.casting = false;
+    void cx;
+  }
+
+  private solidUnderFeet(w: World) {
+    const b = this.body, L = w.level;
+    const x0 = Math.floor(b.x - b.w / 2 + 0.001), x1 = Math.floor(b.x + b.w / 2 - 0.001), cy = Math.floor(b.y + 0.05);
+    for (let cx = x0; cx <= x1; cx++) if (L.solid(cx, cy)) return true;
+    return false;
+  }
+
+  /** Catches a ledge up to a cell above reach and vaults onto it. */
+  private tryMantle(w: World, ax: number) {
+    const b = this.body, L = w.level;
+    if (b.onGround || this.state !== 'normal' || b.vy < -5) return;
+    const dir = b.wallDir || 0;
+    if (!dir || ax !== dir) return;
+    const wx = Math.floor(b.x + dir * (b.w / 2 + 0.2));
+    const hx = Math.floor(b.x);
+    for (let ry = Math.floor(b.y - 1.3); ry <= Math.floor(b.y - 0.15); ry++) {
+      if (!L.solid(wx, ry) || L.solid(wx, ry - 1) || L.solid(wx, ry - 2)) continue;
+      if (b.y - ry > 1.32 || b.y <= ry) continue;
+      if (L.solid(hx, ry - 1) || L.solid(hx, ry - 2)) continue;
+      this.mant.sx = b.x; this.mant.sy = b.y;
+      this.mant.tx = wx + 0.5 - dir * 0.12; this.mant.ty = ry;
+      this.facing = dir;
+      this.setState('mantle');
+      w.sfx.play('jump', 0.6, 0.8);
+      w.fx.dust((wx + (dir > 0 ? 0 : 1)) * CELL, ry * CELL, 3, -dir, 0.7);
+      return;
+    }
+  }
+
+  // ---- presentation ------------------------------------------------------------------------------------------------------
+
+  render(dt: number, alpha: number, w: World) {
+    const b = this.body, rig = this.rig;
+    this.animT += dt;
+    const x = lerp(this.prevX, b.x, alpha) * CELL, y = lerp(this.prevY, b.y, alpha) * CELL;
+    this.rx = x; this.ry = y;
+    const speedK = clamp01(Math.abs(b.vx) / RUN);
+    this.runPhase += dt * (4 + 15 * speedK) * (b.onGround ? 1 : 0.4);
+    this.landK = Math.max(0, this.landK - dt * 5);
+
+    let pose: Pose, rate = 26;
+    rig.ikF = rig.ikB = null;
+    rig.weaponAbs = rig.offhandAbs = null;
+    rig.hideWeapon = false;
+    const st = this.state;
+    if (this.dead) { pose = b.onGround ? poses.heroDead(this.deadT) : poses.heroHurt(1); rate = 14; }
+    else if (st === 'roll') { pose = poses.heroRoll(this.stateT / this.rollLen); rate = 60; }
+    else if (st === 'attack') {
+      const s = SWINGS[this.atk], end = s.wind + s.active;
+      pose = poses.heroSwing(this.atk, s.wind / end, clamp01(this.stateT / end), clamp01((this.stateT - end) / s.rec), !b.onGround);
+      rate = this.stateT < end + 0.03 ? 90 : 22;
+    }
+    else if (st === 'ladder') { pose = poses.heroLadder(this.ladderPhase); rate = 30; }
+    else if (st === 'mantle') { pose = poses.heroMantle(this.stateT / 0.15); rate = 50; }
+    else if (st === 'hurt') { pose = poses.heroHurt(1 - this.stateT / 0.24); rate = 50; }
+    else if (st === 'flask') pose = poses.heroFlask(this.stateT / 0.62);
+    else if (st === 'slam') { pose = poses.heroSlam(); rate = 50; }
+    else if (!b.onGround) pose = poses.heroJump(b.vy);
+    else if (this.landK > 0.05 && speedK < 0.5) pose = poses.heroLand(this.landK);
+    else if (speedK > 0.06) pose = poses.heroRun(this.runPhase, speedK);
+    else pose = poses.heroIdle(this.animT);
+
+    if (rate >= 90) copyPose(rig.pose, pose);
+    else blendPose(rig.pose, pose, 1 - Math.exp(-rate * dt));
+    // the turn in a roll must not be smoothed, or it would unwind backwards at the end
+    rig.pose.spin = st === 'roll' ? pose.spin : 0;
+
+    // off-hand aim
+    const aiming = (this.drawing || this.casting || this.aimShowT > 0) && this.ranged && st === 'normal' && !this.dead;
+    rig.hideOffhand = !aiming;
+    if (aiming) {
+      const la = this.facing > 0 ? this.aimAng : Math.PI - this.aimAng; // aim in the puppet's own frame
+      const reach = 28;
+      const shx = (rig.shoulder.x - x) * this.facing, shy = rig.shoulder.y - y;
+      const ux = Math.cos(la), uy = Math.sin(la);
+      rig.pose.head = clamp(Math.atan2(uy, Math.abs(ux) + 0.4) * 0.6, -0.5, 0.5);
+      if (this.ranged === 'bow') {
+        const pull = this.drawing ? clamp01(this.drawT / 0.62) : 0;
+        rig.ikB = { x: shx + ux * reach, y: shy + uy * reach };
+        rig.ikF = { x: shx + ux * (reach - 9 - pull * 15), y: shy + uy * (reach - 9 - pull * 15) };
+        rig.offhandAbs = la;
+        rig.hideWeapon = true;
+      } else if (this.ranged === 'gun') {
+        const kickBack = clamp01((this.rangedCd - 0.1) / 0.16);
+        rig.ikB = { x: shx + ux * (reach - kickBack * 10), y: shy + uy * (reach - kickBack * 10) - kickBack * 7 };
+        rig.offhandAbs = la - kickBack * 0.5;
+      } else {
+        rig.ikB = { x: shx + ux * reach * 0.92, y: shy + uy * reach * 0.92 };
+        rig.offhandAbs = la;
+      }
+    }
+
+    rig.visible = !(this.invuln > 0 && !this.dead && Math.floor(this.invuln * 22) % 2 === 0);
+    rig.apply(x, y, this.facing, dt);
+
+    this.eye.setPosition(rig.headPos.x + this.facing * 7, rig.headPos.y - 1).setVisible(rig.visible && !this.dead);
+    this.eye.setAlpha(0.7 + 0.2 * Math.sin(this.animT * 7));
+    this.drawScarf(dt, w);
+    if (this.casting) {
+      const k = clamp01(this.castT / 0.34);
+      w.lighting.add(rig.handB.x, rig.handB.y, 150 + 180 * k, 0xff9040, 0.4 + 0.6 * k);
+    }
+    // the hero carries a little light so the action is never lost in the dark
+    w.lighting.add(x, y - 44, 400, 0xfff0dc, this.dead ? 0.22 : 0.46);
+  }
+
+  private drawScarf(dt: number, w: World) {
+    const rig = this.rig, g = this.scarf, f = this.facing;
+    const ax = rig.neck.x - f * 3, ay = rig.neck.y + 2;
+    const sx = this.sx, sy = this.sy, px = this.spx, py = this.spy;
+    if (Math.hypot(sx[0] - ax, sy[0] - ay) > 300) {
+      for (let i = 0; i < SCARF_N; i++) { sx[i] = px[i] = ax - f * i * SCARF_SEG; sy[i] = py[i] = ay; }
+    }
+    const step = Math.min(dt, 1 / 30);
+    const flutter = Math.sin(this.animT * 9) * 60;
+    sx[0] = ax; sy[0] = ay;
+    for (let i = 1; i < SCARF_N; i++) {
+      const vx = (sx[i] - px[i]) * 0.93, vy = (sy[i] - py[i]) * 0.93;
+      px[i] = sx[i]; py[i] = sy[i];
+      // gravity, a breeze off the back, and a flutter that grows toward the tip
+      sx[i] += vx + (-f * 300 + Math.sin(this.animT * 5 + i) * 90) * step * step;
+      sy[i] += vy + (420 + flutter * (i / SCARF_N)) * step * step;
+    }
+    for (let k = 0; k < 4; k++) {
+      for (let i = 1; i < SCARF_N; i++) {
+        const dx = sx[i] - sx[i - 1], dy = sy[i] - sy[i - 1];
+        const d = Math.hypot(dx, dy) || 0.001;
+        const diff = (d - SCARF_SEG) / d;
+        if (i === 1) { sx[i] -= dx * diff; sy[i] -= dy * diff; }
+        else { sx[i] -= dx * diff * 0.5; sy[i] -= dy * diff * 0.5; sx[i - 1] += dx * diff * 0.5; sy[i - 1] += dy * diff * 0.5; }
+      }
+      // keep it out of the floor
+      for (let i = 1; i < SCARF_N; i++) {
+        if (w.level.solid(Math.floor(sx[i] / CELL), Math.floor(sy[i] / CELL))) sy[i] = Math.floor(sy[i] / CELL) * CELL - 0.5;
+      }
+    }
+    g.clear();
+    if (!rig.visible) return;
+    const cols = [0xf07a32, 0xe8672c, 0xdc5628, 0xcc4826, 0xb83c24, 0xa23222, 0x8a2a20, 0x74231e];
+    let lx = 0, ly = 0, rx = 0, ry = 0;
+    for (let i = 0; i < SCARF_N; i++) {
+      const i0 = Math.max(0, i - 1), i1 = Math.min(SCARF_N - 1, i + 1);
+      let nx = -(sy[i1] - sy[i0]), ny = sx[i1] - sx[i0];
+      const nl = Math.hypot(nx, ny) || 1;
+      const wid = lerp(5.2, 1.2, i / (SCARF_N - 1)) + (i === SCARF_N - 2 ? 1.2 : 0);
+      nx = (nx / nl) * wid; ny = (ny / nl) * wid;
+      const clx = sx[i] + nx, cly = sy[i] + ny, crx = sx[i] - nx, cry = sy[i] - ny;
+      if (i > 0) {
+        g.fillStyle(cols[i - 1], 1);
+        g.beginPath();
+        g.moveTo(lx, ly); g.lineTo(clx, cly); g.lineTo(crx, cry); g.lineTo(rx, ry);
+        g.closePath();
+        g.fillPath();
+      }
+      lx = clx; ly = cly; rx = crx; ry = cry;
+    }
+  }
+
+  destroy() {
+    this.rig.destroy();
+    this.scarf.destroy();
+    this.eye.destroy();
+  }
+}
