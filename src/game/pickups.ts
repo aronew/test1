@@ -2,7 +2,7 @@
 // and the fixtures the hero can use (weapon pedestals, chests, the fountain, waystones, the way down).
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT, MARKS, META, REST } from '../config';
+import { BOSS, CELL, DEPTH, LOADOUT, MARKS, META, REST } from '../config';
 import { Rng, TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
 import { STAT, STATS, Stat } from './stats';
 import { GEAR, TIER_MULT, gearName, lootIds } from './gear';
@@ -49,7 +49,7 @@ const BREAK_TINT: Record<string, [number, number]> = { crate: [0x66704e, 0x7d846
 const lerpTint = (c: number) => ((((c >> 16) & 255) + 255) >> 1) << 16 | ((((c >> 8) & 255) + 255) >> 1) << 8 | (((c & 255) + 255) >> 1);
 /** Pickup picture by the kind of weapon a piece handles like. */
 /** The light in each door's lock: a key's, a paid door's, and the two a rest stop keeps for the swift and the unscathed. */
-const GATE_TINT: Record<string, number> = { lock: 0xffc060, paid: 0xffa030, speed: 0x8fffe0, streak: 0xff7a6a };
+const GATE_TINT: Record<string, number> = { lock: 0xffc060, paid: 0xffa030, speed: 0x8fffe0, streak: 0xff7a6a, flawless: 0xfff2c8, arena: 0xff7030 };
 /** The colour of kindling, and of the fire the Stoker carries. */
 const KINDLE = 0xa8d0ff;
 /** The rest stop's figures are painted larger than they stand. */
@@ -67,6 +67,8 @@ export class Pickups {
   private teles: Thing[] = [];
   private spikeHurtT = 0;
   private secrets: { gate: Gate; img: Phaser.GameObjects.Image }[] = [];
+  /** An arena's doors: open until the fight starts, shut until it is won. */
+  private arenaGates: { gate: Gate; img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image }[] = [];
   private denyT = 0;
   onExit: (() => void) | null = null;
   onTeleport: (() => void) | null = null;
@@ -108,13 +110,13 @@ export class Pickups {
     // ---- fixtures
     for (const m of L.markers) {
       const x = m.x + 0.5, y = m.y + 1;
-      if (m.type === 'Chest' || m.type === 'KeyChest' || m.type === 'PaidChest' || m.type === 'CursedChest' || m.type === 'SpeedChest' || m.type === 'StreakChest') {
+      if (m.type === 'Chest' || m.type === 'KeyChest' || m.type === 'PaidChest' || m.type === 'CursedChest' || m.type === 'SpeedChest' || m.type === 'StreakChest' || m.type === 'FlawlessChest') {
         const t = this.thing('chest', x, y, [prop('p_chest', x, y, DEPTH.interact)]);
-        t.item = m.type === 'KeyChest' ? 'key' : m.type === 'PaidChest' ? 'paid' : m.type === 'CursedChest' ? 'cursed' : m.type === 'SpeedChest' ? 'speed' : m.type === 'StreakChest' ? 'streak'
+        t.item = m.type === 'KeyChest' ? 'key' : m.type === 'PaidChest' ? 'paid' : m.type === 'CursedChest' ? 'cursed' : m.type === 'SpeedChest' ? 'speed' : m.type === 'StreakChest' ? 'streak' : m.type === 'FlawlessChest' ? 'flawless'
           : L.roomByUid.get(m.room)?.hidden ? 'secret' : '';
         // a strongbox with no paid door in front of it asks for the embers itself
         if (t.item === 'paid' && !L.gates.some(g => g.kind === 'paid')) t.price = 30 + w.depthIndex * 10;
-        if (t.item === 'speed' || t.item === 'streak') t.imgs.push(img('glow', x, y - 0.75, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(GATE_TINT[t.item]).setScale(1.7).setAlpha(0.26));
+        if (t.item === 'speed' || t.item === 'streak' || t.item === 'flawless') t.imgs.push(img('glow', x, y - 0.75, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(GATE_TINT[t.item]).setScale(1.7).setAlpha(0.26));
         if (t.item === 'cursed') t.imgs[0].setTint(0xc8a0ff);
         if (t.item === 'key') t.imgs.push(img('glow', x, y - 0.75, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd27a).setScale(1.5).setAlpha(0.22));
         this.things.push(t);
@@ -177,7 +179,12 @@ export class Pickups {
       const key = `gate_${art}_${hCells}`;
       if (!scene.textures.exists(key)) scene.textures.addCanvas(key, doorway(scene, art, hCells, U));
       const gi = scene.add.image(g.x * CELL, g.y0 * CELL, key).setOrigin(0).setScale(PS).setDepth(art === 'lock' ? DEPTH.interact + 0.2 : DEPTH.frontWall + 0.1);
-      if (g.kind !== 'secret') {
+      if (g.kind === 'arena') {
+        // an arena's doors hang open, out of sight, until the fight shuts them
+        gi.setTint(lerpTint(GATE_TINT.arena)).setVisible(false);
+        const glow = img('glow', g.x + 0.5, (g.y0 + g.y1 + 1) / 2, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(GATE_TINT.arena).setScale(0.8, 2.2).setAlpha(0.5).setVisible(false);
+        this.arenaGates.push({ gate: g, img: gi, glow });
+      } else if (g.kind !== 'secret') {
         if (g.kind !== 'lock') gi.setTint(lerpTint(GATE_TINT[g.kind]));
         const hole = img('glow', g.x + ANCHOR.gateLock[0], g.y1 + ANCHOR.gateLock[1], DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(GATE_TINT[g.kind]).setScale(g.kind === 'lock' ? 0.42 : 0.6).setAlpha(0.6);
         const t = this.thing('gate', g.x + 0.5, g.y1 + 1, [gi, hole]);
@@ -185,6 +192,8 @@ export class Pickups {
         this.things.push(t);
       } else this.secrets.push({ gate: g, img: gi });
     }
+    // an arena holds nothing but what waits in it
+    if (L.boss) return;
     // a rest stop holds no Marks of its own and hands out no weapons; the Stoker waits just inside its door
     if (L.rest) {
       const sy = Math.round(L.start.y) - 1, sx = Math.floor(L.start.x), home = L.roomOf(sx, sy);
@@ -283,6 +292,34 @@ export class Pickups {
       scene.add.image(x * CELL, (y - 0.8) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setScale(0.5).setAlpha(0.6),
     ]);
     this.things.push(t);
+  }
+
+  /** Shuts or opens an arena's doors. */
+  arena(closed: boolean) {
+    const w = this.w, fx = w.fx;
+    for (const a of this.arenaGates) {
+      const g = a.gate;
+      if (closed) w.level.closeGate(g); else w.level.openGate(g);
+      a.img.setVisible(closed);
+      a.glow.setVisible(closed);
+      const gx = (g.x + 0.5) * CELL;
+      for (let y = g.y0; y <= g.y1; y++) fx.sparks(gx, (y + 0.5) * CELL, 0, closed ? 1 : -1, 6, lerpTint(GATE_TINT.arena), 0.7);
+      fx.dust(gx, (g.y1 + 1) * CELL, 8, 0, 1.5, 0x6a6a74);
+      fx.light(gx, (g.y0 + g.y1 + 1) / 2 * CELL, 420, GATE_TINT.arena, 1, 0.5);
+    }
+    if (this.arenaGates.length) {
+      fx.shake(0.35);
+      w.sfx.play('clang', 1, closed ? 0.55 : 0.75);
+      w.sfx.play('door', 0.8, closed ? 0.7 : 1);
+    }
+  }
+
+  /** What a boss leaves behind, in a row on the arena floor at (x, y). */
+  bossSpoils(x: number, y: number) {
+    this.addMark(x, y, STATS);
+    this.dropGear(x + 2.5, y - 1, ['sword', 'bow', 'shield'], BOSS.gearTier);
+    this.dropShards(x, y - 1.5, rndInt(BOSS.embers[0], BOSS.embers[1]));
+    if (META.enabled) this.dropKindling(x - 2.5, y - 1, BOSS.kindling);
   }
 
   /** Kindling let go at (x, y): it settles on the floor below and is picked up by walking over it. */
@@ -520,6 +557,9 @@ export class Pickups {
       } else if (kind === 'streak') {
         if (!last || last.streak < last.need) { this.deny(last ? `Shut. It wanted ${last.need} kills in a row without a wound; your best was ${last.streak}.` : 'Shut. It opens for a level fought without a wound.'); return; }
         said = `${last.streak} kills without a wound. The unscathed door opens.`;
+      } else if (kind === 'flawless') {
+        if (!last || !last.boss || last.wounds > 0) { this.deny(last && last.boss ? `Shut. It wanted ${BOSS.name} beaten without a wound; you took ${last.wounds}.` : 'Shut. It opens for a boss beaten without a wound.'); return; }
+        said = `Not a mark on you. The untouched door opens.`;
       } else {
         if (p.keys < 1) { this.deny('Locked. A chest somewhere holds its key.'); return; }
         p.keys--;
@@ -571,6 +611,14 @@ export class Pickups {
         this.dropShards(t.x, t.y - 0.8, rndInt(REST.vaultEmbers[0], REST.vaultEmbers[1]));
         if (META.enabled) this.dropKindling(t.x, t.y, META.chestDrop);
         w.hud.toast('For the unhurt: arms of the finest make.', 3);
+      } else if (t.item === 'flawless') {
+        // the untouched door's vault, behind a boss beaten without a wound: the best the run gives
+        this.addMark(this.beside(t), t.y, STATS);
+        this.dropGear(t.x - (this.beside(t) - t.x), t.y, ['sword', 'bow', 'shield'], 2);
+        this.dropSlivers(t.x, t.y, 2);
+        this.dropShards(t.x, t.y - 0.8, rndInt(REST.vaultEmbers[0] * 2, REST.vaultEmbers[1] * 2));
+        if (META.enabled) this.dropKindling(t.x, t.y, META.chestDrop * 2);
+        w.hud.toast('For the untouched: a Mark, and arms of the finest make.', 3.4);
       }
       t.imgs[0].setTexture('p_chestOpen');
       this.dropShards(t.x, t.y - 0.8, rndInt(22, 32));
@@ -760,13 +808,14 @@ export class Pickups {
           const g = GEAR[t.weapon], had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : p.off;
           return `${had ? 'Swap for' : 'Take'} the ${gearName(t.weapon, t.tier)} (${g.stats.map(s => STAT[s].name).join(' or ')}): ${g.blurb}`;
         }
-      case 'chest': return t.item === 'cursed' ? 'Open the cursed chest (it will hurt)' : t.price ? `Open for ${t.price} embers` : t.item === 'speed' || t.item === 'streak' ? 'Open the vault chest' : 'Open';
+      case 'chest': return t.item === 'cursed' ? 'Open the cursed chest (it will hurt)' : t.price ? `Open for ${t.price} embers` : t.item === 'speed' || t.item === 'streak' || t.item === 'flawless' ? 'Open the vault chest' : 'Open';
       case 'shop': { const o = this.offers.get(t)!; return `${o.name} for ${t.price} embers`; }
       case 'gate': {
         const kind = t.gate!.kind, last = this.w.last;
         if (kind === 'paid') return `Open for ${this.paidPrice()} embers`;
         if (kind === 'speed') return last && last.time <= last.par ? 'Open the swift door' : last ? `The swift door: ${clock(last.par)} or better, and you took ${clock(last.time)}` : 'The swift door: shut';
         if (kind === 'streak') return last && last.streak >= last.need ? 'Open the unscathed door' : last ? `The unscathed door: ${last.need} kills without a wound, and your best was ${last.streak}` : 'The unscathed door: shut';
+        if (kind === 'flawless') return last && last.boss && last.wounds === 0 ? 'Open the untouched door' : last && last.boss ? `The untouched door: ${BOSS.name} without a wound, and you took ${last.wounds}` : 'The untouched door: shut';
         return p.keys > 0 ? 'Unlock' : 'Locked';
       }
       case 'smith': return 'Have the Temperer work on your arms';

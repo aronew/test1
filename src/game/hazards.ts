@@ -1,5 +1,6 @@
 // Burning and poisoned floor: left by slams, sigils and the Slagbrand. A strip of floor that hurts the foes standing on
-// it and leaves the matching effect on them. It never hurts the hero.
+// it and leaves the matching effect on them. Those never hurt the hero. A boss's cinders leave the other kind: a darker
+// fire that burns the hero and leaves the foes alone.
 
 import * as Phaser from 'phaser';
 import { CELL, DEPTH } from '../config';
@@ -9,14 +10,17 @@ import type { World } from './world';
 
 /** One lick of flame, or one patch of the haze over a poison pool. */
 interface Tongue { img: Phaser.GameObjects.Image; x: number; ph: number; sx: number; sy: number; a: number }
-interface Pool { x0: number; x1: number; y: number; kind: Effect; t: number; life: number; tick: number; power: number; glows: Tongue[] }
+interface Pool { x0: number; x1: number; y: number; kind: Effect; t: number; life: number; tick: number; power: number; glows: Tongue[]; hostile: number; col: number }
+/** The colour of a fire that is not the hero's. */
+const HOSTILE = 0xff4a22;
 
 export class Pools {
   list: Pool[] = [];
   constructor(private w: World) {}
 
   /** Lays a pool on the floor under (x, y), up to `half` cells either side, stopping at walls and edges. */
-  spawn(x: number, y: number, half: number, kind: Effect, secs: number, power = 1) {
+  /** `hostile` above zero makes it the foes' pool: it burns the hero for that much, and nobody else. */
+  spawn(x: number, y: number, half: number, kind: Effect, secs: number, power = 1, hostile = 0) {
     const L = this.w.level, fy = Math.floor(y + 0.2) - 1;
     // find the floor a little below if the burst was in the air
     let row = fy;
@@ -28,7 +32,7 @@ export class Pools {
     while (x1 - x < half && floor(Math.floor(x1 + 0.5))) x1 += 0.5;
     if (x1 - x0 < 0.6) return;
     const glows: Tongue[] = [];
-    const fire = kind === 'burn', col = EFFECT[kind].color, py = (row + 1) * CELL;
+    const fire = kind === 'burn', col = hostile ? HOSTILE : EFFECT[kind].color, py = (row + 1) * CELL;
     const add = (gx: number, tint: number, sx: number, sy: number, a: number, oy: number) => {
       const img = this.w.scene.add.image(gx * CELL, py, 'glow').setOrigin(0.5, oy).setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setScale(sx, sy).setAlpha(0);
       glows.push({ img, x: gx * CELL, ph: Math.random() * 20, sx, sy, a });
@@ -44,7 +48,7 @@ export class Pools {
         add(gx, 0xfff0b8, rnd(0.14, 0.2), rnd(0.32, 0.5), 0.8, 0.7);
       } else add(gx, col, rnd(0.6, 0.85), rnd(0.3, 0.42), 0.5, 0.62);
     }
-    this.list.push({ x0, x1, y: row + 1, kind, t: 0, life: secs, tick: 0, power, glows });
+    this.list.push({ x0, x1, y: row + 1, kind, t: 0, life: secs, tick: hostile ? 0.3 : 0, power, glows, hostile, col });
   }
 
   update(dt: number) {
@@ -53,7 +57,7 @@ export class Pools {
       const p = this.list[i];
       p.t += dt;
       p.tick -= dt;
-      const fade = Math.min(1, (p.life - p.t) / 0.6), col = EFFECT[p.kind].color;
+      const fade = Math.min(1, (p.life - p.t) / 0.6), col = p.col;
       const rise = Math.min(1, p.t / 0.18) * Math.max(0, fade), fire = p.kind === 'burn', time = w.time;
       for (const g of p.glows) {
         // flames flicker fast and lean; the haze only breathes
@@ -74,7 +78,10 @@ export class Pools {
       }
       if (p.tick <= 0) {
         p.tick = 0.4;
-        for (const e of w.enemies) {
+        if (p.hostile) {
+          const h = w.player.body;
+          if (p.t < p.life - 0.3 && h.x + h.w / 2 > p.x0 && h.x - h.w / 2 < p.x1 && Math.abs(h.y - p.y) < 0.6) w.player.damage(p.hostile, (p.x0 + p.x1) / 2, w, 3);
+        } else for (const e of w.enemies) {
           if (e.dead || !e.awake || e.flying) continue;
           const b = e.body;
           if (b.x + b.w / 2 < p.x0 || b.x - b.w / 2 > p.x1 || Math.abs(b.y - p.y) > 0.6) continue;
@@ -91,7 +98,7 @@ export class Pools {
     for (const p of this.list) {
       const fade = Math.max(0, Math.min(1, (p.life - p.t) / 0.6)), fire = p.kind === 'burn', span = p.x1 - p.x0;
       const flick = fire ? 0.85 + 0.15 * Math.sin(this.w.time * 17 + p.x0) : 1;
-      li.add(((p.x0 + p.x1) / 2) * CELL, p.y * CELL - 20, 190 + span * 36, EFFECT[p.kind].color, (fire ? 0.85 : 0.5) * fade * flick);
+      li.add(((p.x0 + p.x1) / 2) * CELL, p.y * CELL - 20, 190 + span * 36, p.col, (fire ? 0.85 : 0.5) * fade * flick);
     }
   }
 

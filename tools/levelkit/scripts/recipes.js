@@ -45,5 +45,7 @@ const RECIPES = {
     const works = a.chain(s.node('Healing')).chain(s.node('Shop', { id: 'works' })); const b = works.chain(s.cross('crossB')); b.chain(s.exit('next', { id: 'exit' }));
     a.chain(s.node('KeyGate', { id: 'speedGate', lock: 'speed' })).chain(s.node('Treasure', { id: 'speedVault' }));
     b.chain(s.node('KeyGate', { id: 'streakGate', lock: 'streak' })).chain(s.node('Treasure', { id: 'streakVault' })); return s; },
+  // the game's boss level: a way in, the arena, and the way on. The arena's own doors shut for the fight.
+  arena(s) { s.noTeleport = true; const start = s.node('Entrance', { id: 'start' }); const b = start.chain(s.node('Boss', { id: 'boss' })); b.chain(s.exit('next', { id: 'exit' })); return s; },
 };
 module.exports = { RECIPES };

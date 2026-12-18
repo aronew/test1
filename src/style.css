@@ -244,3 +244,15 @@ kbd {
 .cards.grid .card p { margin-top: 5px; font-size: 12px; line-height: 1.22; }
 .cards.grid .card .life { margin-top: 7px; padding-top: 6px; font-size: 12px; }
 .cards.grid .card kbd { right: 6px; top: 6px; transform: scale(0.85); transform-origin: right top; }
+
+/* The boss's life: one long bar across the top, there only while the fight is on. */
+.bossbar { position: absolute; left: 50%; top: 5.5%; width: min(760px, 56vw); transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+.bossbar.on { opacity: 1; }
+.bossbar b { display: block; margin-bottom: 7px; font: 500 clamp(12px, 1.15vw, 16px)/1 var(--display); letter-spacing: 0.34em; text-indent: 0.34em; text-transform: uppercase; color: #f1e6d2; text-shadow: 0 0 14px rgba(0, 0, 0, 0.95), 0 1px 0 rgba(0, 0, 0, 0.7); }
+.bossbar .track { position: relative; height: 9px; background: rgba(10, 8, 10, 0.78); box-shadow: 0 0 0 1px rgba(233, 226, 210, 0.22), 0 2px 14px rgba(0, 0, 0, 0.7); overflow: hidden; }
+.bossbar .fill, .bossbar .lag { position: absolute; inset: 0; transform-origin: 0 50%; }
+.bossbar .fill { background: linear-gradient(180deg, #ffb35a, #e2571e 60%, #9a2c10); transition: transform 0.08s linear; }
+.bossbar .lag { background: #f6e7c4; transition: transform 0.6s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.bossbar .track i { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(10, 8, 10, 0.8); }
+.bossbar.hot .fill { background: linear-gradient(180deg, #fff0b0, #ff7a1e 55%, #c2300c); box-shadow: 0 0 16px rgba(255, 120, 40, 0.8); }
+.bossbar.hot .track { box-shadow: 0 0 0 1px rgba(255, 170, 90, 0.5), 0 0 18px rgba(255, 110, 30, 0.35); }

@@ -31,11 +31,13 @@ console.log(Object.entries(by).map(([k, a]) => `${k} ${a.length} (${med(a.map(t 
 
 // test levels: every style the game uses, walked from the start with the hero's jump
 const N = 8;
+// the boss's arenas are laid out by hand in src/data/rooms-arena.json, not designed here; the arena style needs them
+const arenas = JSON.parse(fs.readFileSync(new URL('../src/data/rooms-arena.json', import.meta.url), 'utf8'));
 for (const theme of Object.keys(T.THEMES)) for (const size of ['short', 'normal']) {
   let ok = 0, rooms = 0, ms = 0;
   for (let s = 1; s <= N; s++) {
     const t1 = Date.now();
-    const L = T.generate({ templates: lib, theme, size, seed: s });
+    const L = T.generate({ templates: theme === 'arena' ? lib.concat(arenas) : lib, theme, size, seed: s });
     ms += Date.now() - t1;
     if (L.ok && L.check.ok) { ok++; rooms += L.rooms.length; }
     if (pngDir && s === 1 && L.ok) { fs.mkdirSync(pngDir, { recursive: true }); require('./levelkit/scripts/render.js').level(L, path.join(pngDir, `${theme}-${size}.png`), 4); }

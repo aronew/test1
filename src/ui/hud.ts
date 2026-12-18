@@ -62,7 +62,7 @@ export class Hud {
   private depthEl!: HTMLElement;
   private depthLine!: HTMLElement;
   private screen: HTMLElement | null = null;
-  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', stats: '', knacks: '', trial: '', kindle: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
+  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', stats: '', knacks: '', trial: '', boss: '', kindle: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
   private toastT = 0;
   private promptWanted = '';
 
@@ -91,6 +91,7 @@ export class Hud {
       </div>
       <div class="prompt"><kbd>E</kbd><span></span></div>
       <div class="banner"><h2></h2><p></p></div>
+      <div class="bossbar"><b></b><div class="track"><div class="lag"></div><div class="fill"></div><i></i></div></div>
       <div class="hints">
         <div><kbd>A</kbd><kbd>D</kbd> move</div>
         <div><kbd>Space</kbd> jump, again in the air</div>
@@ -148,12 +149,12 @@ export class Hud {
   show(on: boolean) { this.root.classList.toggle('on', on); }
 
   /** `rest` is the stop after level `depth`: it is named for the descent still to come. */
-  setDepth(depth: number, place?: string, rest = false) {
+  setDepth(depth: number, place?: string, rest = false, boss = false, bossNext = false) {
     if (place) this.placeEl.textContent = place;
-    if (rest) depth++;
+    if (rest && !bossNext) depth++;
     this.depthEl.textContent = roman(depth);
     const line = ['First descent', 'Second descent', 'Third descent', 'Fourth descent', 'Fifth descent'][depth] ?? `Descent ${depth + 1}`;
-    this.depthLine.textContent = rest ? 'Before the ' + line.toLowerCase() : line;
+    this.depthLine.textContent = boss ? 'Behind the barred door' : rest && bossNext ? 'Before the barred door' : rest ? 'Before the ' + line.toLowerCase() : line;
     this.restStop = rest;
     this.last.foes = -1;
   }
@@ -162,11 +163,17 @@ export class Hud {
    * The two things a rest stop's doors ask about. In a level: the clock against the time allowed, and the run of kills
    * without a wound against the run wanted. At a rest stop: how the level before went.
    */
-  trial(time: number, par: number, streak: number, best: number, need: number, past: boolean) {
-    const k = `${Math.floor(time)}|${par}|${streak}|${best}|${need}|${past}`;
+  trial(time: number, par: number, streak: number, best: number, need: number, past: boolean, wounds = -1) {
+    const k = `${Math.floor(time)}|${par}|${streak}|${best}|${need}|${past}|${wounds}`;
     if (k === this.last.trial) return;
     this.last.trial = k;
     if (par <= 0) { this.trialEl.innerHTML = ''; return; }
+    if (wounds >= 0) {
+      // a boss: the clock, and whether it has drawn blood yet
+      this.trialEl.innerHTML = `<span class="${time <= par ? 'ok' : 'late'}">${past ? 'The boss ' : ''}${clock(time)} <i>/ ${clock(par)}</i></span>`
+        + `<span class="${wounds === 0 ? 'ok' : 'late'}">${wounds === 0 ? 'Untouched' : wounds === 1 ? '1 wound' : wounds + ' wounds'}</span>`;
+      return;
+    }
     const run = past ? `Best run unhurt ${best}` : `Unhurt ${streak}${best > streak ? ` <i>best ${best}</i>` : ''}`;
     this.trialEl.innerHTML = `<span class="${time <= par ? 'ok' : 'late'}">${past ? 'Last level ' : ''}${clock(time)} <i>/ ${clock(par)}</i></span>`
       + `<span class="${best >= need ? 'ok' : ''}">${run} <i>/ ${need}</i></span>`;
@@ -299,6 +306,21 @@ export class Hud {
     this.promptEl.classList.add('on');
     this.toastT = seconds;
     this.last.prompt = '\u0000';
+  }
+
+  /** The boss's life, across the top of the screen while the fight is on. `null` puts it away. */
+  boss(name: string | null, frac = 0, hot = false) {
+    const k = name === null ? '' : `${name}|${Math.round(frac * 500)}|${hot}`;
+    if (k === this.last.boss) return;
+    this.last.boss = k;
+    const bar = el('.bossbar', this.root);
+    bar.classList.toggle('on', name !== null);
+    if (name === null) return;
+    bar.classList.toggle('hot', hot);
+    el('b', bar).textContent = name;
+    const s = `scaleX(${Math.max(0, Math.min(1, frac))})`;
+    el<HTMLElement>('.fill', bar).style.transform = s;
+    el<HTMLElement>('.lag', bar).style.transform = s;
   }
 
   banner(title: string, sub: string) {

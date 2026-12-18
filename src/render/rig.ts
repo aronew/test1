@@ -653,6 +653,80 @@ function buildMoth(tex: TexMap, rng: Rng) {
   });
 }
 
+function buildClinker(tex: TexMap, rng: Rng) {
+  // what a furnace leaves when nobody rakes it out: a walking heap of fused slag, banded with old iron, still alight inside
+  const slag: RGB = [62, 56, 62], crust: RGB = [98, 88, 84], iron: RGB = [76, 80, 92], dark: RGB = [22, 20, 24];
+  const hot: RGB = [255, 138, 48], white: RGB = [255, 234, 176];
+  // a seam of fire through the crust: a wide dull glow under a thin bright line
+  const seam = (ctx: Ctx, pts: number[][], wid = 1.5) => {
+    for (const [lw, col, a] of [[wid * 3.4, [200, 60, 20], 0.38], [wid * 1.7, hot, 0.8], [wid * 0.7, white, 0.9]] as [number, RGB, number][]) {
+      ctx.strokeStyle = rgbCss(col, a); ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    }
+  };
+  const rivets = (ctx: Ctx, pts: number[][]) => { ctx.fillStyle = 'rgba(214,220,236,0.55)'; for (const [x, y] of pts) { ctx.beginPath(); ctx.arc(x, y, 1.3, 0, TAU); ctx.fill(); } };
+  // origin at the hips; +x runs up the spine, +y is the chest side
+  part(tex, 'clinker_torso', 78, 70, 12, 35, ctx => {
+    const path = (c: Ctx) => { c.moveTo(2, 16); c.quadraticCurveTo(22, 1, 50, 2); c.quadraticCurveTo(74, 6, 75, 32); c.quadraticCurveTo(75, 58, 56, 66); c.quadraticCurveTo(28, 70, 3, 56); c.quadraticCurveTo(-1, 36, 2, 16); c.closePath(); };
+    painted(ctx, path, 0, 1, 76, 68, slag, rng, { strokes: 90, dir: 0.5, spread: 1.4, strokeLen: 16, strokeWid: 7, edge: 0.92, rim: 0.3 });
+    // plates of paler crust, like a cooled skin
+    for (let i = 0; i < 11; i++) {
+      const cx = rng.range(8, 66), cy = rng.range(8, 60);
+      painted(ctx, c => { c.ellipse(cx, cy, rng.range(5, 10), rng.range(3, 6), rng.range(0, 3), 0, TAU); }, cx - 10, cy - 7, 20, 14, shade(crust, rng.range(0.8, 1.1)), rng, { strokes: 7, edge: 0.6 });
+    }
+    seam(ctx, [[8, 20], [18, 26], [24, 20], [36, 28], [44, 22], [56, 30]], 1.4);
+    seam(ctx, [[10, 48], [20, 44], [26, 52], [34, 47]], 1.2);
+    seam(ctx, [[58, 12], [62, 22], [70, 26]], 1.1);
+    // the firebox in its chest, behind bars
+    const g = ctx.createRadialGradient(46, 50, 1, 46, 50, 15);
+    g.addColorStop(0, rgbCss(white)); g.addColorStop(0.45, rgbCss(hot)); g.addColorStop(1, 'rgba(160,40,10,0.9)');
+    ctx.fillStyle = rgbCss(dark); ctx.beginPath(); ctx.ellipse(46, 50, 16, 12, 0.1, 0, TAU); ctx.fill();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(46, 50, 13.5, 9.5, 0.1, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rgbCss(dark); ctx.lineWidth = 2.4;
+    for (const x of [37, 43, 49, 55]) { ctx.beginPath(); ctx.moveTo(x, 40); ctx.lineTo(x + 1, 60); ctx.stroke(); }
+    // an iron band from a boiler that is no longer there
+    painted(ctx, c => { c.moveTo(27, 3); c.lineTo(33, 3); c.lineTo(31, 67); c.lineTo(25, 67); c.closePath(); }, 25, 3, 8, 64, iron, rng, { strokes: 14, dir: 1.5, spread: 0.2, edge: 0.9, rim: 0.4 });
+    rivets(ctx, [[29, 9], [29, 22], [28.5, 35], [28, 48], [28, 61]]);
+  });
+  // an iron cowl with one slot to see by, and a stub of flue
+  part(tex, 'clinker_head', 44, 40, 19, 25, ctx => {
+    painted(ctx, c => { c.moveTo(7, 34); c.lineTo(5, 16); c.quadraticCurveTo(10, 4, 25, 5); c.quadraticCurveTo(39, 9, 38, 23); c.lineTo(36, 34); c.closePath(); },
+      4, 4, 36, 31, iron, rng, { strokes: 34, dir: 1.2, spread: 0.7, strokeLen: 13, strokeWid: 6, edge: 0.92, rim: 0.45 });
+    painted(ctx, c => { c.rect(9, 0, 8, 9); }, 9, 0, 8, 9, shade(iron, 0.8), rng, { strokes: 5, edge: 0.9 });
+    ctx.fillStyle = rgbCss(dark); ctx.fillRect(21, 16, 17, 6.5);
+    ctx.fillStyle = rgbCss(hot); ctx.fillRect(23, 17.4, 14, 3.6);
+    ctx.fillStyle = rgbCss(white); ctx.fillRect(27, 18.2, 8, 2);
+    rivets(ctx, [[9, 14], [9, 28], [33, 30], [30, 9]]);
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = rgbCss(shade(crust, 0.8), rng.range(0.4, 0.7)); ctx.beginPath(); ctx.ellipse(rng.range(8, 32), rng.range(24, 33), rng.range(2, 5), rng.range(1.5, 3), 0, 0, TAU); ctx.fill(); }
+  });
+  for (const side of ['F', 'B']) {
+    limb(tex, `clinker_arm${side}`, 24, 21, 18, slag, rng, (ctx, pad, mid) => seam(ctx, [[pad + 3, mid - 3], [pad + 10, mid + 2], [pad + 18, mid - 2]], 1));
+    // forearms like clubs: thicker at the fist, shod in iron
+    limb(tex, `clinker_fore${side}`, 28, 18, 25, crust, rng, (ctx, pad, mid) => {
+      cuff(ctx, pad + 15, mid, 23, iron, 6);
+      ctx.fillStyle = rgbCss(dark, 0.7);
+      for (const dy of [-7, 0, 7]) { ctx.beginPath(); ctx.arc(pad + 32, mid + dy, 3.2, 0, TAU); ctx.fill(); }
+      seam(ctx, [[pad + 2, mid + 4], [pad + 9, mid - 1]], 0.9);
+    });
+    limb(tex, `clinker_thigh${side}`, 20, 21, 17, slag, rng);
+    limb(tex, `clinker_shin${side}`, 20, 17, 20, iron, rng, (ctx, pad, mid) => {
+      ctx.fillStyle = rgbCss(dark);
+      ctx.beginPath(); ctx.ellipse(pad + 19, mid + 4.5, 7, 10, 0, 0, TAU); ctx.fill();
+    });
+  }
+  // a stoker's rake, long as a man: origin at the grip, the blade at the far end still glowing from the bed
+  part(tex, 'clinker_rake', 116, 50, 8, 12, ctx => {
+    ctx.fillStyle = 'rgb(10,10,14)'; ctx.fillRect(2, 9, 98, 6.5);
+    painted(ctx, c => { c.rect(3, 10, 96, 4.5); }, 3, 10, 96, 5, iron, rng, { strokes: 22, dir: 0, spread: 0.2, strokeLen: 30, strokeWid: 3, edge: 0.8, rim: 0.5 });
+    painted(ctx, c => { c.moveTo(94, 4); c.lineTo(104, 4); c.lineTo(106, 46); c.lineTo(95, 46); c.closePath(); }, 94, 4, 12, 42, shade(iron, 0.85), rng, { strokes: 16, dir: 1.5, spread: 0.3, edge: 0.92, rim: 0.4 });
+    const g = ctx.createLinearGradient(100, 0, 112, 0);
+    g.addColorStop(0, 'rgba(255,120,40,0)'); g.addColorStop(0.45, rgbCss(hot, 0.95)); g.addColorStop(1, rgbCss(white));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(102, 4); ctx.lineTo(108, 6); ctx.lineTo(110, 44); ctx.lineTo(103, 46); ctx.closePath(); ctx.fill();
+    rivets(ctx, [[97, 10], [97, 14]]);
+  });
+}
+
 export function buildRigTextures(seed: number): TexMap {
   const tex: TexMap = {};
   const rng = new Rng(seed);
@@ -661,6 +735,8 @@ export function buildRigTextures(seed: number): TexMap {
   buildArcher(tex, rng);
   buildWarden(tex, rng);
   buildMoth(tex, rng);
+  // the boss is painted from a stream of its own, so the rest of the cast keeps the faces it had
+  buildClinker(tex, new Rng(seed * 31 + 977));
   return tex;
 }
 
@@ -679,5 +755,9 @@ export const ARCHER_SPEC: RigSpec = {
 export const WARDEN_SPEC: RigSpec = {
   key: 'warden', scale: 1.18, hipH: 36, torso: 34, thigh: 19, shin: 19, upper: 17, fore: 17, headR: 10, shoulderDrop: 3,
   weaponKey: 'warden_mace', offhandKey: 'warden_shield', weaponLen: 44, backTint: 0x8a909c,
+};
+export const CLINKER_SPEC: RigSpec = {
+  key: 'clinker', scale: 1.7, hipH: 47, torso: 46, thigh: 26, shin: 26, upper: 24, fore: 28, headR: 11, shoulderDrop: 8,
+  weaponKey: 'clinker_rake', weaponLen: 96, backTint: 0x8a8490,
 };
 export { MOSS };

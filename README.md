@@ -117,10 +117,43 @@ Each depth is one style of the generator:
 | III | The Underworks | tight crawlways and low hatches |
 | IV | The Long Conduits | long hallways with galleries, under amber emergency light |
 
-After the fourth the run loops with harder foes. A level holds an entrance, fight rooms, a key chest and the locked gate
+After the fourth the run loops with harder foes, and after every third level a boss bars the way. A level holds an entrance, fight rooms, a key chest and the locked gate
 it opens (the sealed exit behind it heals you), ember shrines that sell boons, chests (plain and cursed), a paid door
 with a strongbox behind it, a fountain, trap rooms with spike pits cut into the floor, an elite, a walled-up doorway to break through, waystones to
 travel between, and two ways down.
+
+### The boss at the fourth door
+
+After every third level a boss bars the way. A run goes level, rest stop, level, rest stop, level, rest stop, **boss**,
+rest stop, and then on down; the three districts before it are one stretch, and the Long Conduits open the next. The
+rest stop before the boss is an ordinary one (fountain, smith, a knack), so the fight starts whole.
+
+The boss is **the Clinker**, in **the Ash Pit**: one wide, flat room with a few catwalks. It lies banked until the hero
+is well inside, then the doors shut, and they open again when it falls. Its life is the bar across the top of the
+screen. It has four blows, each announced before it lands:
+
+| Blow | What it is | The answer |
+|---|---|---|
+| Rake | an overhead sweep that reaches a long way in front of it | roll through it or step back; a shield's parry turns it and leaves the thing reeling for a second |
+| Pound | both fists on the floor: a blast close by, and a wave of fire along the deck each way | jump the wave, or be up on a catwalk |
+| Charge | head down, wall to wall | roll through it or get up on a catwalk; it stuns itself on the far wall, and takes half again as much while it reels |
+| Cinders | lobbed at where the hero stands; the floor glows where each will come down | step off the marks; each leaves the floor burning for a few seconds |
+
+It never throws the same blow twice running, and it picks by how far off the hero is. At half its life it roars and
+burns hotter: every blow comes about a fifth sooner, the pound sends a second wave, four cinders fly instead of two,
+and the stagger on the wall is shorter.
+
+It leaves a full Mark, a `++` piece, 110 to 150 embers and six kindling. The rest stop after it asks two things of the
+fight. The **swift door** wants the boss down inside 1:40, timed from the moment it rises to the moment it falls. And
+in place of the unscathed door stands **the untouched door**, which opens only if nothing wounded you in the arena (a
+blow soaked or turned by the shield does not count; standing in the fire does). Its vault holds a full Mark, a `++`
+piece, two slivers, embers and twice a vault's kindling.
+
+Everything about it is `BOSS` in `src/config.ts`: how often it comes (`every`), its life (5,400 the first time, and 1.3 times
+that for each level further down the next one stands), where it turns (`phaseAt`), the damage of each blow, the time allowed and
+what it drops. `enabled: false` there takes the boss out and the run goes level, rest stop, level as before. The fight
+is `src/game/boss.ts`; the three arena layouts are `src/data/rooms-arena.json`, strung together by the `arena` script
+in `tools/levelkit/scripts/recipes.js`.
 
 ### Rest stops, doors and knacks
 
@@ -210,7 +243,7 @@ The art is painted with brushwork to begin with; the oil-paint filter (O on the 
 whole frame further and is off by default because it softens the characters.
 
 Useful addresses while working on it: `?seed=7` fixes the level, `?depth=1` starts on a later level, `?rest=1` starts
-at the rest stop after that level, `?autostart=1` skips the title, `?slow=0.25` runs at quarter speed, `?nopost=1` turns post-processing off.
+at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?depth=2&rest=2` at the rest stop past it, `?autostart=1` skips the title, `?slow=0.25` runs at quarter speed, `?nopost=1` turns post-processing off.
 
 ## The art kits
 
@@ -235,7 +268,7 @@ Still drawn in code: the hero, the enemies, the two figures at the rest stop, th
 ## How the levels are made
 
 The level generator is the roguevania level kit under `tools/levelkit/scripts`, with this game's own level scripts added
-(`themes.js`, and the paid door and the `rest` script in `recipes.js`):
+(`themes.js`, and the paid door, the `rest` script and the boss's `arena` script in `recipes.js`):
 
 1. `arch.js` designs each room as a building (storeys, chambers, then doors, ladder hatches, ledges and atria), in four
    families: cells, halls, towers and open-air ramparts, plus the service rooms. Every room is proven with the hero's
@@ -263,6 +296,7 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 | `src/game/save.ts`, `unlocks.ts` | what is kept between runs, and what the Stoker sells |
 | `src/game/gear.ts`, `hazards.ts` | the table of blades, bows, guns, sigils, shields and slam brands; lasting effects; burning and poisoned floor |
 | `src/game/enemies.ts` | the husk, archer, warden and moth |
+| `src/game/boss.ts` | the Clinker: its blows, its second phase, its fall |
 | `src/game/fx.ts` | blood that lands and stays, sparks, slashes, gibs, shake, hit-stop |
 | `src/game/pickups.ts` | chests, shrines, gates, waystones, shards, breakables |
 | `src/render/kit.ts` | index of the art kits: tile shapes, walls, windows and bays, catwalks, props, doorways, parallax |

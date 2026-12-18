@@ -37,11 +37,16 @@ export interface World {
   streak: number;
   bestStreak: number;
   need: number;
+  /** Wounds taken in this level: a boss level's second door wants none. */
+  wounds: number;
+  /** The boss of this level while its fight is on (for the bar across the screen), or null. */
+  boss: Enemy | null;
   /** How the level before went, for the doors of the rest stop after it. */
   last: Trial | null;
 }
 
-export interface Trial { time: number; par: number; streak: number; need: number }
+/** `boss`: the level was a boss fight, and `wounds` is how many times the hero was hurt in it. */
+export interface Trial { time: number; par: number; streak: number; need: number; boss: boolean; wounds: number }
 
 /** A blow landing on something. Directions are unit-ish; positions in cells. */
 export interface Hit {

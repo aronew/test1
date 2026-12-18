@@ -136,6 +136,31 @@ export const REST = {
 };
 
 /**
+ * The boss. After every `every` levels the way down goes through a boss level: a way in, one arena whose doors shut
+ * for the fight, and the way on. `enabled: false` leaves the run as it was, level after level.
+ */
+export const BOSS = {
+  enabled: true,
+  /** A boss stands behind every this-many-th level: 3 puts it at the fourth door. */
+  every: 3,
+  name: 'The Clinker',
+  place: 'The Ash Pit',
+  line: 'What the fires left behind',
+  /** Life at the first meeting; like every foe's it grows with `MARKS.foeHpPerDepth` per level down. */
+  hp: 5400,
+  /** Below this share of its life it burns hotter: faster, more cinders, a second wave. */
+  phaseAt: 0.5,
+  /** What each blow does before the level's tier is counted in. */
+  dmg: { rake: 17, pound: 21, wave: 13, charge: 22, glob: 11, pool: 4 },
+  /** The swift door after the fight opens for a kill inside this many seconds. */
+  par: 100,
+  /** What it leaves: embers (least, most), kindling, and a piece of gear this many tiers up. */
+  embers: [110, 150],
+  kindling: 6,
+  gearTier: 2,
+};
+
+/**
  * Step 5: what lasts from one run to the next. Foes drop kindling; kindling carried is lost with the hero, and what
  * reaches the Stoker at a rest stop is kept for good and buys unlocks there. `enabled: false` takes all of it out:
  * nothing is locked, nothing drops, the Stoker stays away.

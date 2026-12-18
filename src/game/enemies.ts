@@ -22,6 +22,8 @@ export abstract class Enemy {
   dead = false;
   awake = false;
   elite: boolean;
+  /** One to a level, with its life in a bar across the screen instead of over its head. */
+  boss = false;
   tier: number;
   dmgMul: number;
   state = 'patrol';
@@ -305,7 +307,7 @@ export abstract class Enemy {
     this.animT += dt;
     const x = lerp(this.prevX, b.x, alpha) * CELL, y = lerp(this.prevY, b.y, alpha) * CELL;
     this.draw(dt, x, y, w);
-    const show = this.hpShow > 0 && this.hp < this.maxHp;
+    const show = !this.boss && this.hpShow > 0 && this.hp < this.maxHp;
     if (this.hpBg && this.hpFill) {
       this.hpBg.setVisible(show);
       this.hpFill.setVisible(show);
@@ -326,7 +328,7 @@ export abstract class Enemy {
 
 // ---- puppets on the shared skeleton ------------------------------------------------------------------------------------
 
-abstract class RigEnemy extends Enemy {
+export abstract class RigEnemy extends Enemy {
   rig!: Rig;
   protected abstract spec: RigSpec;
   protected abstract pose(): Pose;

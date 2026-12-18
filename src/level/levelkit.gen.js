@@ -116,6 +116,14 @@ var require_recipes = __commonJS({
         a.chain(s.node("KeyGate", { id: "speedGate", lock: "speed" })).chain(s.node("Treasure", { id: "speedVault" }));
         b.chain(s.node("KeyGate", { id: "streakGate", lock: "streak" })).chain(s.node("Treasure", { id: "streakVault" }));
         return s;
+      },
+      // the game's boss level: a way in, the arena, and the way on. The arena's own doors shut for the fight.
+      arena(s) {
+        s.noTeleport = true;
+        const start = s.node("Entrance", { id: "start" });
+        const b = start.chain(s.node("Boss", { id: "boss" }));
+        b.chain(s.exit("next", { id: "exit" }));
+        return s;
       }
     };
     module.exports = { RECIPES };
@@ -1627,11 +1635,13 @@ var require_themes = __commonJS({
       galleries: { name: "Long hallways", rhythm: ["hall", "hall", "cells", "hall", "tower"], sky: false, note: "Wide halls with galleries above and below." },
       ramparts: { name: "Towers and ramparts", rhythm: ["roof", "tower", "roof", "tower", "cells"], sky: true, note: "Open walls joined by towers you climb inside." },
       rest: { name: "Rest stop", rhythm: ["hall"], sky: false, note: "No foes: a fountain, a workshop and two earned vaults." },
+      arena: { name: "Boss arena", rhythm: ["hall"], sky: false, note: "A way in, one wide flat room for a boss, and the way on." },
       keep: { name: "Mixed keep", rhythm: ["cells", "tower", "hall", "cells", "roof", "hall"], sky: true, note: "A bit of everything." }
     };
     var SIZES2 = { short: 10, normal: 16, long: 23 };
     function recipeFor(theme, size) {
       if (theme === "rest") return RECIPES.rest;
+      if (theme === "arena") return RECIPES.arena;
       return function themed(s) {
         const n = SIZES2[size] || 10;
         RECIPES.standard(s, { combat: n, shops: size === "short" ? 1 : 2, traps: size === "short" ? [0, 1] : [0, 2], paid: 1 });

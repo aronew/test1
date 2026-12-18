@@ -323,3 +323,105 @@ export function wardenPose(state: string, phase: number, k: number, t: number, u
   }
   return p;
 }
+
+/** Folds a big body down into a heap: asleep, or done. */
+function slump(p: Pose, e: number) {
+  p.rootY += 21 * e;
+  p.lean = lerp(p.lean, 1.0, e);
+  p.head = lerp(p.head, 0.75, e);
+  p.armF = lerp(p.armF, 1.15, e); p.elbowF = lerp(p.elbowF, -0.1, e);
+  p.armB = lerp(p.armB, 1.3, e); p.elbowB = lerp(p.elbowB, -0.1, e);
+  p.weapon = lerp(p.weapon, 0.5, e);
+  p.squash = lerp(1, 0.94, e);
+}
+
+/**
+ * The Clinker. `move` is the blow it is winding up, striking or recovering from: 'rake' (a sweep with the rake),
+ * 'pound' (both fists on the floor), 'charge' (shoulder down, across the room) or 'hurl' (cinders thrown from its chest).
+ */
+export function clinkerPose(state: string, move: string, phase: number, k: number, t: number, u: number): Pose {
+  const charging = state === 'strike' && move === 'charge';
+  const p = charging ? walk(phase, 1, 20, 9) : walk(phase, k, 13, 5);
+  const b = sin(t * 1.5);
+  // hunched over its own fire, the rake trailing from the front hand
+  const L0 = 0.3, AF = 1.35, AB = 1.75;
+  p.lean = L0 + 0.02 * b; p.rootY += 4 + b * 1.2; p.head = 0.25;
+  p.armF = AF; p.elbowF = -0.25; p.weapon = 0.15;
+  p.armB = AB; p.elbowB = -0.35;
+  p.footFx += 4; p.footBx -= 4;
+  if (state === 'dormant') slump(p, 1);
+  else if (state === 'rise') slump(p, 1 - smooth(clamp01(u * 1.25)));
+  else if (state === 'roar') {
+    const e = easeOutCubic(clamp01(u * 3.5));
+    p.lean = lerp(L0, -0.38, e); p.head = lerp(0.25, -0.55, e);
+    p.armF = lerp(AF, -0.5, e); p.elbowF = -0.5; p.weapon = lerp(0.15, -0.6, e);
+    p.armB = lerp(AB, 3.7, e); p.elbowB = -0.5;
+    p.rootY += 5 * e; p.footFx += 6 * e; p.footBx -= 6 * e;
+  } else if (state === 'dying') {
+    const e = easeOutCubic(u);
+    p.lean = lerp(L0, -0.42, e); p.head = lerp(0.25, 0.9, e);
+    p.armF = lerp(AF, 2.2, e); p.armB = lerp(AB, 2.5, e); p.weapon = 0.7;
+    p.rootY += 15 * easeInCubic(u);
+  } else if (state === 'stun') {
+    p.lean = -0.28 + 0.06 * sin(t * 7); p.head = 0.55;
+    p.armF = 2.1; p.elbowF = -0.1; p.weapon = 0.7;
+    p.armB = 2.3; p.elbowB = -0.1;
+    p.rootY += 10;
+  } else if (move === 'rake' && (state === 'wind' || state === 'strike' || state === 'recover')) {
+    if (state === 'wind') {
+      const e = easeOutCubic(u);
+      p.lean = lerp(L0, -0.12, e); p.armF = lerp(AF, -2.65, e); p.elbowF = lerp(-0.25, -0.45, e); p.weapon = lerp(0.15, -0.35, e);
+      p.armB = lerp(AB, 0.9, e); p.rootY += 3 * e;
+    } else if (state === 'strike') {
+      const e = easeOutQuint(u);
+      p.lean = lerp(-0.12, 0.66, e); p.armF = lerp(-2.65, 0.5, e); p.elbowF = lerp(-0.45, 0.05, e); p.weapon = lerp(-0.35, -0.2, e);
+      p.armB = 2.0; p.rootX = 16 * e; p.rootY += 9 * e; p.footFx = 23; p.footBx = -16;
+    } else {
+      const e = smooth(clamp01((u - 0.4) / 0.6));
+      p.lean = lerp(0.66, L0, e); p.armF = lerp(0.5, AF, e); p.elbowF = lerp(0.05, -0.25, e); p.weapon = lerp(-0.2, 0.15, e);
+      p.armB = lerp(2.0, AB, e); p.rootX = 16 * (1 - e); p.rootY += 9 * (1 - e);
+    }
+  } else if (move === 'pound' && (state === 'wind' || state === 'strike' || state === 'recover')) {
+    if (state === 'wind') {
+      const e = easeOutCubic(u);
+      p.lean = lerp(L0, -0.2, e); p.head = lerp(0.25, -0.2, e);
+      p.armF = lerp(AF, -1.8, e); p.elbowF = -0.2; p.weapon = lerp(0.15, -0.2, e);
+      p.armB = lerp(AB, -1.45, e); p.elbowB = -0.2; p.rootY -= 5 * e;
+    } else if (state === 'strike') {
+      const e = easeOutQuint(clamp01(u * 2.4));
+      p.lean = lerp(-0.2, 0.78, e); p.head = 0.3;
+      p.armF = lerp(-1.8, 1.2, e); p.elbowF = -0.05; p.weapon = 0.25;
+      p.armB = lerp(-1.45, 1.05, e); p.elbowB = -0.05; p.rootY += 17 * e - 5 * (1 - e);
+    } else {
+      const e = smooth(clamp01((u - 0.45) / 0.55));
+      p.lean = lerp(0.78, L0, e); p.armF = lerp(1.2, AF, e); p.armB = lerp(1.05, AB, e); p.rootY += 17 * (1 - e);
+    }
+  } else if (move === 'charge' && (state === 'wind' || state === 'strike' || state === 'recover')) {
+    if (state === 'wind') {
+      const e = easeOutCubic(u);
+      p.lean = lerp(L0, 0.62, e); p.head = lerp(0.25, -0.05, e); p.rootY += 12 * e;
+      p.armF = lerp(AF, 2.6, e); p.weapon = lerp(0.15, 0.5, e);
+      p.armB = lerp(AB, 0.45, e); p.elbowB = lerp(-0.35, -1.5, e);
+      // paws the deck
+      p.footBx -= 5 + 6 * Math.max(0, sin(t * 17)); p.footBy = -4 * Math.max(0, sin(t * 17 + 1.2));
+    } else if (state === 'strike') {
+      p.lean = 0.78; p.head = -0.1; p.rootY += 6;
+      p.armF = 2.6; p.weapon = 0.5; p.armB = 0.4; p.elbowB = -1.5;
+    } else {
+      const e = smooth(u);
+      p.lean = lerp(0.78, L0, e); p.armF = lerp(2.6, AF, e); p.armB = lerp(0.4, AB, e); p.elbowB = lerp(-1.5, -0.35, e); p.rootY += 6 * (1 - e);
+    }
+  } else if (move === 'hurl' && (state === 'wind' || state === 'strike' || state === 'recover')) {
+    if (state === 'wind') {
+      const e = easeOutCubic(u);
+      p.lean = lerp(L0, -0.14, e); p.armB = lerp(AB, -2.35, e); p.elbowB = lerp(-0.35, -0.8, e); p.rootY += 2 * e;
+    } else if (state === 'strike') {
+      const e = easeOutQuint(clamp01(u * 1.6));
+      p.lean = lerp(-0.14, 0.45, e); p.armB = lerp(-2.35, 0.3, e); p.elbowB = lerp(-0.8, 0, e); p.rootX = 6 * e;
+    } else {
+      const e = smooth(u);
+      p.lean = lerp(0.45, L0, e); p.armB = lerp(0.3, AB, e); p.elbowB = lerp(0, -0.35, e); p.rootX = 6 * (1 - e);
+    }
+  }
+  return p;
+}

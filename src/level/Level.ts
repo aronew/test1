@@ -3,7 +3,8 @@
 
 import { generate as kitGenerate, placeMobs, Rand, KitLevel, KitRoom, KitTemplate } from './levelkit.gen.js';
 import roomLibrary from '../data/rooms-keep.json';
-import { T } from '../config';
+import arenaRooms from '../data/rooms-arena.json';
+import { BOSS, T } from '../config';
 import { Rng, fbm, hash2 } from '../core/util';
 import { OPENINGS, TILE, WINDOWS, WindowKind } from '../render/kit';
 
@@ -31,11 +32,15 @@ export interface MobSpawn { kind: string; x: number; y: number; room: number; ti
 export interface Marker { type: string; x: number; y: number; room: number }
 /**
  * A column of cells that blocks the way until it is opened: a locked gate (needs the key), a walled-up doorway (break it),
- * a door that opens for embers, or one of a rest stop's two doors that open only for a fast or an unhurt hero.
+ * a door that opens for embers, one of a rest stop's two doors that open only for a fast or an unhurt hero (after a
+ * boss the second asks for a fight without a single wound), or a boss arena's own door, which stands open until the
+ * fight starts and shuts until it is over.
  */
-export interface Gate { kind: 'lock' | 'secret' | 'paid' | 'speed' | 'streak'; x: number; y0: number; y1: number; open: boolean }
+export interface Gate { kind: 'lock' | 'secret' | 'paid' | 'speed' | 'streak' | 'flawless' | 'arena'; x: number; y0: number; y1: number; open: boolean }
 
-export type Theme = 'keep' | 'warren' | 'galleries' | 'ramparts';
+export type Theme = 'keep' | 'warren' | 'galleries' | 'ramparts' | 'arena';
+/** What a level is: one of the districts, the rest stop after it, or a boss's arena. */
+export type LevelKind = 'level' | 'rest' | 'boss';
 /** `alarm`: the far station is seen under amber emergency light, and that is the light it throws into the rooms. */
 export interface Biome { theme: Theme; size: 'short' | 'normal' | 'long'; name: string; line: string; alarm: boolean }
 /** One generator style per depth. After the last the run loops, with harder foes. */
@@ -107,18 +112,28 @@ export class Level {
   start = { x: 0, y: 0 };
   tier: number;
   rest: boolean;
+  /** A boss level, and the floor of its arena: the cells between its doors and the row the boss stands on. */
+  boss: boolean;
+  arena: { x0: number; x1: number; y: number; top: number } | null = null;
+  /** A rest stop that follows a boss: its second door asks for a fight without a wound. */
+  afterBoss: boolean;
 
   /**
    * `rest` builds the rest stop that follows level `depthIndex` instead of the level itself: no foes, a fountain, a
    * workshop and two earned vaults, dressed like the district the hero is about to enter.
    */
-  constructor(seed: number, depthIndex: number, rest = false) {
+  constructor(seed: number, depthIndex: number, kind: LevelKind = 'level', afterBoss = false) {
+    const rest = kind === 'rest';
     this.seed = seed;
     this.depthIndex = depthIndex;
     this.rest = rest;
+    this.boss = kind === 'boss';
+    this.afterBoss = rest && afterBoss;
     this.tier = 1 + depthIndex * 2;
-    this.biome = rest ? { ...biomeOf(depthIndex + 1), name: REST_PLACE.name, line: REST_PLACE.line } : biomeOf(depthIndex);
-    const L = kitGenerate({ templates: roomLibrary as unknown as KitTemplate[], theme: rest ? 'rest' : this.biome.theme, size: this.biome.size, seed });
+    this.biome = rest ? { ...biomeOf(depthIndex + 1), name: REST_PLACE.name, line: REST_PLACE.line }
+      : this.boss ? { theme: 'arena', size: 'short', name: BOSS.place, line: BOSS.line, alarm: true } : biomeOf(depthIndex);
+    const templates = (this.boss ? [...roomLibrary, ...arenaRooms] : roomLibrary) as unknown as KitTemplate[];
+    const L = kitGenerate({ templates, theme: rest ? 'rest' : this.biome.theme, size: this.biome.size, seed });
     // the generator walks every level with the hero's jump; one that fails the walk is not used
     if (!L.ok || !L.check || !L.check.ok) throw new Error('level generation failed for seed ' + seed);
     this.w = L.w;
@@ -140,7 +155,7 @@ export class Level {
     const M = placeMobs({ at: (x, y) => (L.grid[y] && L.grid[y][x]) || '#' }, L.rooms, new Rand((seed % 100000) * 31 + 7), {
       roster: ROSTER, density: Math.min(1.05, 0.7 + depthIndex * 0.07), tier: this.tier, extraTiers: 2, eliteWanderChance: depthIndex > 0 ? 0.5 : 0, minTotal: 20,
     });
-    this.mobs = rest ? [] : M.mobs.map(m => ({ kind: m.kind, x: m.x, y: m.y, room: m.room, tier: m.tier, elite: m.elite }));
+    this.mobs = rest || this.boss ? [] : M.mobs.map(m => ({ kind: m.kind, x: m.x, y: m.y, room: m.room, tier: m.tier, elite: m.elite }));
     this.sinkSpikes(L.loot);
     this.markSky(L);
     this.cleanGrid();
@@ -222,11 +237,17 @@ export class Level {
 
   // ---- build steps ------------------------------------------------------------------------------------------------------
 
-  /** Opens a gate for good: its cells become air. */
+  /** Opens a gate: its cells become air. */
   openGate(g: Gate) {
     if (g.open) return;
     g.open = true;
     for (let y = g.y0; y <= g.y1; y++) this.grid[y * this.w + g.x] = T.Air;
+  }
+  /** Shuts a gate that stood open (an arena's doors, when the fight starts). */
+  closeGate(g: Gate) {
+    if (!g.open) return;
+    g.open = false;
+    for (let y = g.y0; y <= g.y1; y++) this.grid[y * this.w + g.x] = T.Gate;
   }
 
   /**
@@ -395,8 +416,24 @@ export class Level {
         while (y0 > p.y - 10 && this.at(p.x, y0 - 1) === T.Air) y0--;
         for (let y = y0; y <= p.y; y++) this.grid[y * this.w + p.x] = T.Gate;
         // which door it is follows from the room the level script put it in
-        const kind = m.type !== 'LockedDoor' ? 'secret' : room?.id === 'paidGate' ? 'paid' : room?.id === 'speedGate' ? 'speed' : room?.id === 'streakGate' ? 'streak' : 'lock';
+        const kind = m.type !== 'LockedDoor' ? 'secret' : room?.id === 'paidGate' ? 'paid' : room?.id === 'speedGate' ? 'speed' : room?.id === 'streakGate' ? (this.afterBoss ? 'flawless' : 'streak') : 'lock';
         this.gates.push({ kind, x: p.x, y0, y1: p.y, open: false });
+        continue;
+      }
+      if (m.type === 'ArenaGate') {
+        // the arena's own doors: open columns in its two doorways, shut by the fight
+        const p = this.fixSpot(m.x, m.y);
+        if (!p) continue;
+        let y0 = p.y;
+        while (y0 > p.y - 10 && this.at(p.x, y0 - 1) === T.Air) y0--;
+        this.gates.push({ kind: 'arena', x: p.x, y0, y1: p.y, open: true });
+        continue;
+      }
+      if (m.type === 'BossSpot') {
+        const p = this.fixSpot(m.x, m.y);
+        if (!p || !room) continue;
+        this.mobs.push({ kind: 'clinker', x: p.x, y: p.y, room: m.room, tier: this.tier, elite: false });
+        this.arena = { x0: room.x + 2, x1: room.x + room.w - 2, y: p.y + 1, top: room.y + 2 };
         continue;
       }
       if (m.type === 'EliteSpot') {
@@ -411,13 +448,13 @@ export class Level {
       if (type === 'Chest' && room && room.id === 'key') type = 'KeyChest';
       if (type === 'ExitDoor' && room && room.id === 'exitB') type = 'ExitDoorSealed';
       if (type === 'Chest' && room && room.id === 'speedVault') type = 'SpeedChest';
-      if (type === 'Chest' && room && room.id === 'streakVault') type = 'StreakChest';
+      if (type === 'Chest' && room && room.id === 'streakVault') type = this.afterBoss ? 'FlawlessChest' : 'StreakChest';
       this.markers.push({ type, x: p.x, y: p.y, room: m.room });
       if (m.type === 'Start') this.start = { x: p.x + 0.5, y: p.y + 1 };
     }
     // nothing spawns over a spike pit or right at the entrance
     const spikeKey = new Set(this.spikes.map(s => s.x + ',' + (s.y - 1)));
-    this.mobs = this.mobs.filter(m => !spikeKey.has(m.x + ',' + m.y) && Math.hypot(m.x - this.start.x, m.y - this.start.y) > 12);
+    this.mobs = this.mobs.filter(m => m.kind === 'clinker' || (!spikeKey.has(m.x + ',' + m.y) && Math.hypot(m.x - this.start.x, m.y - this.start.y) > 12));
   }
 
   /**
@@ -438,7 +475,7 @@ export class Level {
       const plain = r.type === 'Combat' || r.type === 'Corridor' || r.type === 'Entrance' || r.type === 'Teleport' || r.type === 'Trap';
       // the service-deck wall is the station's everyday face; the others are districts of it
       let main = k < 0.56 ? SKIN.service : k < 0.74 ? SKIN.hull : k < 0.87 ? SKIN.brace : SKIN.green;
-      if (r.type === 'CursedTreasure' || r.type === 'EliteRoom') main = SKIN.deep;
+      if (r.type === 'CursedTreasure' || r.type === 'EliteRoom' || r.type === 'Boss') main = SKIN.deep;
       else if (!plain) main = k < 0.7 ? SKIN.service : SKIN.green;
       else if (r.arch === 'hall' && k > 0.82) main = SKIN.deep;
       if (plain && !r.outside && r.type !== 'Entrance' && r.w >= 12 && r.h >= 8 && k2 < gantries) main = SKIN.truss;
@@ -599,6 +636,11 @@ export class Level {
       }
     }
 
+    // an arena glows like a banked furnace: two low fires in the wall behind the fight
+    if (this.arena) {
+      const a = this.arena, mid = (a.x0 + a.x1) / 2;
+      for (const fx of [mid - 10, mid + 10]) this.lights.push({ x: fx, y: a.y - 6.5, r: 13, color: [1.0, 0.46, 0.18], intensity: 0.55, flicker: true, kind: 'furnace' });
+    }
     for (const g of this.gates) if (g.kind !== 'secret') this.lights.push({ x: g.x + 0.5, y: g.y1 - 1, r: 5, color: [1.0, 0.75, 0.4], intensity: 0.5, flicker: false, kind: 'gate' });
 
     // special rooms

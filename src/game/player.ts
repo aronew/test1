@@ -294,6 +294,7 @@ export class Player {
     if (this.has('hide')) amount = Math.max(1, Math.round(amount * KNACKS.hide.n));
     // a wound ends the run of clean kills the unscathed door counts
     w.streak = 0;
+    w.wounds++;
     this.hp -= amount;
     this.rally = Math.min(this.maxHp - Math.max(0, this.hp), this.rally + amount * 0.65);
     this.rallyT = 2.4 * (this.has('grudge') ? KNACKS.grudge.n : 1);
