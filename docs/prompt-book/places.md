@@ -17,7 +17,7 @@ Sizes follow the station kits, so the loader can take them with little new code:
 
 | # | Piece | Size and form | Notes |
 |---|---|---|---|
-| 1 | Ground tileset (**delivered**) | the 47-shape blob sheet, 128 px tiles, laid out like the Pressure Transfer tileset | the top edge carries the growth (turf, lichen, moss); the inside of a deep mass is one flat dark colour |
+| 1 | Ground tileset (**delivered**, with three surface patches per place) | the 47-shape blob sheet, 128 px tiles, laid out like the Pressure Transfer tileset | the top edge carries the growth (turf, lichen, moss); the inside of a deep mass is one flat dark colour |
 | 2 | Back of a room | 1536 x 896, opaque, seamless on both axes | quiet and low in contrast; it is only seen in the rooms that have a back |
 | 3 | Breach edge | a ring of ragged edge pieces, or three whole breaches (4 x 3, 6 x 4, 8 x 5 cells) with alpha masks, like the open-bay frames | where the back of a room is broken through to the view |
 | 4 | Platform | left end, middle, right end, 128 px wide each, about 36 px thick, alpha | one-way: the hero stands on the top edge and drops through |

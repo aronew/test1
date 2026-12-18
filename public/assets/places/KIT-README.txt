@@ -17,3 +17,6 @@ other props are illustrative compositions. The 47 tiles are terrain.
 
 Unlit centers deliberately use near-black values. Surface materials are
 sampled from the biome repaints and fade inward from the exposed trim.
+Patched edge artwork is baked into the base and texture-phase atlases.
+Three individual decorative patches per biome are included for additional
+hand placement. These decorate the existing terrain and carry no collision.

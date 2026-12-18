@@ -193,7 +193,7 @@ export class WildPainter {
    */
   constructor(
     private level: Level, private w: Wild, id: string, res: number, private ch: number, private overlay: Overlay,
-    private tiles: Drawable | null = null, private shape: (x: number, y: number) => number = () => -1,
+    private tiles: Drawable | null = null, private shape: (x: number, y: number) => number = () => -1, private patches: Drawable[] = [],
   ) {
     let m = macros.get(id);
     if (!m) macros.set(id, (m = { ground: groundMacro(w, res, 7101), back: backMacro(w, res, 7102), wood: woodMacro(w, res, 7103) }));
@@ -242,6 +242,35 @@ export class WildPainter {
         ctx.drawImage(img, sx, sy, TILE, TILE, x * C, y * C, C, C);
       }
     }
+    if (this.patches.length) this.patched(ctx, X0, Y0);
+  }
+
+  /**
+   * The tileset's surface patches along the tops of the ground: which cell gets one, which of them and where it sits all
+   * come from the cell itself, so neighbouring chunks agree. A patch is kept to the ground already painted, and to the
+   * stretch of floor it starts on, so it never climbs a step beside it.
+   */
+  private patched(ctx: Ctx, X0: number, Y0: number) {
+    const L = this.level, CH = this.ch, K = C / TILE, rate = this.w.patchRate ?? 0.5;
+    const top = (x: number, y: number) => L.wall(x, y) && !L.wall(x, y - 1);
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    for (let y = Y0; y < Y0 + CH; y++) {
+      for (let x = X0 - 2; x <= X0 + CH; x++) {
+        if (!top(x, y) || hash2(x, y, 911) >= rate) continue;
+        const img = this.patches[Math.floor(hash2(x, y, 913) * this.patches.length) % this.patches.length];
+        const pw = img.width * K, ph = img.height * K, px = (x + lerp(-0.25, 0.3, hash2(x, y, 917))) * C, py = y * C + 2 * K;
+        const x0 = top(x - 1, y) ? px : Math.max(px, x * C), x1 = top(x + 1, y) ? px + pw : Math.min(px + pw, (x + 1) * C);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x0, y * C, x1 - x0, C);
+        ctx.clip();
+        if (hash2(x, y, 919) < 0.5) ctx.drawImage(img, px, py, pw, ph);
+        else { ctx.translate(px + pw, py); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, pw, ph); }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
   }
 
   /** The ground painted in code, for a place with no tileset of its own. */

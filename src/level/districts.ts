@@ -26,6 +26,11 @@ export interface Wild {
    * (public/assets/places). Without it the ground is painted in code from `rock`, `warm` and `ground`.
    */
   terrain?: string;
+  /**
+   * Patches of surface art laid over the tops of the tileset's ground, clipped to it, and the share of floor cells that
+   * get one (0 to 1). Each is under a cell wide with a flat top edge, drawn at the tileset's scale. They change nothing but the look.
+   */
+  patches?: string[]; patchRate?: number;
   /** What grows: its colours (dark to light), how much of the floor it covers, how tall it stands (px), how far it creeps down faces, and the flowers in it. */
   growth: string[]; cover: number; blades: number; creep: number; flowers: string[];
   /** What hangs under ledges, and under how many of them. */
@@ -105,6 +110,7 @@ const HEATH: Look = {
     rock: ['#4a4038', '#5a4e44', '#6c5e50', '#80705e', '#958470'], warm: ['#6e5a48', '#7a6a50'], ground: 'boulder',
     back: ['#2e2a34', '#383340', '#423c4a', '#4a4452'], backing: 'blocks',
     open: 0.78, breaches: 0.9, deep: '#090b12', terrain: 'assets/places/heath/terrain.png',
+    patches: ['hanging-turf', 'turf-and-boulder', 'warm-stone-face'].map(n => `assets/places/heath/patches/${n}.png`), patchRate: 0.6,
     growth: ['#28402a', '#36582f', '#4a7034', '#66883c', '#869c4a'], cover: 0.86, blades: 14, creep: 0.34, flowers: ['#f2c14e', '#e8e2d0', '#d86a5a'],
     hang: 'roots', hangRate: 0.26,
     wood: ['#573f33', '#6f503c', '#8a6348', '#a57854', '#45322a'], deck: 'plank', ladder: 'wood',
@@ -124,6 +130,7 @@ const HOLLOW: Look = {
     rock: ['#2c3140', '#383f50', '#465064', '#566178', '#6a7690'], warm: ['#4a4458', '#3c4a52'], ground: 'boulder',
     back: ['#161a24', '#1c2130', '#232a3a', '#2a3244'], backing: 'rock',
     open: 0.16, breaches: 0.35, deep: '#080a15', terrain: 'assets/places/hollow/terrain.png',
+    patches: ['blue-slate-fracture', 'mossy-slate', 'violet-slab-face'].map(n => `assets/places/hollow/patches/${n}.png`), patchRate: 0.6,
     growth: ['#1c3c40', '#25544f', '#327064', '#4a8c78', '#6aa890'], cover: 0.3, blades: 0, creep: 0.16, flowers: [],
     hang: 'teeth', hangRate: 0.5,
     wood: ['#3a3230', '#4a403a', '#5c5046', '#70604f', '#2c2624'], deck: 'slab', ladder: 'wood',
@@ -146,6 +153,7 @@ const FEN: Look = {
     rock: ['#2b2a20', '#383626', '#46432c', '#575235', '#6a6440'], warm: ['#4a3a28', '#3a4028'], ground: 'earth',
     back: ['#141a14', '#1a2218', '#20291c', '#283222'], backing: 'tangle',
     open: 0.58, breaches: 0.8, deep: '#060c0f', terrain: 'assets/places/fen/terrain.png',
+    patches: ['low-turf-and-roots', 'trailing-moss', 'wet-bank-fragment'].map(n => `assets/places/fen/patches/${n}.png`), patchRate: 0.6,
     growth: ['#1e3018', '#2a4220', '#3a5626', '#4c682c', '#627a36'], cover: 0.8, blades: 17, creep: 0.6, flowers: ['#e8e0a0'],
     hang: 'vines', hangRate: 0.55,
     wood: ['#3a3026', '#4a3c2c', '#5e4c36', '#746042', '#2a221a'], deck: 'log', ladder: 'rope',

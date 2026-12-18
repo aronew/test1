@@ -127,7 +127,8 @@ A district is one entry in `src/level/districts.ts`: the generator style, and a 
   as the kit painted them) and sets which wall faces the rooms are built from, what is set into the back walls, the
   backdrop scenes, the lamps, the fog and the air. The Transfer Decks and the Ash Pit are station looks.
 - **A place of its own** has a `wild` block. Its ground is its own 47-shape tileset (`terrain`, under
-  `public/assets/places`), laid by the same lookup as the station's. Everything else is brushed in code:
+  `public/assets/places`), laid by the same lookup as the station's, with the kit's surface patches scattered along
+  its top edges (`patches`, and `patchRate` for how many floor cells get one). Everything else is brushed in code:
   `src/render/wild.ts` paints the grass that stands on the ground and what hangs under it, the platforms, ladders,
   the backs of rooms and the big growth (trees, mangroves, reeds, stalagmites, crystals, mushrooms) straight onto
   the level, and `src/render/wildart.ts` paints its sky and far
@@ -279,7 +280,7 @@ at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?dep
 | Folder | Kit | Used for |
 |---|---|---|
 | `public/assets/pt` | Pressure Transfer: a 47-shape blob tileset (128 px tiles, four finishes), surface runs, corner inserts, backdrop pieces | all terrain; the exit hatch, airlock, cooling bays and shafts |
-| `public/assets/places` | Three Biomes: a 47-shape blob tileset in four finishes for each of the heath, the hollows and the fen | the ground of districts II to IV |
+| `public/assets/places` | Three Biomes: a 47-shape blob tileset in four finishes for each of the heath, the hollows and the fen, and three surface patches for each | the ground of districts II to IV; the patches lie along its top edges |
 | `public/assets/bg` | Relay Zero window kit: a seamless 12 x 7 cell wall base, two window frames and their masks | the main indoor wall; observation windows, triple ports and single portholes cut into any wall |
 | `public/assets/par` | Relay Zero open-deck parallax: one far layer, and a mid and near layer for each of two scenes | the far station, at the kit's scroll factors (0.13, 0.34, 0.61) |
 | `public/assets/dist` | Relay Zero districts and openings: four more wall bases, the gantry lattice, open-bay frames in three sizes with masks, a 9-slice recess frame | one wall per room; gantry rooms; open bays; machinery recesses |
