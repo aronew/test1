@@ -8,6 +8,9 @@ walked on along the top edge.
 Where each piece goes is listed in src/render/kit.ts (TRAVERSAL, SPRITES, DOORWAYS, PARALLAX).
 
 Changed from the kit as delivered
+- traversal/catwalk-left.png, catwalk-middle.png, catwalk-right.png: recoloured from blue steel to the station's
+  green. Only the hue changes: the body turns from about 206 to 160 degrees, the lit line and lamps from cyan to
+  the station's mint-cyan. Shapes, shading and alpha are as delivered.
 - parallax/tank-farm-near.png: the near tank stopped at a hard vertical cut in the middle of the layer. It is
   completed here by mirroring it about that edge.
 - parallax/cable-line-mid.png, tank-farm-mid.png, pipe-mains-mid.png: the structures stood in empty air (pylons
