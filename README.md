@@ -3,8 +3,8 @@
 A painterly roguelite action-platformer for the browser. Every run builds a new derelict station out of designed rooms;
 you carry a sword in the main hand and whatever you find in the other: a bow, a gun or a spell.
 
-Everything on screen is original. The terrain, the service-deck wall with its windows and the far station are hand-made
-art kits under `public/assets`; the characters, effects, props and the other walls are painted to canvases in code at
+Everything on screen is original. The station (terrain, walls, windows, catwalks, ladders, props, doors and the far
+station) is hand-made art kits under `public/assets`; the characters and effects are painted to canvases in code at
 start-up; the sound is synthesised; and the rooms are designed by the level generator. No room is copied from any game.
 
 ## Run it
@@ -48,7 +48,7 @@ Each depth is one style of the generator:
 | I | The Transfer Decks | mixed: bays, shafts, halls, a few open decks |
 | II | The Outer Gantries | open decks joined by towers, many gantry rooms |
 | III | The Underworks | tight crawlways and low hatches |
-| IV | The Long Conduits | long hallways with galleries |
+| IV | The Long Conduits | long hallways with galleries, under amber emergency light |
 
 After the fourth the run loops with harder foes. A level holds an entrance, fight rooms, a key chest and the locked gate
 it opens (the sealed exit behind it heals you), ember shrines that sell boons, chests (plain, paid and cursed), a
@@ -70,13 +70,18 @@ skips the title, `?slow=0.25` runs at quarter speed, `?nopost=1` turns post-proc
 | `public/assets/pt` | Pressure Transfer: a 47-shape blob tileset (128 px tiles, four finishes), surface runs, corner inserts, backdrop pieces | all terrain; the exit hatch, airlock, cooling bays and shafts |
 | `public/assets/bg` | Relay Zero window kit: a seamless 12 x 7 cell wall base, two window frames and their masks | the main indoor wall; observation windows, triple ports and single portholes cut into any wall |
 | `public/assets/par` | Relay Zero open-deck parallax: one far layer, and a mid and near layer for each of two scenes | the far station, at the kit's scroll factors (0.13, 0.34, 0.61) |
+| `public/assets/dist` | Relay Zero districts and openings: four more wall bases, the gantry lattice, open-bay frames in three sizes with masks, a 9-slice recess frame | one wall per room; gantry rooms; open bays; machinery recesses |
+| `public/assets/exp` | Relay Zero transfer deck expansion: catwalk and ladder pieces, lamps, wall fittings, breakables with burst frames, locker, plinth, basin, relay pylon, pressure gate, breakable bulkhead, spikes, the open hatch, three more parallax scenes, an amber far layer and a foreground layer | everything the hero walks on, breaks or uses; five far-station scenes in all; emergency light in district IV; silhouettes in front of the hero on open decks |
 
-`src/render/kit.ts` is the index of all three. The kits are drawn for a 12 x 7 cell camera; the game shows about
+`src/render/kit.ts` is the index of all five. The kits are drawn for a 12 x 7 cell camera; the game shows about
 27 x 15.5 cells, so the parallax layers are scaled up to fill the view.
 
-What is still drawn in code (`src/render/station.ts`): four more wall skins, the gantry lattice, bay frames, catwalks,
-ladders, lamps and props. `docs/prompt-book` has a reference image and a ready prompt for each, for replacing them
-with real art in the same style.
+The game's copies differ from the kits as delivered in a few places (a repaired wall edge, a completed tank, supports
+added under background structures that stood in mid-air, a colour grade on the framework). Each folder's
+`GAME-NOTES.txt` lists them. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
+turned out, and prompts for a second pass.
+
+Still drawn in code: the hero, the enemies, the weapon icons and every effect.
 
 ## How the levels are made
 
@@ -106,12 +111,11 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 | `src/game/enemies.ts` | the husk, archer, warden and moth |
 | `src/game/fx.ts` | blood that lands and stays, sparks, slashes, gibs, shake, hit-stop |
 | `src/game/pickups.ts` | chests, shrines, gates, waystones, shards, breakables |
-| `src/render/kit.ts` | index of the art kits: tile shapes, runs, corners, wall base, windows, parallax |
-| `src/render/chunks.ts` | paints the level into chunk textures: tiles, wall skins, windows, bays, blood |
-| `src/render/station.ts` | the station art drawn in code: wall skins, gantry lattice, frames, catwalks, props |
+| `src/render/kit.ts` | index of the art kits: tile shapes, walls, windows and bays, catwalks, props, doorways, parallax |
+| `src/render/chunks.ts` | paints the level into chunk textures: tiles, wall skins, windows, bays, catwalks, ladders, blood |
 | `src/render/paint.ts`, `rig.ts` | brushwork toolkit, effects, jointed characters |
 | `src/render/lighting.ts`, `postfx.ts`, `background.ts` | baked lamp light and far-station light, bloom, paint filter, grade, parallax |
-| `docs/prompt-book` | prompts and reference images for the art that is still drawn in code |
+| `docs/prompt-book` | the briefs for the station art, how each came back, and second-pass prompts |
 | `src/game/audio.ts` | every sound, synthesised |
 | `tools/` | the level kit, the room-library builder and the bundler |
 

@@ -7,8 +7,10 @@ import { CELL, DEPTH, T } from '../config';
 import { Level } from '../level/Level';
 import { hash2 } from '../core/util';
 import { Ctx, ctxOf, makeCanvas } from './paint';
-import { CORNER_SIZE, DRESS, Drawable, FILL_CSS, FILL_INT, MASK_TO_INDEX, PHASES_KEY, RUNS, Run, SHAPE, TILE, WINDOWS, cornerKey, kitImage, phaseSource, windowCut } from './kit';
-import { SKINS, SkinName, U, drawCatwalk, drawFrame, drawLadder, drawOpenBay } from './station';
+import {
+  CORNER_SIZE, DRESS, Drawable, FILL_CSS, FILL_INT, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, TILE, TRAVERSAL, U, WINDOWS,
+  cornerKey, kitImage, maskCut, openingFrame, phaseSource, recessFrame, windowGlass,
+} from './kit';
 
 export const CH = 10; // cells per chunk side
 const PX = CH * CELL;
@@ -299,17 +301,25 @@ export class Chunks {
       }
     }
 
-    // 4. catwalks
-    ctx.save();
-    ctx.scale(C / U, C / U);
+    // 4. catwalks: the kit's deck pieces, capped where an end hangs free, braced where an end meets a wall
+    const deckH = TRAVERSAL.catwalkH * K, strut = TRAVERSAL.strut * K, strutY = (TRAVERSAL.deck - 6) * K;
+    const piece = (key: string) => kitImage(scene, key);
     for (let y = Y0; y < Y0 + CH; y++) {
       for (let x = X0 - 1; x <= X0 + CH; x++) {
         if (L.at(x, y) !== T.OneWay) continue;
         const le = L.at(x - 1, y) !== T.OneWay, re = L.at(x + 1, y) !== T.OneWay;
-        drawCatwalk(ctx, x * U, y * U, le, re, L.wall(x - 1, y), L.wall(x + 1, y));
+        const wl = le && L.wall(x - 1, y), wr = re && L.wall(x + 1, y);
+        const px = x * C, py = y * C;
+        if (wl) ctx.drawImage(piece(TRAVERSAL.strutLeft), px, py + strutY, strut, strut);
+        if (wr) ctx.drawImage(piece(TRAVERSAL.strutRight), px + C - strut, py + strutY, strut, strut);
+        const freeL = le && !wl, freeR = re && !wr;
+        if (freeL && freeR) {
+          // a deck one cell long: the left half of one end piece and the right half of the other
+          ctx.drawImage(piece(TRAVERSAL.catwalkLeft), 0, 0, TILE / 2, TRAVERSAL.catwalkH, px, py, C / 2, deckH);
+          ctx.drawImage(piece(TRAVERSAL.catwalkRight), TILE / 2, 0, TILE / 2, TRAVERSAL.catwalkH, px + C / 2, py, C / 2, deckH);
+        } else ctx.drawImage(piece(freeL ? TRAVERSAL.catwalkLeft : freeR ? TRAVERSAL.catwalkRight : TRAVERSAL.catwalkMiddle), px, py, C, deckH);
       }
     }
-    ctx.restore();
     ctx.restore();
   }
 
@@ -338,35 +348,61 @@ export class Chunks {
       }
     }
 
-    // windows: the wall is cut to the kit's mask, a sheen of glass goes into the hole, and the frame is laid over it
-    // bays: the tileset's backdrop pieces set into the wall and framed; an open bay is only its framework
+    // windows and open bays: the wall is cut to the kit's mask and the frame is laid over the hole (glass gets a sheen).
+    // recesses: something deeper shows inside a mitered frame: the machine hall, or one of the tileset's backdrop pieces.
+    const cutAndFrame = (mask: string, frame: Drawable, sx: number, sw: number, sh: number, x: number, y: number, w: number, hh: number, glass: boolean) => {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.drawImage(maskCut(scene, mask), sx, 0, sw, sh, x, y, w, hh);
+      ctx.globalCompositeOperation = 'source-over';
+      if (glass) ctx.drawImage(windowGlass(scene, mask), sx, 0, sw, sh, x, y, w, hh);
+      ctx.drawImage(frame, sx, 0, sw, sh, x, y, w, hh);
+    };
     for (const b of L.bays) {
       if (b.x + b.w < X0 - 1 || b.x > X0 + CH + 1 || b.y + b.h < Y0 - 1 || b.y > Y0 + CH + 1) continue;
       const x = b.x * C, y = b.y * C, w = b.w * C, hh = b.h * C;
       if (b.kind === 'obs' || b.kind === 'ports' || b.kind === 'port') {
-        const win = WINDOWS[b.kind], cut = windowCut(scene, win.mask);
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.drawImage(cut.cut, win.sx, 0, win.w, win.h, x, y, w, hh);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.drawImage(cut.glass, win.sx, 0, win.w, win.h, x, y, w, hh);
-        ctx.drawImage(kitImage(scene, win.frame), win.sx, 0, win.w, win.h, x, y, w, hh);
+        const win = WINDOWS[b.kind];
+        cutAndFrame(win.mask, kitImage(scene, win.frame), win.sx, win.w, win.h, x, y, w, hh, true);
         continue;
       }
+      if (b.kind === 'open') {
+        const o = OPENINGS.find(q => q.w === b.w) ?? OPENINGS[0];
+        cutAndFrame(o.mask, openingFrame(scene, o.frame), 0, o.w * TILE, o.h * TILE, x, y, w, hh, false);
+        continue;
+      }
+      // the frame's opening: inset from the bay's edge, with its corners cut at 45 degrees
+      const i = RECESS.inset * K, c = RECESS.cut * K;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x + i + c, y + i);
+      ctx.lineTo(x + w - i - c, y + i);
+      ctx.lineTo(x + w - i, y + i + c);
+      ctx.lineTo(x + w - i, y + hh - i - c);
+      ctx.lineTo(x + w - i - c, y + hh - i);
+      ctx.lineTo(x + i + c, y + hh - i);
+      ctx.lineTo(x + i, y + hh - i - c);
+      ctx.lineTo(x + i, y + i + c);
+      ctx.closePath();
+      ctx.clip();
       if (b.kind === 'cooling') {
         ctx.drawImage(kitImage(scene, DRESS.coolingBay.key), x, y, w, hh);
       } else if (b.kind === 'shaft') {
         const d = DRESS.shaftInfill, sc = w / d.w, srcH = Math.min(d.h, hh / sc);
+        ctx.fillStyle = DARK;
+        ctx.fillRect(x, y, w, hh);
         ctx.drawImage(kitImage(scene, d.key), 0, 0, d.w, srcH, x, y, w, srcH * sc);
+      } else {
+        ctx.fillStyle = this.skinPat[SKINS.indexOf('deep')];
+        ctx.fillRect(x, y, w, hh);
       }
-      // the frames are mitered: the wall outside carries on into the four corners they leave
-      const t = b.kind === 'open' ? 15 : 9, m = (t * 1.7 * C) / U + 1;
-      ctx.fillStyle = this.skinPat[(L.skin[b.y * L.w + b.x - 1] || 1) - 1];
-      for (const [qx, qy] of [[x, y], [x + w - m, y], [x, y + hh - m], [x + w - m, y + hh - m]]) ctx.fillRect(qx, qy, m, m);
-      ctx.save();
-      ctx.scale(C / U, C / U);
-      if (b.kind === 'open') drawOpenBay(ctx, b.x * U, b.y * U, b.w * U, b.h * U, b.x * 131 + b.y * 17);
-      else drawFrame(ctx, b.x * U, b.y * U, b.w * U, b.h * U, t, false);
+      // the recess sits back from the wall: its upper edge is in shadow
+      const sh = ctx.createLinearGradient(0, y, 0, y + Math.min(hh, C * 1.2));
+      sh.addColorStop(0, 'rgba(2,7,9,0.6)');
+      sh.addColorStop(1, 'rgba(2,7,9,0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(x, y, w, Math.min(hh, C * 1.2));
       ctx.restore();
+      ctx.drawImage(recessFrame(scene, b.w, b.h), x, y, w, hh);
     }
 
     // contact shadow: the wall darkens where the structure stands in front of it
@@ -392,13 +428,27 @@ export class Chunks {
       }
     }
 
-    // ladders
-    ctx.save();
-    ctx.scale(C / U, C / U);
-    for (let y = Y0 - 1; y <= Y0 + CH; y++) {
-      for (let x = X0; x < X0 + CH; x++) if (L.at(x, y) === T.Ladder) drawLadder(ctx, x * U, y * U);
+    // ladders: one kit cell each, the rails run on from cell to cell. A ladder carries on behind the catwalk it climbs
+    // to (the deck is painted in front), and where it comes up level with a floor or a deck its rails stand a little proud
+    const ladder = kitImage(scene, TRAVERSAL.ladder);
+    const [plain0, plain1] = TRAVERSAL.ladderPlain, stubH = TRAVERSAL.ladderStub * K;
+    const railTops = (x: number, bottom: number) => {
+      ctx.drawImage(ladder, 0, plain0, TILE, plain1 - plain0, x * C, bottom - stubH, C, stubH);
+      ctx.fillStyle = '#070d10';
+      for (const [r0, r1] of TRAVERSAL.ladderRails) ctx.fillRect(x * C + r0 * K, bottom - stubH, (r1 - r0) * K, 1.3);
+    };
+    const deckOrFloor = (x: number, y: number) => L.wall(x, y) || L.at(x, y) === T.OneWay;
+    for (let y = Y0 - 1; y <= Y0 + CH + 2; y++) {
+      for (let x = X0; x < X0 + CH; x++) {
+        if (L.at(x, y) !== T.Ladder) continue;
+        ctx.drawImage(ladder, x * C, y * C, C, C);
+        const above = L.at(x, y - 1);
+        if (above === T.OneWay) {
+          ctx.drawImage(ladder, x * C, (y - 1) * C, C, C);
+          if (L.at(x, y - 2) === T.Air) railTops(x, (y - 1) * C);
+        } else if (above === T.Air && (deckOrFloor(x - 1, y) || deckOrFloor(x + 1, y))) railTops(x, y * C);
+      }
     }
-    ctx.restore();
     ctx.restore();
   }
 }

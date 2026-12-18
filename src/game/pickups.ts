@@ -5,9 +5,7 @@ import * as Phaser from 'phaser';
 import { CELL, DEPTH, RangedKind } from '../config';
 import { TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
 import { RANGED } from './player';
-import { ctxOf, makeCanvas } from '../render/paint';
-import { DRESS, RUNS, kitImage } from '../render/kit';
-import { paintBulkhead } from '../render/station';
+import { ANCHOR, DRESS, HATCH_OPEN, U, doorway } from '../render/kit';
 import type { Gate } from '../level/Level';
 import type { World } from './world';
 
@@ -35,6 +33,10 @@ interface Breakable { img: Phaser.GameObjects.Image; x: number; y: number; w: nu
 interface Deco { img: Phaser.GameObjects.Image; x: number; y: number }
 
 const ALL_RANGED: RangedKind[] = ['bow', 'gun', 'cast'];
+/** The prop sprites hold U art pixels per cell. */
+const PS = CELL / U;
+/** What flies off each thing that breaks: chips, dust. */
+const BREAK_TINT: Record<string, [number, number]> = { crate: [0x5d7462, 0x6f8478], barrel: [0x4a7f7c, 0x5f8280], urn: [0xc9a45a, 0xb89a60] };
 const ICON_KEY: Record<RangedKind, string> = { bow: 'w_bow', gun: 'w_gun', cast: 'w_cast' };
 
 export class Pickups {
@@ -53,52 +55,54 @@ export class Pickups {
 
   constructor(private w: World) {
     const scene = w.scene, L = w.level;
-        const img = (key: string, x: number, y: number, depth: number, ox = 0.5, oy = 1) => scene.add.image(x * CELL, y * CELL, key).setOrigin(ox, oy).setDepth(depth);
+    const img = (key: string, x: number, y: number, depth: number, ox = 0.5, oy = 1) => scene.add.image(x * CELL, y * CELL, key).setOrigin(ox, oy).setDepth(depth);
+    const prop = (key: string, x: number, y: number, depth: number, ox = 0.5, oy = 1) => img(key, x, y, depth, ox, oy).setScale(PS);
 
     // ---- dressing
     for (const p of L.props) {
       if (p.kind === 'torch') {
-        this.deco.push({ img: img(p.variant ? 'p_lamp1' : 'p_lamp0', p.x, p.y, DEPTH.backProps, 0.5, 0.5), x: p.x, y: p.y });
+        this.deco.push({ img: prop(p.variant ? 'p_lamp1' : 'p_lamp0', p.x, p.y, DEPTH.backProps, 0.5, p.variant ? ANCHOR.cagedLampY : 0.5), x: p.x, y: p.y });
         this.addLamp(p.x, p.y, 1, true, p.variant === 1);
       } else if (p.kind === 'chain') {
         const len = p.len ?? 2;
-        for (let i = 0; i < len; i++) this.deco.push({ img: img('p_chain', p.x, p.y + i, DEPTH.backProps, 0.5, 0).setTint(0xc8c8d0), x: p.x, y: p.y + i });
+        for (let i = 0; i < len; i++) this.deco.push({ img: prop('p_chain', p.x, p.y + i, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + i });
         if (p.variant % 3 === 0) {
-          this.deco.push({ img: img('p_lantern', p.x, p.y + len, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + len });
-          this.addLamp(p.x, p.y + len + 0.4, 0.5, false, true);
+          this.deco.push({ img: prop('p_lantern', p.x, p.y + len, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + len });
+          this.addLamp(p.x, p.y + len + ANCHOR.workLampDrop, 0.5, false, true);
         }
-      } else if (p.kind === 'roots') {
-        this.deco.push({ img: img('p_roots', p.x, p.y, DEPTH.frontProps, 0.5, 0.04).setFlipX(p.flip).setScale(0.8 + (p.variant % 5) * 0.08), x: p.x, y: p.y });
       } else if (p.kind === 'banner') {
-        this.deco.push({ img: img('p_banner' + (p.variant % 3), p.x, p.y, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y });
+        this.deco.push({ img: prop('p_banner' + (p.variant % 3), p.x, p.y, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y });
       } else if (p.kind === 'candles') {
-        this.deco.push({ img: img('p_candles', p.x, p.y, DEPTH.backProps), x: p.x, y: p.y });
-        this.addLamp(p.x, p.y - 0.3, 0.4, false, false);
+        this.deco.push({ img: prop('p_candles', p.x, p.y, DEPTH.backProps), x: p.x, y: p.y });
+        this.addLamp(p.x, p.y - 0.2, 0.4, false, false);
       } else if (p.kind === 'crate' || p.kind === 'barrel' || p.kind === 'urn') {
-        const i = img('p_' + p.kind, p.x, p.y, DEPTH.backProps + 0.5).setFlipX(p.flip);
-        this.breakables.push({ img: i, x: p.x, y: p.y, w: i.width / CELL, h: i.height / CELL, kind: p.kind });
+        const i = prop('p_' + p.kind, p.x, p.y, DEPTH.backProps + 0.5).setFlipX(p.flip);
+        this.breakables.push({ img: i, x: p.x, y: p.y, w: i.displayWidth / CELL, h: i.displayHeight / CELL, kind: p.kind });
       } else {
-        this.deco.push({ img: img('p_' + p.kind, p.x, p.y, DEPTH.backProps).setFlipX(p.flip), x: p.x, y: p.y });
+        this.deco.push({ img: prop('p_' + p.kind, p.x, p.y, DEPTH.backProps).setFlipX(p.flip), x: p.x, y: p.y });
       }
     }
-    for (const s of L.spikes) this.deco.push({ img: img('p_spikes', s.x + 0.5, s.y + 1, DEPTH.frontProps), x: s.x + 0.5, y: s.y + 1 });
+    for (const s of L.spikes) this.deco.push({ img: prop('p_spikes', s.x + 0.5, s.y + 1, DEPTH.frontProps), x: s.x + 0.5, y: s.y + 1 });
 
     // ---- fixtures
     for (const m of L.markers) {
       const x = m.x + 0.5, y = m.y + 1;
       if (m.type === 'Chest' || m.type === 'KeyChest' || m.type === 'PaidChest' || m.type === 'CursedChest') {
-        const t = this.thing('chest', x, y, [img('p_chest', x, y, DEPTH.interact)]);
+        const t = this.thing('chest', x, y, [prop('p_chest', x, y, DEPTH.interact)]);
         t.item = m.type === 'KeyChest' ? 'key' : m.type === 'PaidChest' ? 'paid' : m.type === 'CursedChest' ? 'cursed' : '';
         if (t.item === 'paid') t.price = 30 + w.depthIndex * 10;
         if (t.item === 'cursed') t.imgs[0].setTint(0xc8a0ff);
-        if (t.item === 'key') t.imgs.push(img('glow', x, y - 0.75, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd27a).setScale(1.5).setAlpha(0.4));
+        if (t.item === 'key') t.imgs.push(img('glow', x, y - 0.75, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd27a).setScale(1.5).setAlpha(0.22));
         this.things.push(t);
       } else if (m.type === 'HealFountain') {
-        const water = img('p_fountainWater', x, y - 1.2, DEPTH.interact + 0.1, 0.5, 0.5).setTint(0x7dffc0);
-        this.things.push(this.thing('fountain', x, y, [img('p_fountain', x, y, DEPTH.interact), water]));
+        // the basin is drawn dry; its fill is a sprite of its own, which drains when the hero drinks
+        const hollowY = (224 - (ANCHOR.basin[1] + ANCHOR.basin[3]) / 2) / 128;
+        const water = prop('p_fountainWater', x, y - hollowY, DEPTH.interact + 0.1, 0.5, 0.5);
+        this.things.push(this.thing('fountain', x, y, [prop('p_fountain', x, y, DEPTH.interact), water]));
       } else if (m.type === 'Teleporter') {
-        const rune = img('p_teleRune', x, y - 1.3, DEPTH.emissive, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0x7fb0ff);
-        const t = this.thing('tele', x, y, [img('p_tele', x, y, DEPTH.interact), rune]);
+        // the pylon's slot light is a white overlay on the same canvas, tinted and added over it
+        const rune = prop('p_teleRune', x, y, DEPTH.emissive).setBlendMode(Phaser.BlendModes.ADD).setTint(0x7fb0ff);
+        const t = this.thing('tele', x, y, [prop('p_tele', x, y, DEPTH.interact), rune]);
         this.things.push(t);
         this.teles.push(t);
       } else if (m.type === 'ExitDoor' || m.type === 'ExitDoorSealed') {
@@ -125,14 +129,14 @@ export class Pickups {
         });
       }
     }
-    // gates: iron bars for the lock, a pressure bulkhead for the walled-up doorway
+    // gates: a pressure gate for the lock, a cracked bulkhead for the walled-up doorway
     for (const g of L.gates) {
       const hCells = g.y1 - g.y0 + 1;
-      const key = `gate_${g.kind}_${g.x}_${g.y0}`;
-      if (!scene.textures.exists(key)) scene.textures.addCanvas(key, g.kind === 'lock' ? paintGate(hCells) : paintBulkhead(kitImage(scene, RUNS.wallPressure.key), hCells, 72));
-      const gi = scene.add.image(g.x * CELL, g.y0 * CELL, key).setOrigin(0).setScale(g.kind === 'lock' ? 1 : CELL / 72).setDepth(g.kind === 'lock' ? DEPTH.interact + 0.2 : DEPTH.frontWall + 0.1);
+      const key = `gate_${g.kind}_${hCells}`;
+      if (!scene.textures.exists(key)) scene.textures.addCanvas(key, doorway(scene, g.kind, hCells, U));
+      const gi = scene.add.image(g.x * CELL, g.y0 * CELL, key).setOrigin(0).setScale(PS).setDepth(g.kind === 'lock' ? DEPTH.interact + 0.2 : DEPTH.frontWall + 0.1);
       if (g.kind === 'lock') {
-        const hole = img('glow', g.x + 0.5, g.y1 - 0.45, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setScale(0.55).setAlpha(0.7);
+        const hole = img('glow', g.x + ANCHOR.gateLock[0], g.y1 + ANCHOR.gateLock[1], DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setScale(0.42).setAlpha(0.6);
         const t = this.thing('gate', g.x + 0.5, g.y1 + 1, [gi, hole]);
         t.gate = g;
         this.things.push(t);
@@ -159,7 +163,7 @@ export class Pickups {
 
   private addPedestal(x: number, y: number, weapon: RangedKind, bare = false) {
     const scene = this.w.scene;
-    const imgs = bare ? [] : [scene.add.image(x * CELL, y * CELL, 'p_pedestal').setOrigin(0.5, 1).setDepth(DEPTH.interact)];
+    const imgs = bare ? [] : [scene.add.image(x * CELL, y * CELL, 'p_pedestal').setOrigin(0.5, 1).setScale(PS).setDepth(DEPTH.interact)];
     const t = this.thing(bare ? 'loot' : 'pedestal', x, y, imgs);
     t.weapon = weapon;
     t.icon = scene.add.image(x * CELL, (y - 1.5) * CELL, ICON_KEY[weapon]).setDepth(DEPTH.emissive - 0.5).setScale(0.8);
@@ -171,7 +175,7 @@ export class Pickups {
   private offers = new Map<Thing, Offer>();
   private addOffer(x: number, y: number, o: Offer) {
     const scene = this.w.scene;
-    const t = this.thing('shop', x, y, [scene.add.image(x * CELL, y * CELL, 'p_pedestal').setOrigin(0.5, 1).setDepth(DEPTH.interact)]);
+    const t = this.thing('shop', x, y, [scene.add.image(x * CELL, y * CELL, 'p_pedestal').setOrigin(0.5, 1).setScale(PS).setDepth(DEPTH.interact)]);
     t.item = o.item;
     t.price = o.price;
     t.icon = scene.add.image(x * CELL, (y - 1.5) * CELL, 'orb').setDepth(DEPTH.emissive - 0.5).setScale(0.62).setTint(o.tint).setBlendMode(Phaser.BlendModes.ADD);
@@ -215,8 +219,8 @@ export class Pickups {
       this.w.level.openGate(g);
       for (let y = g.y0; y <= g.y1; y++) {
         const px = (g.x + 0.5) * CELL, py = (y + 0.5) * CELL;
-        fx.debris(px, py, 7, 0x8a8a94, 1.5);
-        fx.dust(px, py, 4, dir, 1.6, 0x8c8a90);
+        fx.debris(px, py, 7, 0x66806f, 1.5);
+        fx.dust(px, py, 4, dir, 1.6, 0x7f9488);
       }
       fx.sparks((g.x + 0.5) * CELL, (g.y1 - 0.5) * CELL, dir, -0.4, 10, 0xffe0b0, 0.8);
       fx.shake(0.5);
@@ -231,15 +235,21 @@ export class Pickups {
       if (b.x + b.w / 2 < x0 || b.x - b.w / 2 > x1 || b.y < y0 || b.y - b.h > y1) continue;
       any = true;
       const px = b.x * CELL, py = (b.y - b.h / 2) * CELL;
-      const col = b.kind === 'urn' ? 0x9a8a78 : 0x8a6344;
-      fx.debris(px, py, b.kind === 'urn' ? 9 : 12, col, 1.1);
-      fx.dust(px, py, 5, dir, 1.2, b.kind === 'urn' ? 0xa09888 : 0x6a5a4a);
+      const [chips, dust] = BREAK_TINT[b.kind];
+      fx.debris(px, py, b.kind === 'urn' ? 9 : 12, chips, 1.1);
+      fx.dust(px, py, 5, dir, 1.2, dust);
+      // a gas bottle lets go of what it held
+      if (b.kind === 'urn') fx.dust(px, py, 7, dir, 1.9, 0xd8e8e0);
       fx.sparks(px, py, dir, -0.6, 4, 0xffe0b0, 0.5);
       fx.shake(0.1);
       fx.hitstop(0.025);
       this.w.sfx.play('hit', 0.5, b.kind === 'urn' ? 1.9 : 0.7);
       if (Math.random() < 0.7) this.dropShards(b.x, b.y - 0.5, rndInt(1, 3), dir);
-      b.img.destroy();
+      // the kit's burst frame for a moment, then what is left of it stays on the floor
+      const wreck = b.img;
+      wreck.setTexture(`p_${b.kind}_burst`);
+      this.w.scene.time.delayedCall(90, () => { if (wreck.active) wreck.setTexture(`p_${b.kind}_wreck`).setDepth(DEPTH.backProps); });
+      this.deco.push({ img: wreck, x: b.x, y: b.y });
       this.breakables.splice(i, 1);
     }
     return any;
@@ -332,7 +342,7 @@ export class Pickups {
       t.used = true;
       p.heal(p.maxHp);
       p.flasks = p.maxFlasks;
-      t.imgs[1].setTint(0x4a6a60).setAlpha(0.5);
+      t.imgs[1].setAlpha(0); // drunk dry
       fx.ring(px, py, 170, 0x7dffb0, 0.5, 0.8);
       for (let i = 0; i < 26; i++) fx.ember(px + rnd(-50, 50), py + rnd(-20, 50), 0, -rnd(80, 220), 1.3, 0x7dffb0, 1.5);
       fx.light(px, py, 520, 0x60ffa0, 1.2, 0.7);
@@ -453,13 +463,19 @@ export class Pickups {
         if (near) w.lighting.add(t.x * CELL, (t.y - 1.5) * CELL, 220, 0xffc080, 0.26);
       }
       if (t.kind === 'door' && near) {
-        t.imgs[1].setAlpha(0.6 + 0.25 * Math.sin(t.t * 2.4));
+        // the hatch stands open while the hero is at it
+        const d = Math.abs(t.x - b.x) + Math.abs(t.y - b.y), open = t.imgs[0].texture.key === HATCH_OPEN;
+        if (!open && d < 2.4) { t.imgs[0].setTexture(HATCH_OPEN); w.sfx.play('door', 0.3, 1.6); }
+        else if (open && d > 3.4) t.imgs[0].setTexture(DRESS.hatch.key);
+        // an open hatch is lit from inside by its own trim, so the halo over it stays faint
+        const lit = t.imgs[0].texture.key === HATCH_OPEN ? 0.14 : 0.42;
+        t.imgs[1].setAlpha(lit * (1 + 0.3 * Math.sin(t.t * 2.4)));
         if (Math.random() < 0.3) fx.ember(t.x * CELL + rnd(-40, 40), (t.y - rnd(0.2, 3)) * CELL, 0, -50, 1.4, 0x8fffe0, 1);
       } else if (t.kind === 'tele' && near) {
-        t.imgs[1].setAlpha(0.55 + 0.4 * Math.sin(t.t * 3)).setY((t.y - 1.3 + Math.sin(t.t * 1.6) * 0.06) * CELL);
+        t.imgs[1].setAlpha(0.6 + 0.4 * Math.sin(t.t * 3));
         if (Math.random() < 0.12) fx.ember(t.x * CELL + rnd(-24, 24), (t.y - rnd(0.2, 2.4)) * CELL, 0, -40, 1.2, 0x8fb8ff, 0.9);
       } else if (t.kind === 'fountain' && near && !t.used) {
-        t.imgs[1].setAlpha(0.7 + 0.25 * Math.sin(t.t * 4)).setScale(1 + 0.03 * Math.sin(t.t * 6), 1);
+        t.imgs[1].setAlpha(0.75 + 0.2 * Math.sin(t.t * 4));
         if (Math.random() < 0.16) fx.ember(t.x * CELL + rnd(-36, 36), (t.y - 1.2) * CELL, 0, -60, 1.1, 0x7dffb0, 0.9);
       } else if (t.kind === 'chest' && near && !t.used) {
         if (Math.random() < 0.05) fx.ember(t.x * CELL + rnd(-30, 30), (t.y - 0.9) * CELL, 0, -40, 1, 0xffd08a, 0.9);
@@ -500,39 +516,5 @@ export class Pickups {
     for (const g of this.secrets) g.img.destroy();
   }
 }
-
-/** An iron portcullis one cell wide, with a lock plate near the floor. */
-function paintGate(hCells: number): HTMLCanvasElement {
-  const W = CELL, H = hCells * CELL;
-  const c = makeCanvas(W, H), ctx = ctxOf(c);
-  ctx.fillStyle = 'rgba(4,5,9,0.55)';
-  ctx.fillRect(4, 0, W - 8, H);
-  for (let i = 0; i < 4; i++) {
-    const x = 5 + i * 11;
-    const g = ctx.createLinearGradient(x, 0, x + 7, 0);
-    g.addColorStop(0, '#191b22'); g.addColorStop(0.35, '#6d7080'); g.addColorStop(0.6, '#3a3d48'); g.addColorStop(1, '#101116');
-    ctx.fillStyle = g;
-    ctx.fillRect(x, 0, 7, H - 6);
-    ctx.beginPath(); ctx.moveTo(x, H - 6); ctx.lineTo(x + 3.5, H); ctx.lineTo(x + 7, H - 6); ctx.fill();
-  }
-  for (let y = 14; y < H - 10; y += 44) {
-    const g = ctx.createLinearGradient(0, y, 0, y + 9);
-    g.addColorStop(0, '#7b7f90'); g.addColorStop(0.4, '#3b3e49'); g.addColorStop(1, '#0d0e13');
-    ctx.fillStyle = g;
-    ctx.fillRect(1, y, W - 2, 9);
-    ctx.fillStyle = '#9a9eb0';
-    for (let i = 0; i < 4; i++) ctx.fillRect(7 + i * 11, y + 3, 3, 3);
-  }
-  // lock plate
-  const ly = H - CELL * 1.45;
-  ctx.fillStyle = '#0c0d12'; ctx.fillRect(8, ly - 2, W - 16, 34);
-  const g = ctx.createLinearGradient(0, ly, 0, ly + 30);
-  g.addColorStop(0, '#8d7448'); g.addColorStop(1, '#3e3020');
-  ctx.fillStyle = g; ctx.fillRect(10, ly, W - 20, 30);
-  ctx.fillStyle = '#ffd68a'; ctx.beginPath(); ctx.arc(W / 2, ly + 12, 4, 0, Math.PI * 2); ctx.fill();
-  ctx.fillRect(W / 2 - 1.6, ly + 12, 3.2, 11);
-  return c;
-}
-
 
 export { hash2 };

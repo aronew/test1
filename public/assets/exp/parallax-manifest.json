@@ -1,0 +1,41 @@
+{
+  "canvas_px": [
+    2048,
+    1024
+  ],
+  "axes_wrapped": [
+    "x"
+  ],
+  "layer_scroll_factors": {
+    "far": 0.13,
+    "mid": 0.34,
+    "near": 0.61,
+    "gameplay": 1,
+    "foreground": 1.18
+  },
+  "far": {
+    "original": "parallax/shared/far-transfer-well.png",
+    "amber": "parallax/shared/far-emergency-amber.png"
+  },
+  "foreground": {
+    "file": "parallax/shared/foreground-silhouettes.png",
+    "alpha_clear_y": [
+      153,
+      871
+    ]
+  },
+  "scenes": {
+    "pipe-mains": {
+      "mid": "parallax/pipe-mains/mid.png",
+      "near": "parallax/pipe-mains/near.png"
+    },
+    "tank-farm": {
+      "mid": "parallax/tank-farm/mid.png",
+      "near": "parallax/tank-farm/near.png"
+    },
+    "cable-line": {
+      "mid": "parallax/cable-line/mid.png",
+      "near": "parallax/cable-line/near.png"
+    }
+  }
+}

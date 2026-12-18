@@ -1,5 +1,6 @@
-// The far station: the open-deck parallax kit behind everything, seen from the gantry rooms, past the open bays and
-// through the windows, plus drifting fog over the whole frame.
+// The far station: the open-deck parallax scenes behind everything, seen from the gantry rooms, past the open bays and
+// through the windows; a layer of silhouettes in front of the playfield where the hero is out in the open; and drifting
+// fog over the whole frame.
 
 import * as Phaser from 'phaser';
 import { CELL, DEPTH } from '../config';
@@ -12,21 +13,29 @@ const DRIFT = 1.14;
 
 export class Background {
   private layers: Layer[] = [];
+  /** Silhouettes in front of the playfield, shown only where the hero stands in the open. */
+  private front: Phaser.GameObjects.Image[];
+  private frontA = 0;
+  private lastT = 0;
   private fogA: Phaser.GameObjects.TileSprite;
   private fogB: Phaser.GameObjects.TileSprite;
 
   constructor(private scene: Phaser.Scene, private level: Level) {
-    // each level looks out on one of the kit's scenes
-    const sc = PARALLAX.scenes[(level.depthIndex + (level.seed & 1)) % PARALLAX.scenes.length];
-    [PARALLAX.far, sc.mid, sc.near].forEach((key, i) => {
+    // each level looks out on one of the kits' scenes; the last district sees the well under emergency light
+    const n = PARALLAX.scenes.length;
+    const sc = PARALLAX.scenes[(level.depthIndex * 2 + (level.seed % 3)) % n];
+    const alarm = level.biome.alarm;
+    [alarm ? PARALLAX.farAmber : PARALLAX.far, sc.mid, sc.near].forEach((key, i) => {
       const imgs = [0, 1, 2].map(() => scene.add.image(0, 0, key).setOrigin(0).setDepth(DEPTH.parallax + i));
       this.layers.push({ imgs, f: PARALLAX.factors[i] });
     });
-    this.fogA = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.085).setTint(0x7fb4c8);
+    this.front = [0, 1, 2].map(() => scene.add.image(0, 0, PARALLAX.foreground).setOrigin(0).setDepth(DEPTH.foreground).setAlpha(0));
+    this.fogA = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.085).setTint(alarm ? 0xc8a070 : 0x7fb4c8);
     this.fogB = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.06).setTint(0xc8a078);
   }
 
-  update(viewX: number, viewY: number, viewW: number, viewH: number, time: number) {
+  /** `open` says whether the hero stands in a gantry room or under the open well, where the foreground shows. */
+  update(viewX: number, viewY: number, viewW: number, viewH: number, time: number, open: boolean) {
     const s = (viewH * DRIFT) / PARALLAX.h, lw = PARALLAX.w * s;
     // the camera's height in the level, 0 at the top: the layers pan through their spare height as it climbs
     const t = Phaser.Math.Clamp(viewY / Math.max(1, this.level.h * CELL - viewH), 0, 1);
@@ -36,6 +45,15 @@ export class Background {
       const shift = viewX * (1 - l.f);
       const first = Math.floor((viewX - shift) / lw);
       for (let i = 0; i < l.imgs.length; i++) l.imgs[i].setPosition(shift + (first + i) * lw, y).setScale(s);
+    }
+    // the foreground fills the view's height exactly (its cables hang from the top edge, its rails stand on the bottom)
+    const dt = Math.min(0.1, Math.max(0, time - this.lastT));
+    this.lastT = time;
+    this.frontA = Phaser.Math.Clamp(this.frontA + (open ? dt : -dt) * 1.6, 0, 1);
+    const fs = viewH / PARALLAX.h, fw = PARALLAX.w * fs;
+    const fshift = viewX * (1 - PARALLAX.foregroundFactor), ffirst = Math.floor((viewX - fshift) / fw);
+    for (let i = 0; i < this.front.length; i++) {
+      this.front[i].setVisible(this.frontA > 0.01).setAlpha(this.frontA * 0.92).setPosition(fshift + (ffirst + i) * fw, viewY).setScale(fs);
     }
     for (const [f, sp, sc] of [[this.fogA, 14, 2.6], [this.fogB, -9, 3.6]] as [Phaser.GameObjects.TileSprite, number, number][]) {
       f.setPosition(viewX, viewY);
@@ -47,6 +65,7 @@ export class Background {
 
   destroy() {
     for (const l of this.layers) l.imgs.forEach(i => i.destroy());
+    this.front.forEach(i => i.destroy());
     this.fogA.destroy();
     this.fogB.destroy();
   }

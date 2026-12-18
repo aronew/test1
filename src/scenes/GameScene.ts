@@ -321,7 +321,7 @@ export class GameScene extends Phaser.Scene {
     // masonry is painted a little ahead of the camera, nearest first, so nothing pops in at a run
     const pre = 340;
     this.chunksPending = this.chunks.update(v.x - pre, v.y - pre, v.w + pre * 2, v.h + pre * 2, 2);
-    this.bg.update(v.x - m, v.y - m, v.w + m * 2, v.h + m * 2, this.clock);
+    this.bg.update(v.x - m, v.y - m, v.w + m * 2, v.h + m * 2, this.clock, w.level.openAt(Math.floor(w.player.body.x), Math.floor(w.player.body.y - 0.5)));
     w.lighting.render(v.x - m, v.y - m, v.w + m * 2, v.h + m * 2, this.clock);
 
     if (this.post) {

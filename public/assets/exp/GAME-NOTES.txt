@@ -1,0 +1,23 @@
+Relay Zero transfer deck expansion, as the game uses it
+
+Where each piece goes is listed in src/render/kit.ts (TRAVERSAL, SPRITES, DOORWAYS, PARALLAX).
+
+Changed from the kit as delivered
+- parallax/tank-farm-near.png: the near tank stopped at a hard vertical cut in the middle of the layer. It is
+  completed here by mirroring it about that edge.
+- parallax/cable-line-mid.png, tank-farm-mid.png, pipe-mains-mid.png: the structures stood in empty air (pylons
+  with nothing under their feet, a tank deck on legs that stopped short, a pipe rack hanging from nothing).
+  Supports were added from the art's own pieces: piers under the pylons, legs and ladders under the deck, both
+  running off the bottom edge, and hanger rods above the rack running off the top edge.
+- parallax files are flattened to one folder: <scene>-mid.png, <scene>-near.png, far-amber.png, foreground.png.
+
+Left out
+- lighting/cable-hank.png: the hanging wire bundles were taken out of the rooms.
+- doorway-tiles/exit-hatch-shut.png and parallax/shared/far-transfer-well.png: byte-identical to art already in
+  assets/pt and assets/par.
+- doorway-assembled/*: the game stacks the top, middle and bottom tiles itself (the result is pixel-identical).
+- parallax/props/*: optional loose scenery, not placed anywhere yet.
+
+Made from the kit at load time
+- the wreck a broken prop leaves is its burst frame without the chips still in the air.
+- the medical basin is drawn dry; its fill is a separate sprite the game draws.

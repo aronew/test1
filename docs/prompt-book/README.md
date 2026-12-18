@@ -1,10 +1,14 @@
 # Emberwake prompt book
 
-Briefs for turning the art the game still draws in code into real art, in the style of the three kits already in the
-game (the Pressure Transfer tileset, the Relay Zero window kit and the open-deck parallax kit).
+Briefs for the station art, in the style of the first three kits (the Pressure Transfer tileset, the Relay Zero
+window kit and the open-deck parallax kit).
 
-Each page has a reference image (rendered from the game's own drawing code), a spec, and a prompt to paste.
+Each page has a reference image (rendered from the drawing code the game used to have), a spec, and a prompt to paste.
 The specs follow the conventions of the existing kits, so a finished kit drops into the loader without rework.
+
+**All ten pages have been delivered and are in the game.** The pages stay here as the record of what was asked.
+[What came back](#what-came-back) lists how each page turned out, and [Second pass](#second-pass) has the prompts
+for the pieces worth redoing.
 
 ## How to use a page
 
@@ -47,7 +51,7 @@ Two rules that matter in play:
 
 ## 1. Wall bases (seamless back walls)
 
-Four more districts to sit beside `service-deck-base.png`. Each is **1536 x 896, opaque, seamless on both axes**, on the same 12 x 7 cell lattice, so the window frames fit them too.
+Four more districts in the family of `service-deck-base.png`. Each is **1536 x 896, opaque, seamless on both axes**, on the same 12 x 7 cell lattice, so the window frames fit them too. A wall only ever tiles with itself: one room, one wall.
 
 ### 1a. Hull plating
 
@@ -146,7 +150,7 @@ cooling-bay piece. Sizes in use run from 4 x 3 to 7 x 4 cells.
 
 ## 4. Catwalk and ladder
 
-The one-way platforms and ladders are still drawn in code. Reference is at twice game size.
+The one-way platforms and the ladders. Reference is at twice game size.
 
 ![catwalk and ladder](ref/catwalk-ladder.png)
 
@@ -173,7 +177,6 @@ Sprite set, transparent background, one PNG each:
 - cable segment: one cell of hanging cable with a clamp, 48 x 128, tiles vertically.
 - work lamp: amber cone lamp that hangs on the end of the cable, 96 x 112.
 - chem lights: two cyan glow sticks dropped on the floor, 128 x 96, base on the bottom edge.
-- cable hank: a bundle of six loose cables hanging out of a ceiling plate, one rust-red, 160 x 256.
 Paint the lit parts flat and bright with no glow halo: the game adds the glow.
 ```
 
@@ -219,9 +222,9 @@ Interactive props, transparent background, base on the bottom edge:
   hazard-striped foot. Deliver the slot's light as a separate white overlay the same size.
 ```
 
-## 9. Still in the old style
+## 9. Doorways, hazard and hatch
 
-These work but do not match the station yet. No reference image: describe from the kits.
+No reference image: described from the kits.
 
 ```text
 - pressure gate: a barred security shutter that fills a doorway 1 cell wide and 3 to 5 cells tall, with an
@@ -251,6 +254,9 @@ indicator lights; near layer is a tank's curved flank and a stair tower in silho
 New scene "cable line": mid layer is a slack heavy cable run between two pylons with one hanging cargo cradle;
 near layer is a pylon's lattice foot and a run of drooping cables across the top.
 
+In every layer, nothing floats: each structure stands on supports that run off the bottom edge of the canvas, or
+hangs from members that run off the top edge. Nothing is cut off by a straight line inside the canvas.
+
 Also a second far layer, same size, opaque: the same megastructure under amber emergency light, for a later
 district.
 ```
@@ -261,6 +267,65 @@ A foreground layer would add depth in front of the hero (the game has a slot for
 Foreground layer, 2048 x 1024 RGBA, wraps on X, almost black silhouettes with a faint teal rim: hanging cables
 and a chain from the top edge, a broken railing and a pipe stub from the bottom edge. Keep the middle 70 percent
 of the height empty so it never hides the action.
+```
+
+---
+
+## What came back
+
+Checked against each page's spec (sizes, alpha, wraps, anchors, masks, stacking) and against the first three kits
+(colour, line, finish). Everything was to spec; the notes are about finish.
+
+| Page | In the game as | How it turned out |
+|---|---|---|
+| 1 Wall bases | `public/assets/dist/*.png` | Right content, right lattice, a good match for the service-deck wall. The outer 35 px of each wall had been cross-faded into the service-deck wall, which showed as a faint grid when tiled. Repaired in the game's copies. |
+| 2 Gantry lattice | `dist/open-lattice.png` | Spacing and alpha right. Paler, bluer and flatter than the window frames; the game darkens it at load. |
+| 3 Bay frames | `dist/opening-*.png`, `dist/recess/` | Sizes, masks and 9-slice right. Same colour drift as the lattice, same fix. |
+| 4 Catwalk, ladder | `exp/traversal/` | Tile cleanly. Clean flat shapes, less painted than the tileset. |
+| 5 Lamps | `exp/lighting/` | Good. The cable hank was taken back out of the rooms: as a hanging bundle it did not read well. |
+| 6 Wall fittings | `exp/wall-fittings/` | Good shapes; flatter and lighter than the walls behind them. |
+| 7 Breakables | `exp/floor-props/` | Good, burst frames work. Same flat finish. |
+| 8 Things the hero uses | `exp/interactives/` | Good. The pylon's light overlay lines up exactly. |
+| 9 Doorways, hazard, hatch | `exp/doorway-tiles/` | Stack to any height without a seam. The open hatch's inside is a flat blue panel. |
+| 10 Scenes | `exp/parallax/` | Painted, and a close match for the first parallax kit. Two faults, repaired in the game's copies: the mid-layer structures of all three scenes stood in empty air, and the near tank of the tank farm was cut off by a straight vertical line. |
+
+`GAME-NOTES.txt` in `public/assets/dist` and `public/assets/exp` lists exactly what the game's copies change.
+
+## Second pass
+
+Prompts for redoing the pieces above so the repairs are no longer needed. Paste the style lock first, and attach
+the tileset preview and one window frame as anchors.
+
+```text
+Wall bases, second pass. Same four walls, same content and size. Each wall must wrap only with itself: the left
+edge continues the right edge and the top continues the bottom of the same image. Do not blend, fade or darken
+any edge toward another wall or toward a neutral tone. Plates and ribs run straight through the seam.
+```
+
+```text
+Gantry lattice, open-bay frames and recess frame, second pass. Same geometry, sizes, masks and alpha. Repaint
+the metal to match the attached window frames exactly: dark green-teal gunmetal (about #213a34 on average, not
+blue-grey), ink outlines and deepest shadows at #070d10, rust starting at bolts and running down, worn edges,
+painted grain. The current versions are too pale, too blue and too clean.
+```
+
+```text
+Props, second pass (catwalk, ladder, lamps, wall fittings, breakables, locker, plinth, basin, pylon, gate,
+bulkhead, spikes). Keep every silhouette, canvas size and anchor exactly as delivered. Repaint the surfaces in
+the tileset's finish: painted grain, one gentle top-to-bottom shade, chipped paint at edges, rust from bolts and
+seams, grime in the corners. Wall fittings as dark as the wall bases. No flat vector fills.
+```
+
+```text
+Open exit hatch, second pass. Same canvas and frame as the shut hatch. Inside the opening paint depth instead
+of a flat panel: a dark shaft going away from the viewer with a ladder or two rails, lit cyan from below.
+```
+
+```text
+Open-deck scenes, second pass (pipe mains, tank farm, cable line; mid and near layers, 2048 x 1024 RGBA, wraps
+on X). Same subjects. Nothing may float: pylons and decks stand on piers or legs that run off the bottom edge
+of the canvas, pipe racks hang from rods that run off the top edge. No object may end at a straight cut inside
+the canvas; an object may cross the left or right edge only if the opposite edge continues it.
 ```
 
 ---
@@ -277,17 +342,20 @@ How the pieces sit together in the game today.
 |---|---|
 | ![window](ref/shot-window.jpg) | ![open deck](ref/shot-open-deck.jpg) |
 
+| Catwalk, ladder and props | Emergency light (district IV) |
+|---|---|
+| ![catwalk and ladder](ref/shot-catwalk.jpg) | ![emergency light](ref/shot-amber.jpg) |
+
 ## Where each kit plugs in
 
-| Page | Replaces in code | Loader |
+| Page | Index in `src/render/kit.ts` | Drawn by |
 |---|---|---|
-| 1 Wall bases | `hullSheet`, `greenSheet`, `braceSheet`, `deepSheet` in `src/render/station.ts` | add next to `WALL_BASE` in `src/render/kit.ts` |
-| 2 Gantry lattice | `trussSheet` | same |
-| 3 Bay frames | `drawOpenBay`, `drawFrame` | add next to `WINDOWS` in `kit.ts` |
-| 4 Catwalk, ladder | `drawCatwalk`, `drawLadder` | `src/render/chunks.ts` |
-| 5 to 8 Props | `buildStationSprites` | texture keys listed there |
-| 9 Old style | `paintGate`, `p_spikes` | `src/game/pickups.ts`, `src/render/paint.ts` |
-| 10 Scenes | — | add to `PARALLAX.scenes` in `kit.ts` |
+| 1 Wall bases, 2 Gantry lattice | `WALLS` | `wallSkins`, then `src/render/chunks.ts` |
+| 3 Bay frames | `OPENINGS`, `RECESS` | `chunks.ts` (`cutAndFrame`) |
+| 4 Catwalk, ladder | `TRAVERSAL` | `chunks.ts` |
+| 5 to 8 Props | `SPRITES`, `ANCHOR` | `kitSprites`, placed by `src/game/pickups.ts` |
+| 9 Doorways, hazard, hatch | `DOORWAYS`, `HATCH_OPEN`, `SPRITES` | `doorway`, `pickups.ts` |
+| 10 Scenes, far amber, foreground | `PARALLAX` | `src/render/background.ts` |
 
 Not covered here: the hero, the enemies and the combat effects. They are jointed rigs animated in code, so
 replacing them needs part sheets or frame animations rather than single images.

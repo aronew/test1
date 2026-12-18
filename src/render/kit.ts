@@ -6,6 +6,8 @@ import * as Phaser from 'phaser';
 const DIR = 'assets/pt/';
 /** Native size of one kit tile, in art pixels. */
 export const TILE = 128;
+/** Art pixels per cell in the level chunks and the prop sprites (the screen shows about 70 px per cell at 1080p). */
+export const U = 72;
 
 /** Neighbour bits: N 1, NE 2, E 4, SE 8, S 16, SW 32, W 64, NW 128. Maps the raw 8-neighbour mask to one of the 47 shapes. */
 export const MASK_TO_INDEX: number[] = [
@@ -53,11 +55,34 @@ export const DRESS = {
 
 export const PHASES_KEY = 'pt_phases';
 
-// ---- the Relay Zero background kit: a seamless wall base and two window frames with cut-out masks (public/assets/bg) ----
+// ---- the walls behind the rooms: the Relay Zero window kit's service deck (public/assets/bg) and the districts kit's
+//      four other walls and its open lattice (public/assets/dist). All are seamless and anchored to the world grid. ----
 
 const BG_DIR = 'assets/bg/';
-/** The wall base repeats every 12 x 7 cells (1536 x 896 art pixels) in both directions. */
-export const WALL_BASE = { key: 'bg_base', file: 'service-deck-base.png', cellsW: 12, cellsH: 7 };
+const DIST_DIR = 'assets/dist/';
+export type SkinName = 'hull' | 'green' | 'brace' | 'deep' | 'service' | 'truss';
+/** The order the level's `skin` codes follow (code = index + 1). */
+export const SKINS: SkinName[] = ['hull', 'green', 'brace', 'deep', 'service', 'truss'];
+/** Each wall repeats every `cellsW` x `cellsH` cells. The lattice is see-through: the far station shows between its members. */
+export const WALLS: Record<SkinName, { key: string; file: string; cellsW: number; cellsH: number }> = {
+  hull: { key: 'wall_hull', file: DIST_DIR + 'plain-hull.png', cellsW: 12, cellsH: 7 },
+  green: { key: 'wall_green', file: DIST_DIR + 'oxidised-panelling.png', cellsW: 12, cellsH: 7 },
+  brace: { key: 'wall_brace', file: DIST_DIR + 'lift-shaft.png', cellsW: 12, cellsH: 7 },
+  deep: { key: 'wall_deep', file: DIST_DIR + 'machine-hall.png', cellsW: 12, cellsH: 7 },
+  service: { key: 'wall_service', file: BG_DIR + 'service-deck-base.png', cellsW: 12, cellsH: 7 },
+  truss: { key: 'wall_truss', file: DIST_DIR + 'open-lattice.png', cellsW: 16, cellsH: 10 },
+};
+
+/** Framed openings onto the far station, in three sizes: a frame with its truss, posts and rail, and a mask of the hole. */
+export const OPENINGS = [
+  { w: 6, h: 4, frame: 'open_6x4', mask: 'open_6x4_mask', file: 'opening-768x512' },
+  { w: 8, h: 5, frame: 'open_8x5', mask: 'open_8x5_mask', file: 'opening-1024x640' },
+  { w: 11, h: 6, frame: 'open_11x6', mask: 'open_11x6_mask', file: 'opening-1408x768' },
+];
+
+/** The recess frame is a 9-slice: 48 px corners, and 80 px edge pieces repeated along the sides. */
+export const RECESS = { corner: 48, edge: 80, inset: 18, cut: 27, parts: ['nw', 'ne', 'sw', 'se', 'north', 'south', 'west', 'east'] };
+const recessKey = (part: string) => 'recess_' + part;
 
 export type WindowKind = 'obs' | 'ports' | 'port';
 export interface WindowArt {
@@ -75,7 +100,6 @@ export const WINDOWS: Record<WindowKind, WindowArt> = {
   port: { frame: 'bg_ports', mask: 'bg_ports_mask', sx: 440, w: 447, h: 401, at: null, open: [[112, 92, 335, 315]] },
 };
 const BG_FILES: [string, string][] = [
-  [WALL_BASE.key, WALL_BASE.file],
   ['bg_obs', 'observation-window.png'], ['bg_obs_mask', 'observation-window-mask.png'],
   ['bg_ports', 'triple-inspection-ports.png'], ['bg_ports_mask', 'triple-inspection-ports-mask.png'],
 ];
@@ -87,7 +111,14 @@ export function preloadKit(scene: Phaser.Scene) {
   for (const c of CORNERS) scene.load.image(cornerKey(c), DIR + 'corners/' + c + '.png');
   for (const d of Object.values(DRESS)) scene.load.image(d.key, DIR + d.file);
   for (const [key, file] of BG_FILES) scene.load.image(key, BG_DIR + file);
-  for (const [key, file] of PAR_FILES) scene.load.image(key, PAR_DIR + file);
+  for (const [key, file] of PAR_FILES) scene.load.image(key, file);
+  for (const file of EXP_FILES) scene.load.image(expKey(file), EXP_DIR + file + '.png');
+  for (const w of Object.values(WALLS)) scene.load.image(w.key, w.file);
+  for (const o of OPENINGS) {
+    scene.load.image(o.frame, DIST_DIR + o.file + '.png');
+    scene.load.image(o.mask, DIST_DIR + o.file + '-mask.png');
+  }
+  for (const part of RECESS.parts) scene.load.image(recessKey(part), DIST_DIR + 'recess/' + part + '.png');
 }
 
 export type Drawable = HTMLImageElement | HTMLCanvasElement;
@@ -104,41 +135,141 @@ export function phaseSource(index: number, x: number, y: number): [number, numbe
 // ---- the Relay Zero open-deck parallax kit: one shared far layer, and a mid and a near layer per scene (public/assets/par) ----
 
 const PAR_DIR = 'assets/par/';
+const EXP_PAR_DIR = 'assets/exp/parallax/';
 /** Layers are 2048 x 1024, repeat sideways, and scroll at the kit's own factors (the playfield is 1). */
 export const PARALLAX = {
   w: 2048, h: 1024,
   factors: [0.13, 0.34, 0.61],
   far: 'par_far',
+  /** The same megastructure under emergency light, for the last district. */
+  farAmber: 'par_far_amber',
+  /** Near-black cables, rails and pipe ends in front of the playfield; clear between y = 145 and y = 910. */
+  foreground: 'par_fg',
+  foregroundFactor: 1.18,
   scenes: [
     { name: 'transfer-span', mid: 'par_span_mid', near: 'par_span_near' },
     { name: 'crane-well', mid: 'par_crane_mid', near: 'par_crane_near' },
+    { name: 'pipe-mains', mid: 'par_pipes_mid', near: 'par_pipes_near' },
+    { name: 'tank-farm', mid: 'par_tanks_mid', near: 'par_tanks_near' },
+    { name: 'cable-line', mid: 'par_cables_mid', near: 'par_cables_near' },
   ],
 };
 const PAR_FILES: [string, string][] = [
-  ['par_far', 'far.png'], ['par_span_mid', 'span-mid.png'], ['par_span_near', 'span-near.png'], ['par_crane_mid', 'crane-mid.png'], ['par_crane_near', 'crane-near.png'],
+  ['par_far', PAR_DIR + 'far.png'], ['par_span_mid', PAR_DIR + 'span-mid.png'], ['par_span_near', PAR_DIR + 'span-near.png'],
+  ['par_crane_mid', PAR_DIR + 'crane-mid.png'], ['par_crane_near', PAR_DIR + 'crane-near.png'],
+  ['par_far_amber', EXP_PAR_DIR + 'far-amber.png'], ['par_fg', EXP_PAR_DIR + 'foreground.png'],
+  ['par_pipes_mid', EXP_PAR_DIR + 'pipe-mains-mid.png'], ['par_pipes_near', EXP_PAR_DIR + 'pipe-mains-near.png'],
+  ['par_tanks_mid', EXP_PAR_DIR + 'tank-farm-mid.png'], ['par_tanks_near', EXP_PAR_DIR + 'tank-farm-near.png'],
+  ['par_cables_mid', EXP_PAR_DIR + 'cable-line-mid.png'], ['par_cables_near', EXP_PAR_DIR + 'cable-line-near.png'],
 ];
 
-/** The wall base scaled to `pxPerCell`, ready to be used as a repeating fill behind the rooms. */
-export function wallBaseSkin(scene: Phaser.Scene, pxPerCell: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = WALL_BASE.cellsW * pxPerCell;
-  c.height = WALL_BASE.cellsH * pxPerCell;
+// ---- the transfer-deck expansion kit (public/assets/exp): catwalks and ladders, lamps, wall fittings, things to break,
+//      the fixtures the hero uses and the doorway pieces. Everything is drawn at 128 px per cell. ----
+
+const EXP_DIR = 'assets/exp/';
+const expKey = (file: string) => 'exp_' + file;
+/** Pieces painted straight into the level chunks. A catwalk's walking surface is the top edge of its image. */
+export const TRAVERSAL = {
+  catwalkLeft: expKey('traversal/catwalk-left'), catwalkMiddle: expKey('traversal/catwalk-middle'), catwalkRight: expKey('traversal/catwalk-right'),
+  strutLeft: expKey('traversal/wall-strut-left'), strutRight: expKey('traversal/wall-strut-right'),
+  ladder: expKey('traversal/ladder'),
+  /** Art pixels: the catwalk image is 48 tall (a 30 px deck and its shadow), a strut is 64 square. */
+  catwalkH: 48, deck: 30, strut: 64,
+  /** The ladder's two rails (x ranges), a band of it with no rung (y range), and how far the rails stand above its top. */
+  ladderRails: [[23, 38], [90, 105]], ladderPlain: [30, 58], ladderStub: 46,
+};
+/** The exit hatch standing open (the shut one is the tileset's own upper pressure hatch, same footprint). */
+export const HATCH_OPEN = expKey('doorway-tiles/exit-hatch-open');
+/** The kit's sprites, under the keys the room code places them by (the keys are older than the art). */
+export const SPRITES: Record<string, string> = {
+  p_lamp0: 'lighting/service-strip', p_lamp1: 'lighting/caged-lamp', p_chain: 'lighting/cable-segment', p_lantern: 'lighting/work-lamp',
+  p_candles: 'lighting/chem-lights',
+  p_banner0: 'wall-fittings/vent-stack', p_banner1: 'wall-fittings/valve-riser', p_banner2: 'wall-fittings/hazard-placard',
+  p_crate: 'floor-props/supply-crate', p_barrel: 'floor-props/coolant-drum', p_urn: 'floor-props/gas-bottle',
+  p_crate_burst: 'floor-props/supply-crate-burst', p_barrel_burst: 'floor-props/coolant-drum-burst', p_urn_burst: 'floor-props/gas-bottle-burst',
+  p_bones: 'floor-props/scrap', p_rubble: 'floor-props/debris',
+  p_chest: 'interactives/supply-locker-closed', p_chestOpen: 'interactives/supply-locker-open', p_pedestal: 'interactives/wares-plinth',
+  p_fountain: 'interactives/medical-basin', p_tele: 'interactives/relay-pylon', p_teleRune: 'interactives/relay-pylon-light',
+  p_spikes: 'doorway-tiles/floor-shear-spikes',
+};
+/** Doorway pieces, one cell each: a top cap, a middle that repeats, a bottom cap. */
+export const DOORWAYS = { lock: 'doorway-tiles/pressure-gate', secret: 'doorway-tiles/breakable-bulkhead' };
+/** Where things sit inside the art, as fractions of the image or of a cell. */
+export const ANCHOR = {
+  /** The caged lamp's glass sits below the middle of its image. */
+  cagedLampY: 0.576,
+  /** The work lamp's light, in cells below the end of its cable. */
+  workLampDrop: 0.56,
+  /** The amber lock light on the gate's bottom cell: x and y in cells from that cell's corner. */
+  gateLock: [0.744, 0.555] as [number, number],
+  /** The basin's dry hollow, in art pixels of the 320 x 224 image: x0, y0, x1, y1. */
+  basin: [23, 68, 296, 109] as [number, number, number, number],
+};
+const EXP_FILES: string[] = [
+  'traversal/catwalk-left', 'traversal/catwalk-middle', 'traversal/catwalk-right', 'traversal/wall-strut-left', 'traversal/wall-strut-right', 'traversal/ladder',
+  'doorway-tiles/exit-hatch-open',
+  ...Object.values(SPRITES),
+  ...Object.values(DOORWAYS).flatMap(d => [d + '-top', d + '-middle', d + '-bottom']),
+];
+
+/** Every wall scaled to `pxPerCell`, ready to be used as a repeating fill behind the rooms. */
+export function wallSkins(scene: Phaser.Scene, pxPerCell: number): Record<SkinName, HTMLCanvasElement> {
+  const out = {} as Record<SkinName, HTMLCanvasElement>;
+  for (const name of SKINS) {
+    const w = WALLS[name], c = document.createElement('canvas');
+    c.width = w.cellsW * pxPerCell;
+    c.height = w.cellsH * pxPerCell;
+    const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(kitImage(scene, w.key), 0, 0, c.width, c.height);
+    if (name === 'truss') grade(c, ctx, kitImage(scene, w.key));
+    out[name] = c;
+  }
+  return out;
+}
+
+const recesses = new Map<string, HTMLCanvasElement>();
+/** The recess frame assembled for a bay of `w` x `h` cells, at the kit's own scale: corners as they are, edges repeated. */
+export function recessFrame(scene: Phaser.Scene, w: number, h: number): HTMLCanvasElement {
+  const id = w + 'x' + h;
+  let c = recesses.get(id);
+  if (c) return c;
+  const W = w * TILE, H = h * TILE, C = RECESS.corner, E = RECESS.edge;
+  c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
   const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(kitImage(scene, WALL_BASE.key), 0, 0, c.width, c.height);
+  const img = (part: string) => kitImage(scene, recessKey(part));
+  for (let x = C; x < W - C; x += E) {
+    const n = Math.min(E, W - C - x);
+    ctx.drawImage(img('north'), 0, 0, n, C, x, 0, n, C);
+    ctx.drawImage(img('south'), 0, 0, n, C, x, H - C, n, C);
+  }
+  for (let y = C; y < H - C; y += E) {
+    const n = Math.min(E, H - C - y);
+    ctx.drawImage(img('west'), 0, 0, C, n, 0, y, C, n);
+    ctx.drawImage(img('east'), 0, 0, C, n, W - C, y, C, n);
+  }
+  ctx.drawImage(img('nw'), 0, 0);
+  ctx.drawImage(img('ne'), W - C, 0);
+  ctx.drawImage(img('sw'), 0, H - C);
+  ctx.drawImage(img('se'), W - C, H - C);
+  const whole = document.createElement('canvas');
+  whole.width = W;
+  whole.height = H;
+  whole.getContext('2d')!.drawImage(c, 0, 0);
+  grade(c, ctx, whole);
+  recesses.set(id, c);
   return c;
 }
 
-const cuts = new Map<string, { cut: HTMLCanvasElement; glass: HTMLCanvasElement }>();
-/**
- * A window's opening in two forms, both the size of its frame image: `cut` is opaque where the wall must be removed
- * (the kit's mask is white there), and `glass` is a faint sheen of the same shape to lay back into the hole.
- */
-export function windowCut(scene: Phaser.Scene, maskKey: string): { cut: HTMLCanvasElement; glass: HTMLCanvasElement } {
-  let hit = cuts.get(maskKey);
-  if (hit) return hit;
+const cuts = new Map<string, HTMLCanvasElement>();
+/** A kit mask (white where the wall is cut away) as a canvas that is opaque exactly there, the size of its frame. */
+export function maskCut(scene: Phaser.Scene, maskKey: string): HTMLCanvasElement {
+  let cut = cuts.get(maskKey);
+  if (cut) return cut;
   const src = kitImage(scene, maskKey), w = src.width, h = src.height;
-  const cut = document.createElement('canvas');
+  cut = document.createElement('canvas');
   cut.width = w;
   cut.height = h;
   const ctx = cut.getContext('2d', { willReadFrequently: true })!;
@@ -146,7 +277,17 @@ export function windowCut(scene: Phaser.Scene, maskKey: string): { cut: HTMLCanv
   const img = ctx.getImageData(0, 0, w, h), d = img.data;
   for (let i = 0; i < d.length; i += 4) { d[i + 3] = d[i]; d[i] = d[i + 1] = d[i + 2] = 0; }
   ctx.putImageData(img, 0, 0);
-  const glass = document.createElement('canvas');
+  cuts.set(maskKey, cut);
+  return cut;
+}
+
+const glasses = new Map<string, HTMLCanvasElement>();
+/** A faint sheen in the shape of a window's opening, to lay back into the hole once the wall is cut. */
+export function windowGlass(scene: Phaser.Scene, maskKey: string): HTMLCanvasElement {
+  let glass = glasses.get(maskKey);
+  if (glass) return glass;
+  const cut = maskCut(scene, maskKey), w = cut.width, h = cut.height;
+  glass = document.createElement('canvas');
   glass.width = w;
   glass.height = h;
   const g = glass.getContext('2d')!;
@@ -173,7 +314,119 @@ export function windowCut(scene: Phaser.Scene, maskKey: string): { cut: HTMLCanv
   g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = 'destination-in';
   g.drawImage(cut, 0, 0);
-  hit = { cut, glass };
-  cuts.set(maskKey, hit);
-  return hit;
+  glasses.set(maskKey, glass);
+  return glass;
+}
+
+// ---- small canvas helpers for the art above ----
+
+function canvasOf(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingQuality = 'high';
+  return [c, ctx];
+}
+
+/**
+ * The districts kit's lattice, opening frames and recess frame came out paler and bluer than the window frames they
+ * stand beside. This multiplies them down to the window frames' own green-teal; alpha is left as it was.
+ */
+const STRUCTURE_GRADE = 'rgb(184,219,194)';
+function grade(c: HTMLCanvasElement, ctx: CanvasRenderingContext2D, src: CanvasImageSource) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = STRUCTURE_GRADE;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  ctx.restore();
+}
+
+const openings = new Map<string, HTMLCanvasElement>();
+/** An opening's frame, graded to sit with the window frames. */
+export function openingFrame(scene: Phaser.Scene, key: string): HTMLCanvasElement {
+  let c = openings.get(key);
+  if (c) return c;
+  const src = kitImage(scene, key);
+  const made = canvasOf(src.width, src.height);
+  c = made[0];
+  made[1].drawImage(src, 0, 0);
+  grade(c, made[1], src);
+  openings.set(key, c);
+  return c;
+}
+
+/** Keeps only the parts of a sprite that stand on its bottom edge: a burst frame without the chips still in the air. */
+function grounded(src: Drawable): HTMLCanvasElement {
+  const w = src.width, h = src.height;
+  const [c, ctx] = canvasOf(w, h);
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  const keep = new Uint8Array(w * h), stack: number[] = [];
+  const solid = (i: number) => d[i * 4 + 3] > 40;
+  for (let y = h - 3; y < h; y++) for (let x = 0; x < w; x++) if (solid(y * w + x)) { keep[y * w + x] = 1; stack.push(y * w + x); }
+  while (stack.length) {
+    const i = stack.pop()!, x = i % w, y = (i - x) / w;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const j = ny * w + nx;
+        if (!keep[j] && d[j * 4 + 3] > 8) { keep[j] = 1; stack.push(j); }
+      }
+    }
+  }
+  for (let i = 0; i < w * h; i++) if (!keep[i]) d[i * 4 + 3] = 0;
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+/**
+ * Every prop sprite scaled to `pxPerCell`, keyed as in SPRITES, plus what the game derives from them: the wreck a
+ * broken prop leaves behind (its burst frame, grounded) and the fill of the medical basin.
+ */
+export function kitSprites(scene: Phaser.Scene, pxPerCell: number): Record<string, HTMLCanvasElement> {
+  const k = pxPerCell / TILE, out: Record<string, HTMLCanvasElement> = {};
+  const scaled = (src: Drawable) => {
+    const [c, ctx] = canvasOf(src.width * k, src.height * k);
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  };
+  for (const key in SPRITES) out[key] = scaled(kitImage(scene, expKey(SPRITES[key])));
+  for (const kind of ['crate', 'barrel', 'urn']) out[`p_${kind}_wreck`] = scaled(grounded(kitImage(scene, expKey(SPRITES[`p_${kind}_burst`]))));
+  // the basin is drawn dry: this is what stands in it until the hero drinks
+  const [bx0, by0, bx1, by1] = ANCHOR.basin, bw = (bx1 - bx0) * k, bh = (by1 - by0) * k;
+  const [water, wctx] = canvasOf(bw, bh);
+  const inset = 5 * k, wr = (bh - inset * 2) / 2;
+  const fill = wctx.createLinearGradient(0, inset, 0, bh - inset);
+  fill.addColorStop(0, 'rgba(150,240,205,0.95)');
+  fill.addColorStop(0.22, 'rgba(70,190,155,0.9)');
+  fill.addColorStop(1, 'rgba(18,84,74,0.9)');
+  wctx.fillStyle = fill;
+  wctx.beginPath();
+  wctx.arc(inset + wr, inset + wr, wr, Math.PI / 2, Math.PI * 1.5);
+  wctx.arc(bw - inset - wr, inset + wr, wr, -Math.PI / 2, Math.PI / 2);
+  wctx.closePath();
+  wctx.fill();
+  out.p_fountainWater = water;
+  return out;
+}
+
+const doorways = new Map<string, HTMLCanvasElement>();
+/** A gate (`lock`) or a breakable bulkhead (`secret`) for a doorway `hCells` tall: top cap, middles, bottom cap. */
+export function doorway(scene: Phaser.Scene, kind: keyof typeof DOORWAYS, hCells: number, pxPerCell: number): HTMLCanvasElement {
+  const id = kind + hCells + '@' + pxPerCell;
+  let c = doorways.get(id);
+  if (c) return c;
+  const made = canvasOf(pxPerCell, hCells * pxPerCell);
+  c = made[0];
+  for (let i = 0; i < hCells; i++) {
+    // a doorway one cell tall is only the bottom cap, which carries the lock
+    const part = i === hCells - 1 ? 'bottom' : i === 0 ? 'top' : 'middle';
+    made[1].drawImage(kitImage(scene, expKey(DOORWAYS[kind] + '-' + part)), 0, i * pxPerCell, pxPerCell, pxPerCell);
+  }
+  doorways.set(id, c);
+  return c;
 }

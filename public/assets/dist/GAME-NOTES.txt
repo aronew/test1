@@ -1,0 +1,12 @@
+Relay Zero districts and opening kit, as the game uses it
+
+Changed from the kit as delivered
+- plain-hull.png, oxidised-panelling.png, lift-shaft.png, machine-hall.png: the outer 35 px of each wall had been
+  cross-faded into service-deck-base.png, which showed as a pale grid every 12 x 7 cells. The fade was measured and
+  undone, and the 28 px that could not be recovered were bridged across the wrap. The interiors are untouched.
+- frame-*.png are named opening-*.png here.
+
+Changed at load time (the files are as delivered)
+- open-lattice.png, the opening frames and the recess frame are multiplied by rgb(184,219,194) so they sit with the
+  window kit's frames, which are darker and greener. See STRUCTURE_GRADE in src/render/kit.ts; delete it once the
+  pieces are redrawn to match.

@@ -1,0 +1,540 @@
+{
+  "traversal/catwalk-left.png": {
+    "size_px": [
+      128,
+      48
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "walkable surface y = 0, 30 px deck and soft shadow"
+  },
+  "traversal/catwalk-middle.png": {
+    "size_px": [
+      128,
+      48
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [
+      "x"
+    ],
+    "use": "walkable surface y = 0, 30 px deck and soft shadow"
+  },
+  "traversal/catwalk-right.png": {
+    "size_px": [
+      128,
+      48
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "walkable surface y = 0, 30 px deck and soft shadow"
+  },
+  "traversal/wall-strut-left.png": {
+    "size_px": [
+      64,
+      64
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "traversal"
+  },
+  "traversal/wall-strut-right.png": {
+    "size_px": [
+      64,
+      64
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "traversal"
+  },
+  "traversal/ladder.png": {
+    "size_px": [
+      128,
+      128
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [
+      "y"
+    ],
+    "use": "ladder, rails x=25 and x=92; three rungs per cell"
+  },
+  "lighting/service-strip.png": {
+    "size_px": [
+      128,
+      64
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "lighting"
+  },
+  "lighting/caged-lamp.png": {
+    "size_px": [
+      96,
+      112
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "lighting"
+  },
+  "lighting/cable-segment.png": {
+    "size_px": [
+      48,
+      128
+    ],
+    "anchor_px": [
+      24,
+      0
+    ],
+    "wrap": [
+      "y"
+    ],
+    "use": "thin cable with vertically continuous ends"
+  },
+  "lighting/work-lamp.png": {
+    "size_px": [
+      96,
+      112
+    ],
+    "anchor_px": [
+      48,
+      0
+    ],
+    "wrap": [],
+    "use": "lighting"
+  },
+  "lighting/chem-lights.png": {
+    "size_px": [
+      128,
+      96
+    ],
+    "anchor_px": [
+      64,
+      96
+    ],
+    "wrap": [],
+    "use": "lighting"
+  },
+  "lighting/cable-hank.png": {
+    "size_px": [
+      160,
+      256
+    ],
+    "anchor_px": [
+      80,
+      0
+    ],
+    "wrap": [],
+    "use": "lighting"
+  },
+  "wall-fittings/vent-stack.png": {
+    "size_px": [
+      160,
+      400
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "wall-fittings"
+  },
+  "wall-fittings/valve-riser.png": {
+    "size_px": [
+      160,
+      400
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "wall-fittings"
+  },
+  "wall-fittings/hazard-placard.png": {
+    "size_px": [
+      160,
+      400
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "wall-fittings"
+  },
+  "floor-props/supply-crate.png": {
+    "size_px": [
+      144,
+      128
+    ],
+    "anchor_px": [
+      72,
+      128
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "floor-props/coolant-drum.png": {
+    "size_px": [
+      112,
+      144
+    ],
+    "anchor_px": [
+      56,
+      144
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "floor-props/gas-bottle.png": {
+    "size_px": [
+      96,
+      128
+    ],
+    "anchor_px": [
+      48,
+      128
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "floor-props/scrap.png": {
+    "size_px": [
+      160,
+      72
+    ],
+    "anchor_px": [
+      80,
+      72
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "floor-props/debris.png": {
+    "size_px": [
+      160,
+      64
+    ],
+    "anchor_px": [
+      80,
+      64
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "floor-props/supply-crate-burst.png": {
+    "size_px": [
+      144,
+      128
+    ],
+    "anchor_px": [
+      72,
+      128
+    ],
+    "wrap": [],
+    "use": "one burst sprite on same canvas and bottom anchor as intact state"
+  },
+  "floor-props/coolant-drum-burst.png": {
+    "size_px": [
+      112,
+      144
+    ],
+    "anchor_px": [
+      56,
+      144
+    ],
+    "wrap": [],
+    "use": "one burst sprite on same canvas and bottom anchor as intact state"
+  },
+  "floor-props/gas-bottle-burst.png": {
+    "size_px": [
+      96,
+      128
+    ],
+    "anchor_px": [
+      48,
+      128
+    ],
+    "wrap": [],
+    "use": "one burst sprite on same canvas and bottom anchor as intact state"
+  },
+  "interactives/supply-locker-closed.png": {
+    "size_px": [
+      224,
+      184
+    ],
+    "anchor_px": [
+      112,
+      184
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "interactives/supply-locker-open.png": {
+    "size_px": [
+      224,
+      184
+    ],
+    "anchor_px": [
+      112,
+      184
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "interactives/wares-plinth.png": {
+    "size_px": [
+      160,
+      96
+    ],
+    "anchor_px": [
+      80,
+      96
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "interactives/medical-basin.png": {
+    "size_px": [
+      320,
+      224
+    ],
+    "anchor_px": [
+      160,
+      224
+    ],
+    "wrap": [],
+    "use": "dark open basin; no liquid fill or surface"
+  },
+  "interactives/relay-pylon.png": {
+    "size_px": [
+      208,
+      352
+    ],
+    "anchor_px": [
+      104,
+      352
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "interactives/relay-pylon-light.png": {
+    "size_px": [
+      208,
+      352
+    ],
+    "anchor_px": [
+      104,
+      352
+    ],
+    "wrap": [],
+    "use": "white slot overlay for runtime tint and glow"
+  },
+  "doorway-tiles/pressure-gate-top.png": {
+    "size_px": [
+      128,
+      128
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "128 px vertical top; stack top, one or more middles, bottom"
+  },
+  "doorway-tiles/pressure-gate-middle.png": {
+    "size_px": [
+      128,
+      128
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [
+      "y"
+    ],
+    "use": "128 px vertical middle; stack top, one or more middles, bottom"
+  },
+  "doorway-tiles/pressure-gate-bottom.png": {
+    "size_px": [
+      128,
+      128
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "128 px vertical bottom; stack top, one or more middles, bottom"
+  },
+  "doorway-tiles/breakable-bulkhead-top.png": {
+    "size_px": [
+      128,
+      128
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "128 px vertical top; stack top, one or more middles, bottom"
+  },
+  "doorway-tiles/breakable-bulkhead-middle.png": {
+    "size_px": [
+      128,
+      128
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [
+      "y"
+    ],
+    "use": "128 px vertical middle; stack top, one or more middles, bottom"
+  },
+  "doorway-tiles/breakable-bulkhead-bottom.png": {
+    "size_px": [
+      128,
+      128
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "wrap": [],
+    "use": "128 px vertical bottom; stack top, one or more middles, bottom"
+  },
+  "doorway-assembled/pressure-gate-3-cells.png": {
+    "size_px": [
+      128,
+      384
+    ],
+    "anchor_px": [
+      64,
+      384
+    ],
+    "wrap": [],
+    "use": "preassembled doorway for quick placement"
+  },
+  "doorway-assembled/pressure-gate-4-cells.png": {
+    "size_px": [
+      128,
+      512
+    ],
+    "anchor_px": [
+      64,
+      512
+    ],
+    "wrap": [],
+    "use": "preassembled doorway for quick placement"
+  },
+  "doorway-assembled/pressure-gate-5-cells.png": {
+    "size_px": [
+      128,
+      640
+    ],
+    "anchor_px": [
+      64,
+      640
+    ],
+    "wrap": [],
+    "use": "preassembled doorway for quick placement"
+  },
+  "doorway-assembled/breakable-bulkhead-3-cells.png": {
+    "size_px": [
+      128,
+      384
+    ],
+    "anchor_px": [
+      64,
+      384
+    ],
+    "wrap": [],
+    "use": "preassembled doorway for quick placement"
+  },
+  "doorway-assembled/breakable-bulkhead-4-cells.png": {
+    "size_px": [
+      128,
+      512
+    ],
+    "anchor_px": [
+      64,
+      512
+    ],
+    "wrap": [],
+    "use": "preassembled doorway for quick placement"
+  },
+  "doorway-assembled/breakable-bulkhead-5-cells.png": {
+    "size_px": [
+      128,
+      640
+    ],
+    "anchor_px": [
+      64,
+      640
+    ],
+    "wrap": [],
+    "use": "preassembled doorway for quick placement"
+  },
+  "doorway-tiles/floor-shear-spikes.png": {
+    "size_px": [
+      128,
+      80
+    ],
+    "anchor_px": [
+      64,
+      80
+    ],
+    "wrap": [],
+    "use": "ground contact at bottom edge"
+  },
+  "doorway-tiles/exit-hatch-shut.png": {
+    "size_px": [
+      261,
+      233
+    ],
+    "anchor_px": [
+      130,
+      233
+    ],
+    "wrap": [],
+    "use": "original upper hatch crop"
+  },
+  "doorway-tiles/exit-hatch-open.png": {
+    "size_px": [
+      261,
+      233
+    ],
+    "anchor_px": [
+      130,
+      233
+    ],
+    "wrap": [],
+    "use": "same upper hatch silhouette; dark opening with flat cyan interior trim"
+  }
+}

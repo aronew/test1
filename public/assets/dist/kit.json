@@ -1,0 +1,91 @@
+{
+  "cell_px": 128,
+  "districts": {
+    "size_px": [
+      1536,
+      896
+    ],
+    "cells": [
+      12,
+      7
+    ],
+    "mode": "RGB",
+    "wrap": [
+      "x",
+      "y"
+    ]
+  },
+  "lattice": {
+    "file": "structure/open-lattice.png",
+    "size_px": [
+      2048,
+      1280
+    ],
+    "cells": [
+      16,
+      10
+    ],
+    "mode": "RGBA",
+    "wrap": [
+      "x",
+      "y"
+    ],
+    "rib_spacing_px": 512,
+    "girder_spacing_px": 640
+  },
+  "opening_frames": [
+    {
+      "size_px": [
+        768,
+        512
+      ],
+      "cells": [
+        6,
+        4
+      ],
+      "frame": "openings/frame-768x512.png",
+      "opening_mask": "openings/frame-768x512-opening-mask.png"
+    },
+    {
+      "size_px": [
+        1024,
+        640
+      ],
+      "cells": [
+        8,
+        5
+      ],
+      "frame": "openings/frame-1024x640.png",
+      "opening_mask": "openings/frame-1024x640-opening-mask.png"
+    },
+    {
+      "size_px": [
+        1408,
+        768
+      ],
+      "cells": [
+        11,
+        6
+      ],
+      "frame": "openings/frame-1408x768.png",
+      "opening_mask": "openings/frame-1408x768-opening-mask.png"
+    }
+  ],
+  "recess_9_slice": {
+    "corner_px": 48,
+    "edge_repeat_px": 80,
+    "center": "transparent",
+    "inner_trim": "olive",
+    "pieces": {
+      "nw": "recess-9-slice/nw.png",
+      "ne": "recess-9-slice/ne.png",
+      "sw": "recess-9-slice/sw.png",
+      "se": "recess-9-slice/se.png",
+      "north": "recess-9-slice/north.png",
+      "south": "recess-9-slice/south.png",
+      "west": "recess-9-slice/west.png",
+      "east": "recess-9-slice/east.png",
+      "center": "recess-9-slice/center.png"
+    }
+  }
+}

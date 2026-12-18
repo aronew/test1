@@ -5,7 +5,7 @@ import { generate as kitGenerate, placeMobs, Rand, KitLevel, KitRoom, KitTemplat
 import roomLibrary from '../data/rooms-keep.json';
 import { T } from '../config';
 import { Rng, fbm, hash2 } from '../core/util';
-import { TILE, WINDOWS, WindowKind } from '../render/kit';
+import { OPENINGS, TILE, WINDOWS, WindowKind } from '../render/kit';
 
 export interface Room {
   uid: number;
@@ -33,13 +33,14 @@ export interface Marker { type: string; x: number; y: number; room: number }
 export interface Gate { kind: 'lock' | 'secret'; x: number; y0: number; y1: number; open: boolean }
 
 export type Theme = 'keep' | 'warren' | 'galleries' | 'ramparts';
-export interface Biome { theme: Theme; size: 'short' | 'normal' | 'long'; name: string; line: string }
+/** `alarm`: the far station is seen under amber emergency light, and that is the light it throws into the rooms. */
+export interface Biome { theme: Theme; size: 'short' | 'normal' | 'long'; name: string; line: string; alarm: boolean }
 /** One generator style per depth. After the last the run loops, with harder foes. */
 export const BIOMES: Biome[] = [
-  { theme: 'keep', size: 'short', name: 'The Transfer Decks', line: 'Bays, shafts and sealed doors' },
-  { theme: 'ramparts', size: 'short', name: 'The Outer Gantries', line: 'Open steel over the transfer well' },
-  { theme: 'warren', size: 'short', name: 'The Underworks', line: 'Tight crawlways and low hatches' },
-  { theme: 'galleries', size: 'normal', name: 'The Long Conduits', line: 'Halls that do not end' },
+  { theme: 'keep', size: 'short', name: 'The Transfer Decks', line: 'Bays, shafts and sealed doors', alarm: false },
+  { theme: 'ramparts', size: 'short', name: 'The Outer Gantries', line: 'Open steel over the transfer well', alarm: false },
+  { theme: 'warren', size: 'short', name: 'The Underworks', line: 'Tight crawlways and low hatches', alarm: false },
+  { theme: 'galleries', size: 'normal', name: 'The Long Conduits', line: 'Halls that do not end, under emergency light', alarm: true },
 ];
 export const biomeOf = (depth: number) => BIOMES[depth % BIOMES.length];
 export interface LightDef { x: number; y: number; r: number; color: [number, number, number]; intensity: number; flicker: boolean; kind: string }
@@ -77,7 +78,7 @@ export class Level {
   dist: Uint8Array;
   /** For open cells: distance to the nearest solid cell (capped). */
   open: Uint8Array;
-  /** 1 where the back wall is a viewport and the far station shows through. */
+  /** 1 where there is no back wall at all: the open decks. (Windows and open bays are cut out of the wall when it is painted.) */
   hole: Uint8Array;
   /** Which wall skin stands behind each cell (index + 1; 0 = default). */
   skin: Uint8Array;
@@ -175,6 +176,13 @@ export class Level {
     if (t !== T.Air) return false;
     return this.solid(x, y + 1) || this.at(x, y + 1) === T.OneWay;
   }
+  /** Whether a cell is out in the open: under the well, or in a gantry room whose only wall is lattice. */
+  openAt(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return false;
+    const i = y * this.w + x;
+    return this.sky[i] === 1 || this.skin[i] === SKIN.truss;
+  }
+
   roomOf(x: number, y: number): Room | null {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return null;
     const i = this.roomAt[(y | 0) * this.w + (x | 0)];
@@ -437,8 +445,10 @@ export class Level {
             by = rng.int(r.y + 1, r.y + r.h - 2 - ch) + (ch - bh) / 2;
           }
         } else {
-          bw = kind === 'open' ? rng.int(6, 11) : kind === 'deep' ? rng.int(4, 7) : kind === 'cooling' ? 4 : 2;
-          bh = kind === 'open' ? rng.int(4, 6) : kind === 'deep' ? rng.int(3, 4) : kind === 'cooling' ? 5 : rng.int(6, 9);
+          // open bays come in the art kit's three sizes
+          const o = OPENINGS[rng.int(0, OPENINGS.length - 1)];
+          bw = kind === 'open' ? o.w : kind === 'deep' ? rng.int(4, 7) : kind === 'cooling' ? 4 : 2;
+          bh = kind === 'open' ? o.h : kind === 'deep' ? rng.int(3, 4) : kind === 'cooling' ? 5 : rng.int(6, 9);
           if (r.w < bw + 5 || r.h < bh + 3) continue;
           bx = rng.int(r.x + 2, r.x + r.w - 3 - bw);
           by = rng.int(r.y + 1, r.y + r.h - 2 - bh);
@@ -459,13 +469,12 @@ export class Level {
             const i = y * W + x;
             this.bayAt[i] = 1;
             if (kind === 'open') {
-              this.hole[i] = 1;
               if (openCell(i)) glow[i] = 0.85;
             } else if (win) {
               // light comes in where the cell sits behind glass
               const fx = (x + 0.5 - bx) * TILE, fy = (y + 0.5 - by) * TILE;
               if (openCell(i) && win.open.some(o => fx > o[0] - 26 && fx < o[2] + 26 && fy > o[1] - 40 && fy < o[3] + 40)) glow[i] = 0.9;
-            } else this.skin[i] = SKIN.deep;
+            }
           }
         }
         this.bays.push({ x: bx, y: by, w: bw, h: bh, kind });
@@ -529,7 +538,7 @@ export class Level {
       }
     }
 
-    // ceilings: hanging chains and roots
+    // ceilings: a cable here and there, some ending in a work lamp
     for (let y = 2; y < this.h - 3; y++) {
       for (let x = 2; x < this.w - 2; x++) {
         if (!this.wall(x, y) || this.at(x, y + 1) !== T.Air) continue;
@@ -540,8 +549,6 @@ export class Level {
         if (clear >= 4 && h < 0.035 && free(x, y + 1) && free(x, y + 2)) {
           this.props.push({ kind: 'chain', x: x + 0.5, y: y + 1, variant: (h * 1000) | 0, flip: false, len: Math.min(clear - 2, 2 + ((h * 977) % 3 | 0)) });
           mark(x, y + 1, 1);
-        } else if (clear >= 3 && h > 0.9) {
-          this.props.push({ kind: 'roots', x: x + 0.5, y: y + 1, variant: (h * 1000) | 0, flip: h > 0.95 });
         }
       }
     }
@@ -549,7 +556,7 @@ export class Level {
     // the far station's glow spilling in through the windows and the open bays
     for (const b of this.bays) {
       if (b.kind === 'deep' || b.kind === 'cooling' || b.kind === 'shaft') continue;
-      this.lights.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: 4 + b.w * 0.45, color: [0.4, 0.85, 0.8], intensity: b.kind === 'open' ? 0.3 : 0.24, flicker: false, kind: 'moon' });
+      this.lights.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: 4 + b.w * 0.45, color: this.biome.alarm ? [0.95, 0.62, 0.32] : [0.4, 0.85, 0.8], intensity: b.kind === 'open' ? 0.3 : 0.24, flicker: false, kind: 'moon' });
     }
     // the deck's own service strips: a little cyan wherever the floor art carries one (same rule as the chunk painter)
     const floorShape = (x: number, y: number) =>
