@@ -71,7 +71,6 @@ export const LOADOUT = {
   chestFindChance: 0.25,
   /** Embers the shrine asks for one of the finds on the first level; it rises with depth. */
   findPrice: 90,
-  /** Seconds after the shield comes up in which a blow is turned aside outright. */
   /** A plain chest that holds no gun or sigil holds a blade, bow, shield or slam brand this often. */
   chestGearChance: 0.65,
   /** Share of those that are a slam brand. */
@@ -81,6 +80,7 @@ export const LOADOUT = {
   /** Each of two rolls that lifts a found piece one tier succeeds this often, plus this much per level down. */
   tierChance: 0.18,
   tierPerDepth: 0.14,
+  /** Seconds after the shield comes up in which a blow is turned aside outright. */
   parryWindow: 0.2,
   /** Share of a blocked blow's damage that still gets through the shield. */
   blockChip: 0.2,
@@ -107,4 +107,28 @@ export const MARKS = {
   cursedSlivers: 2,
   /** Foes' life is multiplied by this for every level down, to keep pace with a hero who gathers Marks. */
   foeHpPerDepth: 1.3,
+};
+
+/**
+ * Step 4: the rest stop between levels, its two earned doors, the smith, the knacks, and the paid door in each level.
+ * `enabled: false` sends the hero straight from one level to the next, as before; the paid door is a part of the level
+ * script (`paid` in tools/levelkit/scripts/themes.js).
+ */
+export const REST = {
+  enabled: true,
+  /** The paid door in a level: embers on the first level, and this many more per level down. The strongbox behind it is free. */
+  paidDoor: 60,
+  paidDoorPerDepth: 25,
+  /** The swift door opens if the level before was finished within this many seconds for each of its rooms. */
+  speedPerRoom: 6,
+  /** The unscathed door opens if the level before saw this many kills in a row without a wound, plus this many per level down. */
+  streak: 10,
+  streakPerDepth: 2,
+  /** What the smith asks to lift a piece to `+` and to `++`, and how much more per level down. */
+  smith: [60, 120],
+  smithPerDepth: [25, 40],
+  /** Knacks the tutor lays out; one may be learned at each stop. */
+  knackOffers: 3,
+  /** Embers in each of the two vaults, least and most. */
+  vaultEmbers: [40, 55],
 };

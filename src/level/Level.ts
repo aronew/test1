@@ -29,8 +29,11 @@ export interface Room {
 }
 export interface MobSpawn { kind: string; x: number; y: number; room: number; tier: number; elite: boolean }
 export interface Marker { type: string; x: number; y: number; room: number }
-/** A column of cells that blocks the way until it is opened: a locked gate (needs the key) or a walled-up doorway (break it). */
-export interface Gate { kind: 'lock' | 'secret'; x: number; y0: number; y1: number; open: boolean }
+/**
+ * A column of cells that blocks the way until it is opened: a locked gate (needs the key), a walled-up doorway (break it),
+ * a door that opens for embers, or one of a rest stop's two doors that open only for a fast or an unhurt hero.
+ */
+export interface Gate { kind: 'lock' | 'secret' | 'paid' | 'speed' | 'streak'; x: number; y0: number; y1: number; open: boolean }
 
 export type Theme = 'keep' | 'warren' | 'galleries' | 'ramparts';
 /** `alarm`: the far station is seen under amber emergency light, and that is the light it throws into the rooms. */
@@ -43,6 +46,8 @@ export const BIOMES: Biome[] = [
   { theme: 'galleries', size: 'normal', name: 'The Long Conduits', line: 'Halls that do not end, under emergency light', alarm: true },
 ];
 export const biomeOf = (depth: number) => BIOMES[depth % BIOMES.length];
+/** What the rest stop between two levels is called. */
+export const REST_PLACE = { name: 'The Still Lock', line: 'A breath between descents' };
 export interface LightDef { x: number; y: number; r: number; color: [number, number, number]; intensity: number; flicker: boolean; kind: string }
 export interface Prop { kind: string; x: number; y: number; variant: number; flip: boolean; len?: number }
 /**
@@ -101,13 +106,19 @@ export class Level {
   spikes: { x: number; y: number }[] = [];
   start = { x: 0, y: 0 };
   tier: number;
+  rest: boolean;
 
-  constructor(seed: number, depthIndex: number) {
+  /**
+   * `rest` builds the rest stop that follows level `depthIndex` instead of the level itself: no foes, a fountain, a
+   * workshop and two earned vaults, dressed like the district the hero is about to enter.
+   */
+  constructor(seed: number, depthIndex: number, rest = false) {
     this.seed = seed;
     this.depthIndex = depthIndex;
+    this.rest = rest;
     this.tier = 1 + depthIndex * 2;
-    this.biome = biomeOf(depthIndex);
-    const L = kitGenerate({ templates: roomLibrary as unknown as KitTemplate[], theme: this.biome.theme, size: this.biome.size, seed });
+    this.biome = rest ? { ...biomeOf(depthIndex + 1), name: REST_PLACE.name, line: REST_PLACE.line } : biomeOf(depthIndex);
+    const L = kitGenerate({ templates: roomLibrary as unknown as KitTemplate[], theme: rest ? 'rest' : this.biome.theme, size: this.biome.size, seed });
     // the generator walks every level with the hero's jump; one that fails the walk is not used
     if (!L.ok || !L.check || !L.check.ok) throw new Error('level generation failed for seed ' + seed);
     this.w = L.w;
@@ -129,7 +140,7 @@ export class Level {
     const M = placeMobs({ at: (x, y) => (L.grid[y] && L.grid[y][x]) || '#' }, L.rooms, new Rand((seed % 100000) * 31 + 7), {
       roster: ROSTER, density: Math.min(1.05, 0.7 + depthIndex * 0.07), tier: this.tier, extraTiers: 2, eliteWanderChance: depthIndex > 0 ? 0.5 : 0, minTotal: 20,
     });
-    this.mobs = M.mobs.map(m => ({ kind: m.kind, x: m.x, y: m.y, room: m.room, tier: m.tier, elite: m.elite }));
+    this.mobs = rest ? [] : M.mobs.map(m => ({ kind: m.kind, x: m.x, y: m.y, room: m.room, tier: m.tier, elite: m.elite }));
     this.sinkSpikes(L.loot);
     this.markSky(L);
     this.cleanGrid();
@@ -383,7 +394,9 @@ export class Level {
         let y0 = p.y;
         while (y0 > p.y - 10 && this.at(p.x, y0 - 1) === T.Air) y0--;
         for (let y = y0; y <= p.y; y++) this.grid[y * this.w + p.x] = T.Gate;
-        this.gates.push({ kind: m.type === 'LockedDoor' ? 'lock' : 'secret', x: p.x, y0, y1: p.y, open: false });
+        // which door it is follows from the room the level script put it in
+        const kind = m.type !== 'LockedDoor' ? 'secret' : room?.id === 'paidGate' ? 'paid' : room?.id === 'speedGate' ? 'speed' : room?.id === 'streakGate' ? 'streak' : 'lock';
+        this.gates.push({ kind, x: p.x, y0, y1: p.y, open: false });
         continue;
       }
       if (m.type === 'EliteSpot') {
@@ -397,6 +410,8 @@ export class Level {
       // the chest on the branch before the crossing holds the key to the gate; the exit behind that gate is the better one
       if (type === 'Chest' && room && room.id === 'key') type = 'KeyChest';
       if (type === 'ExitDoor' && room && room.id === 'exitB') type = 'ExitDoorSealed';
+      if (type === 'Chest' && room && room.id === 'speedVault') type = 'SpeedChest';
+      if (type === 'Chest' && room && room.id === 'streakVault') type = 'StreakChest';
       this.markers.push({ type, x: p.x, y: p.y, room: m.room });
       if (m.type === 'Start') this.start = { x: p.x + 0.5, y: p.y + 1 };
     }
@@ -584,7 +599,7 @@ export class Level {
       }
     }
 
-    for (const g of this.gates) if (g.kind === 'lock') this.lights.push({ x: g.x + 0.5, y: g.y1 - 1, r: 5, color: [1.0, 0.75, 0.4], intensity: 0.5, flicker: false, kind: 'gate' });
+    for (const g of this.gates) if (g.kind !== 'secret') this.lights.push({ x: g.x + 0.5, y: g.y1 - 1, r: 5, color: [1.0, 0.75, 0.4], intensity: 0.5, flicker: false, kind: 'gate' });
 
     // special rooms
     for (const m of this.markers) {

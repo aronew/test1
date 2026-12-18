@@ -1,7 +1,7 @@
 // The run: builds a level, steps the simulation at a fixed rate, and drives the camera, lighting and interface.
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT, RangedKind, STEP, VIEW_CELLS_H } from '../config';
+import { CELL, DEPTH, LOADOUT, REST, STEP, VIEW_CELLS_H } from '../config';
 import { clamp, damp, hash2, rnd } from '../core/util';
 import { Level } from '../level/Level';
 import { Chunks } from '../render/chunks';
@@ -23,7 +23,7 @@ import { Hud } from '../ui/hud';
 import type { World } from '../game/world';
 
 type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused' | 'choose';
-interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null; stats: Record<Stat, number>; slivers: number }
+interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null; stats: Record<Stat, number>; slivers: number; knacks: string[] }
 
 const params = new URLSearchParams(location.search);
 /** ?slow=0.25 runs the whole game at quarter speed, for studying animation and effects frame by frame. */
@@ -62,7 +62,7 @@ export class GameScene extends Phaser.Scene {
     const input = new Input();
     const hud = new Hud();
     const sfx = new Sfx();
-    this.w = { scene: this, input, hud, sfx, time: 0, depthIndex: 0, kills: 0, enemies: [] } as unknown as World;
+    this.w = { scene: this, input, hud, sfx, time: 0, depthIndex: 0, kills: 0, enemies: [], levelT: 0, par: 0, streak: 0, bestStreak: 0, need: 0, last: null } as unknown as World;
     if (!params.has('nopost')) {
       try {
         this.post = new PostFx(this, this.cameras.main);
@@ -72,8 +72,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.seed = Number(params.get('seed')) || 20261217;
-    // ?depth=N starts on a later level (for looking at the other districts)
-    this.build(Math.max(0, Number(params.get('depth')) || 0), this.seed, null);
+    // ?depth=N starts on a later level (for looking at the other districts); ?rest=1 starts at the rest stop after it
+    this.build(Math.max(0, Number(params.get('depth')) || 0), this.seed, null, params.has('rest'));
     this.scale.on('resize', () => this.w.lighting.resize());
 
     window.addEventListener('keydown', e => {
@@ -99,18 +99,24 @@ export class GameScene extends Phaser.Scene {
 
   // ---- level lifecycle -------------------------------------------------------------------------------------------------
 
-  private build(depth: number, seed: number, carry: Carry | null) {
+  /** Builds level `depth`, or with `rest` the rest stop that follows it. */
+  private build(depth: number, seed: number, carry: Carry | null, rest = false) {
     const w = this.w;
     let level: Level | null = null;
     const t0 = performance.now();
     for (let i = 0; i < 6 && !level; i++) {
-      try { level = new Level(seed + i * 101, depth); } catch (err) { console.warn(err); }
+      try { level = new Level(seed + i * 101, depth, rest); } catch (err) { console.warn(err); }
     }
     const t1 = performance.now();
     if (!level) throw new Error('could not build a level');
     w.level = level;
     w.depthIndex = depth;
     w.time = 0;
+    // what the doors of the next rest stop will ask of this level
+    w.levelT = 0;
+    w.streak = w.bestStreak = 0;
+    w.par = rest ? 0 : REST.speedPerRoom * level.rooms.length;
+    w.need = REST.streak + REST.streakPerDepth * depth;
     this.chunks = new Chunks(this, level, this.art.skins);
     w.lighting = new Lighting(this, level);
     const tLight = performance.now();
@@ -129,6 +135,7 @@ export class GameScene extends Phaser.Scene {
       if (carry.slam) w.player.equip(carry.slam);
       w.player.stats = { ...carry.stats };
       w.player.slivers = carry.slivers;
+      w.player.knacks = carry.knacks.slice();
     } else if (LOADOUT.start) w.player.equip(LOADOUT.start);
     w.enemies = level.mobs.map(m => makeEnemy(m, depth));
     w.shots = new Shots(w);
@@ -146,6 +153,13 @@ export class GameScene extends Phaser.Scene {
         taken(offer[i], w.player.gain(offer[i]));
       });
     };
+    // so does the smith's bench and the tutor's lesson
+    w.pickups.onAsk = show => {
+      if (this.mode !== 'play') return;
+      this.mode = 'choose';
+      this.modeT = 0;
+      show(() => { this.mode = 'play'; w.hud.clearScreen(); });
+    };
     w.pickups.onTeleport = () => { this.snapCamera(); const tv = this.view(); this.chunks.prewarm(tv.x, tv.y, tv.w, tv.h); };
 
     // shafts of light through the viewports
@@ -155,7 +169,7 @@ export class GameScene extends Phaser.Scene {
         .setBlendMode(Phaser.BlendModes.ADD).setTint(0x8fe8d8).setAlpha(0.09).setRotation(0.32).setScale(1.1, 1.2));
     }
 
-    w.hud.setDepth(depth, level.biome.name);
+    w.hud.setDepth(depth, level.biome.name, rest);
     this.snapCamera();
     const v = this.view();
     this.chunks.prewarm(v.x, v.y, v.w, v.h);
@@ -185,17 +199,17 @@ export class GameScene extends Phaser.Scene {
     w.sfx.unlock();
     w.hud.clearScreen();
     w.hud.show(true);
-    w.hud.banner(w.level.biome.name, w.depthIndex === 0 ? 'Take up a weapon for the off-hand' : w.level.biome.line);
+    w.hud.banner(w.level.biome.name, w.depthIndex === 0 && !w.level.rest ? 'Take up a weapon for the off-hand' : w.level.biome.line);
   }
 
   private restart() {
     const w = this.w;
     this.teardown();
     w.kills = 0;
+    w.last = null;
     this.runTime = 0;
     this.seed = (Math.random() * 1e9) | 0;
-    // ?depth=N starts on a later level (for looking at the other districts)
-    this.build(Math.max(0, Number(params.get('depth')) || 0), this.seed, null);
+    this.build(Math.max(0, Number(params.get('depth')) || 0), this.seed, null, params.has('rest'));
     w.hud.fade(false);
     this.begin();
   }
@@ -298,10 +312,14 @@ export class GameScene extends Phaser.Scene {
       if (inp.hit('restart') || (this.modeT > 1 && (inp.hit('jump') || inp.hit('interact')))) { w.hud.clearScreen(); this.restart(); return; }
     } else if (this.mode === 'descend') {
       if (this.modeT > 0.55) {
-        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, off: p.off, offTier: p.offTier, blade: p.blade, bladeTier: p.bladeTier, slam: p.slam, stats: { ...p.stats }, slivers: p.slivers };
-        const depth = w.depthIndex + 1;
+        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, off: p.off, offTier: p.offTier, blade: p.blade, bladeTier: p.bladeTier, slam: p.slam, stats: { ...p.stats }, slivers: p.slivers, knacks: p.knacks.slice() };
+        // out of a level and into the rest stop after it, which remembers how the level went; out of that and one level down
+        const rest = REST.enabled && !w.level.rest;
+        if (!w.level.rest) w.last = { time: w.levelT, par: w.par, streak: w.bestStreak, need: w.need };
+        else carry.hp = p.hp;
+        const depth = rest ? w.depthIndex : w.depthIndex + 1;
         this.teardown();
-        this.build(depth, this.seed + depth * 7919, carry);
+        this.build(depth, this.seed + depth * 7919 + (rest ? 4001 : 0), carry, rest);
         w.hud.fade(false);
         this.begin();
         return;
@@ -320,7 +338,7 @@ export class GameScene extends Phaser.Scene {
         let n = 0;
         while (this.acc >= STEP && n++ < 5) { this.step(STEP); this.acc -= STEP; }
         if (n >= 5) this.acc = 0;
-        if (this.mode === 'play') this.runTime += real;
+        if (this.mode === 'play') { this.runTime += real; w.levelT += real * simScale; }
       }
     } else if (this.mode === 'title') {
       w.time += real;
@@ -364,6 +382,8 @@ export class GameScene extends Phaser.Scene {
     }
     let foes = 0;
     for (const e of w.enemies) if (!e.dead) foes++;
+    if (w.level.rest) { if (w.last) w.hud.trial(w.last.time, w.last.par, 0, w.last.streak, w.last.need, true); else w.hud.trial(0, 0, 0, 0, 0, true); }
+    else w.hud.trial(w.levelT, w.par, w.streak, w.bestStreak, w.need, false);
     w.hud.update(p, foes, real);
   }
 

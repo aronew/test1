@@ -79,6 +79,10 @@ var require_recipes = __commonJS({
             n.chain(s.node("Treasure", { flags: ["Hidden"] }));
           }
         }
+        for (let i = 0; i < (P.paid || 0); i++) {
+          const g = s.branchBetween(s.node("KeyGate", { id: "paidGate", lock: "paid" }), "start", ["exitA", "gate"], 2);
+          if (g) g.chain(s.node("PaidTreasure"));
+        }
         s.addEliteRoom(P.elite);
         s.addTeleports(2);
         return s;
@@ -98,6 +102,19 @@ var require_recipes = __commonJS({
         let n = s.node("Entrance", { id: "start" });
         for (const t of ["Merchant", "Shop", "Healing"]) n = n.chain(s.node(t));
         n.chain(s.exit(o.exit || "next", { id: "exit" }));
+        return s;
+      },
+      // the game's rest stop: a quiet run of rooms with a fountain and a workshop, and two vaults off it, each behind a
+      // door that opens only for a hero who earned it on the level before (one for speed, one for a streak of kills)
+      rest(s) {
+        s.noTeleport = true;
+        const start = s.node("Entrance", { id: "start" });
+        const a = start.chain(s.cross("crossA"));
+        const works = a.chain(s.node("Healing")).chain(s.node("Shop", { id: "works" }));
+        const b = works.chain(s.cross("crossB"));
+        b.chain(s.exit("next", { id: "exit" }));
+        a.chain(s.node("KeyGate", { id: "speedGate", lock: "speed" })).chain(s.node("Treasure", { id: "speedVault" }));
+        b.chain(s.node("KeyGate", { id: "streakGate", lock: "streak" })).chain(s.node("Treasure", { id: "streakVault" }));
         return s;
       }
     };
@@ -1609,13 +1626,15 @@ var require_themes = __commonJS({
       warren: { name: "Tight cells", rhythm: ["cells", "cells", "hall", "cells"], sky: false, note: "Small chambers, low doors, many loops." },
       galleries: { name: "Long hallways", rhythm: ["hall", "hall", "cells", "hall", "tower"], sky: false, note: "Wide halls with galleries above and below." },
       ramparts: { name: "Towers and ramparts", rhythm: ["roof", "tower", "roof", "tower", "cells"], sky: true, note: "Open walls joined by towers you climb inside." },
+      rest: { name: "Rest stop", rhythm: ["hall"], sky: false, note: "No foes: a fountain, a workshop and two earned vaults." },
       keep: { name: "Mixed keep", rhythm: ["cells", "tower", "hall", "cells", "roof", "hall"], sky: true, note: "A bit of everything." }
     };
     var SIZES2 = { short: 10, normal: 16, long: 23 };
     function recipeFor(theme, size) {
+      if (theme === "rest") return RECIPES.rest;
       return function themed(s) {
         const n = SIZES2[size] || 10;
-        RECIPES.standard(s, { combat: n, shops: size === "short" ? 1 : 2, traps: size === "short" ? [0, 1] : [0, 2] });
+        RECIPES.standard(s, { combat: n, shops: size === "short" ? 1 : 2, traps: size === "short" ? [0, 1] : [0, 2], paid: 1 });
         const R0 = THEMES2[theme].rhythm, off = s.rng.int(R0.length);
         (function walk(nd, k) {
           if (nd.type === "Combat") {

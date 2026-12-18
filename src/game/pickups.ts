@@ -2,15 +2,17 @@
 // and the fixtures the hero can use (weapon pedestals, chests, the fountain, waystones, the way down).
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT, MARKS } from '../config';
+import { CELL, DEPTH, LOADOUT, MARKS, REST } from '../config';
 import { Rng, TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
 import { STAT, STATS, Stat } from './stats';
-import { GEAR, gearName, lootIds } from './gear';
+import { GEAR, TIER_MULT, gearName, lootIds } from './gear';
+import { KNACKS } from './perks';
+import { Card, clock } from '../ui/hud';
 import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway } from '../render/kit';
 import type { Gate } from '../level/Level';
 import type { World } from './world';
 
-type ThingKind = 'pedestal' | 'chest' | 'fountain' | 'tele' | 'door' | 'loot' | 'shop' | 'gate' | 'mark' | 'sliver';
+type ThingKind = 'pedestal' | 'chest' | 'fountain' | 'tele' | 'door' | 'loot' | 'shop' | 'gate' | 'mark' | 'sliver' | 'smith' | 'tutor';
 interface Thing {
   kind: ThingKind;
   x: number; y: number; // centre, floor line (cells)
@@ -24,7 +26,7 @@ interface Thing {
   t: number;
   /** Embers it costs to use. */
   price: number;
-  /** What a chest holds ('key', 'paid', 'cursed'), what a shrine sells ('flask', 'vigor', 'edge'), or 'sealed' for the better exit. */
+  /** What a chest holds ('key', 'paid', 'cursed', a rest stop's 'speed' and 'streak'), what a shrine sells ('flask', 'vigor', 'edge'), or 'sealed' for the better exit. */
   item: string;
   gate: Gate | null;
   /** The stats a Mark offers. */
@@ -44,6 +46,11 @@ const BREAK_TINT: Record<string, [number, number]> = { crate: [0x66704e, 0x7d846
 /** A tint halfway to white, so a coloured piece still reads as the thing it is. */
 const lerpTint = (c: number) => ((((c >> 16) & 255) + 255) >> 1) << 16 | ((((c >> 8) & 255) + 255) >> 1) << 8 | (((c & 255) + 255) >> 1);
 /** Pickup picture by the kind of weapon a piece handles like. */
+/** The light in each door's lock: a key's, a paid door's, and the two a rest stop keeps for the swift and the unscathed. */
+const GATE_TINT: Record<string, number> = { lock: 0xffc060, paid: 0xffa030, speed: 0x8fffe0, streak: 0xff7a6a };
+/** The rest stop's two figures are painted larger than they stand. */
+const NPC_SCALE = 0.56;
+const css = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const ICON_KEY: Record<string, string> = { sword: 'w_sword', bow: 'w_bow', gun: 'w_gun', cast: 'w_cast', shield: 'w_shield', slam: 'w_brand' };
 
 export class Pickups {
@@ -61,6 +68,9 @@ export class Pickups {
   onTeleport: (() => void) | null = null;
   /** The hero reached for a Mark: the scene asks which of the offered stats to raise, then calls `taken` with the answer. */
   onMark: ((offer: Stat[], taken: (s: Stat, hp: number) => void) => void) | null = null;
+  /** The hero spoke to someone with something to offer: the scene stops the world, `show` puts up the cards and calls `done` once one is picked. */
+  onAsk: ((show: (done: () => void) => void) => void) | null = null;
+  private knackOffer: string[] | null = null;
 
   constructor(private w: World) {
     const scene = w.scene, L = w.level;
@@ -94,10 +104,13 @@ export class Pickups {
     // ---- fixtures
     for (const m of L.markers) {
       const x = m.x + 0.5, y = m.y + 1;
-      if (m.type === 'Chest' || m.type === 'KeyChest' || m.type === 'PaidChest' || m.type === 'CursedChest') {
+      if (m.type === 'Chest' || m.type === 'KeyChest' || m.type === 'PaidChest' || m.type === 'CursedChest' || m.type === 'SpeedChest' || m.type === 'StreakChest') {
         const t = this.thing('chest', x, y, [prop('p_chest', x, y, DEPTH.interact)]);
-        t.item = m.type === 'KeyChest' ? 'key' : m.type === 'PaidChest' ? 'paid' : m.type === 'CursedChest' ? 'cursed' : L.roomByUid.get(m.room)?.hidden ? 'secret' : '';
-        if (t.item === 'paid') t.price = 30 + w.depthIndex * 10;
+        t.item = m.type === 'KeyChest' ? 'key' : m.type === 'PaidChest' ? 'paid' : m.type === 'CursedChest' ? 'cursed' : m.type === 'SpeedChest' ? 'speed' : m.type === 'StreakChest' ? 'streak'
+          : L.roomByUid.get(m.room)?.hidden ? 'secret' : '';
+        // a strongbox with no paid door in front of it asks for the embers itself
+        if (t.item === 'paid' && !L.gates.some(g => g.kind === 'paid')) t.price = 30 + w.depthIndex * 10;
+        if (t.item === 'speed' || t.item === 'streak') t.imgs.push(img('glow', x, y - 0.75, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(GATE_TINT[t.item]).setScale(1.7).setAlpha(0.26));
         if (t.item === 'cursed') t.imgs[0].setTint(0xc8a0ff);
         if (t.item === 'key') t.imgs.push(img('glow', x, y - 0.75, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd27a).setScale(1.5).setAlpha(0.22));
         this.things.push(t);
@@ -122,6 +135,21 @@ export class Pickups {
       } else if (m.type === 'Start') {
         // the airlock the hero came in by
         this.deco.push({ img: img(DRESS.airlock.key, x, y + 0.04, DEPTH.backProps - 0.5).setScale(0.6), x, y });
+      } else if (m.type === 'Merchant' && L.rest) {
+        // the workshop: the Temperer at an anvil, and the Old Hand a few steps along under a lamp
+        const row = m.y, ok = (cx: number) => L.standable(cx, row) && L.solid(cx, row + 1) && L.roomOf(cx, row)?.uid === m.room;
+        const spots: number[] = [];
+        for (let cx = m.x - 12; cx <= m.x + 12; cx++) if (ok(cx - 1) && ok(cx) && ok(cx + 1)) spots.push(cx);
+        const nearest = (want: number, list: number[]) => list.reduce<number | null>((a, c) => (a === null || Math.abs(c - want) < Math.abs(a - want) ? c : a), null);
+        const sx = nearest(m.x - 3, spots) ?? m.x;
+        const tx = nearest(m.x + 4, spots.filter(c => Math.abs(c - sx) >= 6)) ?? nearest(m.x + 4, spots.filter(c => Math.abs(c - sx) >= 3)) ?? sx + 3;
+        for (const [kind, cx] of [['smith', sx], ['tutor', tx]] as ['smith' | 'tutor', number][]) {
+          const fig = img('npc_' + kind, cx + 0.5, y + 0.04, DEPTH.interact).setScale(NPC_SCALE);
+          // each faces the other across the room
+          if ((kind === 'smith') === (tx < sx)) fig.setFlipX(true);
+          const glow = img('glow', cx + 0.5, y - 1, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(kind === 'smith' ? 0xff9a40 : 0x8ff5dc).setScale(1.2).setAlpha(0.3);
+          this.things.push(this.thing(kind, cx + 0.5, y, [fig, glow]));
+        }
       } else if (m.type === 'Merchant') {
         // an ember shrine: three boons, paid for in embers
         const d = w.depthIndex;
@@ -137,20 +165,25 @@ export class Pickups {
         });
       }
     }
-    // gates: a pressure gate for the lock, a cracked bulkhead for the walled-up doorway
+    // gates: a pressure gate for every door that opens (for a key, for embers, or for how the last level went),
+    // a cracked bulkhead for the walled-up doorway
     for (const g of L.gates) {
       const hCells = g.y1 - g.y0 + 1;
-      const key = `gate_${g.kind}_${hCells}`;
-      if (!scene.textures.exists(key)) scene.textures.addCanvas(key, doorway(scene, g.kind, hCells, U));
-      const gi = scene.add.image(g.x * CELL, g.y0 * CELL, key).setOrigin(0).setScale(PS).setDepth(g.kind === 'lock' ? DEPTH.interact + 0.2 : DEPTH.frontWall + 0.1);
-      if (g.kind === 'lock') {
-        const hole = img('glow', g.x + ANCHOR.gateLock[0], g.y1 + ANCHOR.gateLock[1], DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setScale(0.42).setAlpha(0.6);
+      const art = g.kind === 'secret' ? 'secret' : 'lock';
+      const key = `gate_${art}_${hCells}`;
+      if (!scene.textures.exists(key)) scene.textures.addCanvas(key, doorway(scene, art, hCells, U));
+      const gi = scene.add.image(g.x * CELL, g.y0 * CELL, key).setOrigin(0).setScale(PS).setDepth(art === 'lock' ? DEPTH.interact + 0.2 : DEPTH.frontWall + 0.1);
+      if (g.kind !== 'secret') {
+        if (g.kind !== 'lock') gi.setTint(lerpTint(GATE_TINT[g.kind]));
+        const hole = img('glow', g.x + ANCHOR.gateLock[0], g.y1 + ANCHOR.gateLock[1], DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(GATE_TINT[g.kind]).setScale(g.kind === 'lock' ? 0.42 : 0.6).setAlpha(0.6);
         const t = this.thing('gate', g.x + 0.5, g.y1 + 1, [gi, hole]);
         t.gate = g;
         this.things.push(t);
       } else this.secrets.push({ gate: g, img: gi });
     }
-    // Marks and slivers lie at the loot loots the level kit leaves in its fight rooms: the full Mark in the deepest room,
+    // a rest stop holds no Marks of its own and hands out no weapons
+    if (L.rest) return;
+    // Marks and slivers lie at the loot spots the level kit leaves in its fight rooms: the full Mark in the deepest room,
     // the rest spread over as many other rooms as there are
     const rng = new Rng((L.seed ^ 0x5bd1e995) >>> 0);
     const loots = L.markers.filter(m => m.type === 'RandomLoot' && !L.spikes.some(s => s.x === m.x && s.y === m.y))
@@ -439,19 +472,38 @@ export class Pickups {
       for (let i = 0; i < 16; i++) fx.ember(px + rnd(-20, 20), py + rnd(-40, 10), rnd(-80, 80), -rnd(60, 200), 0.9, o.tint, 1.4);
       fx.light(px, py, 400, o.tint, 1, 0.4);
       w.sfx.play('pickup');
+    } else if (t.kind === 'smith') {
+      this.askSmith(t);
+    } else if (t.kind === 'tutor') {
+      this.askTutor(t);
     } else if (t.kind === 'gate') {
-      if (p.keys < 1) { this.deny('Locked. A chest somewhere holds its key.'); return; }
-      p.keys--;
+      const kind = t.gate!.kind, last = w.last;
+      let said = 'The gate gives.';
+      if (kind === 'paid') {
+        const price = this.paidPrice();
+        if (p.shards < price) { this.deny(`The door wants ${price} embers. You have ${p.shards}.`); return; }
+        p.shards -= price;
+        said = 'The door takes its due.';
+      } else if (kind === 'speed') {
+        if (!last || last.time > last.par) { this.deny(last ? `Shut. It wanted the last level in ${clock(last.par)}; you took ${clock(last.time)}.` : 'Shut. It opens for a level run fast enough.'); return; }
+        said = `${clock(last.time)}, with ${clock(last.par)} allowed. The swift door opens.`;
+      } else if (kind === 'streak') {
+        if (!last || last.streak < last.need) { this.deny(last ? `Shut. It wanted ${last.need} kills in a row without a wound; your best was ${last.streak}.` : 'Shut. It opens for a level fought without a wound.'); return; }
+        said = `${last.streak} kills without a wound. The unscathed door opens.`;
+      } else {
+        if (p.keys < 1) { this.deny('Locked. A chest somewhere holds its key.'); return; }
+        p.keys--;
+      }
       t.used = true;
       w.level.openGate(t.gate!);
-      const gx = t.x * CELL;
-      for (let y = t.gate!.y0; y <= t.gate!.y1; y++) fx.sparks(gx, (y + 0.5) * CELL, 0, -1, 5, 0xffd9a0, 0.6);
+      const gx = t.x * CELL, glint = lerpTint(GATE_TINT[kind]);
+      for (let y = t.gate!.y0; y <= t.gate!.y1; y++) fx.sparks(gx, (y + 0.5) * CELL, 0, -1, 5, glint, 0.6);
       fx.dust(gx, t.y * CELL, 8, 0, 1.4, 0x6a6a74);
       fx.shake(0.3);
-      fx.light(gx, py, 420, 0xffc880, 1, 0.5);
+      fx.light(gx, py, 420, glint, 1, 0.5);
       w.sfx.play('clang', 0.9, 0.7);
       w.sfx.play('door', 0.7);
-      w.hud.toast('The gate gives.', 2.2);
+      w.hud.toast(said, 3);
       for (const i of t.imgs) i.destroy();
       t.imgs.length = 0;
     } else if (t.kind === 'chest') {
@@ -475,6 +527,17 @@ export class Pickups {
         fx.ring(px, py, 220, 0xc080ff, 0.5, 0.9);
         w.sfx.play('hurt', 0.7, 0.8);
         w.hud.toast('It bites. The Wakeblade drinks it in.', 3);
+      } else if (t.item === 'speed') {
+        // the swift door's vault: a whole Mark
+        this.addMark(this.beside(t), t.y, STATS);
+        this.dropShards(t.x, t.y - 0.8, rndInt(REST.vaultEmbers[0], REST.vaultEmbers[1]));
+        w.hud.toast('For the quick: a Mark, and embers.', 3);
+      } else if (t.item === 'streak') {
+        // the unscathed door's vault: a piece of the finest make, and half a Mark in slivers
+        this.dropGear(this.beside(t), t.y, ['sword', 'bow', 'shield'], 2);
+        this.dropSlivers(t.x, t.y, 2);
+        this.dropShards(t.x, t.y - 0.8, rndInt(REST.vaultEmbers[0], REST.vaultEmbers[1]));
+        w.hud.toast('For the unhurt: arms of the finest make.', 3);
       }
       t.imgs[0].setTexture('p_chestOpen');
       this.dropShards(t.x, t.y - 0.8, rndInt(22, 32));
@@ -488,7 +551,7 @@ export class Pickups {
       // then, in a plain chest, more often than not a blade, bow, shield or slam brand
       const sure = t.item === 'paid' || t.item === 'secret';
       const side = this.beside(t);
-      if (t.item === 'key' || t.item === 'cursed') { /* nothing more */ }
+      if (t.item === 'key' || t.item === 'cursed' || t.item === 'speed' || t.item === 'streak') { /* nothing more */ }
       else if ((sure || Math.random() < LOADOUT.chestFindChance) && this.dropGear(side, t.y, LOADOUT.finds, sure ? 1 : 0, true)) { /* a find */ }
       else if (Math.random() < LOADOUT.chestGearChance && this.dropLoot(side, t.y)) { /* gear */ }
       else if (p.maxFlasks < 4) { p.maxFlasks++; p.flasks = p.maxFlasks; w.hud.toast('The flask deepens. One more draught.', 2.6); }
@@ -524,6 +587,68 @@ export class Pickups {
     }
   }
 
+/** What the paid door in this level costs. */
+  private paidPrice(): number {
+    return REST.paidDoor + REST.paidDoorPerDepth * this.w.depthIndex;
+  }
+
+  /** The Temperer lifts the blade or the off-hand one tier, for embers. */
+  private askSmith(t: Thing) {
+    const w = this.w, p = w.player, d = w.depthIndex;
+    const rows = [p.blade, p.off].filter((id): id is string => !!id).map(id => {
+      const g = GEAR[id], main = g.slot === 'main', tier = main ? p.bladeTier : p.offTier;
+      const price = tier < 2 ? REST.smith[tier] + REST.smithPerDepth[tier] * d : 0;
+      const off = tier >= 2 ? 'As fine as it can be made' : g.kind === 'shield' && !g.rule ? 'A plain plate has nothing to temper' : p.shards < price ? `${price - p.shards} embers short` : '';
+      return { id, g, main, tier, price, off };
+    });
+    const cards: Card[] = rows.map(r => ({
+      title: r.g.name,
+      css: r.g.base ? '#ffd9a0' : css(lerpTint(r.g.tint)),
+      off: r.off,
+      body: r.tier >= 2 ? `<div class="pts"><b>${gearName(r.id, r.tier)}</b></div><p>${r.g.blurb}</p>`
+        : `<div class="pts">${gearName(r.id, r.tier)} &rarr; <b>${gearName(r.id, r.tier + 1)}</b></div><p>${r.g.blurb}</p>
+          <div class="what">Its damage${r.g.effect ? ', and what it leaves on a foe' : ''}</div><ul><li><b>&times;${TIER_MULT[r.tier].toFixed(2)} &rarr; &times;${TIER_MULT[r.tier + 1].toFixed(2)}</b></li></ul>
+          <div class="life cost">${r.price} embers <span>you have ${p.shards}</span></div>`,
+    }));
+    this.onAsk?.(done => w.hud.cards('The Temperer', 'Embers for a finer make: a tempered piece hits harder.', cards, i => {
+      done();
+      const r = rows[i];
+      p.shards -= r.price;
+      if (r.main) p.bladeTier = r.tier + 1; else p.offTier = r.tier + 1;
+      const px = (t.x + 0.9) * CELL, py = (t.y - 0.9) * CELL, fx = w.fx;
+      fx.sparks(px, py, 0, -1, 26, 0xffd9a0, 1.2);
+      fx.ring(px, py, 120, 0xffb060, 0.3, 0.8);
+      fx.light(px, py, 460, 0xffb060, 1.3, 0.5);
+      fx.shake(0.25);
+      w.sfx.play('clang', 1, 1.2);
+      w.sfx.play('pickup', 0.8, 0.9);
+      w.hud.toast(`${gearName(r.id, r.tier + 1)}. It will not go back.`, 3);
+    }));
+  }
+
+  /** The Old Hand teaches one knack of the few laid out; the same few however often the hero asks. */
+  private askTutor(t: Thing) {
+    const w = this.w, p = w.player;
+    if (!this.knackOffer) {
+      const rng = new Rng((w.level.seed ^ 0x2545f491) >>> 0);
+      this.knackOffer = Object.keys(KNACKS).filter(k => !p.has(k)).map(k => ({ k, r: rng.next() })).sort((a, b) => a.r - b.r).slice(0, REST.knackOffers).map(o => o.k);
+    }
+    const offer = this.knackOffer;
+    if (!offer.length) { this.deny('The Old Hand has nothing left to teach you.'); return; }
+    const cards: Card[] = offer.map(k => ({ title: KNACKS[k].name, css: css(KNACKS[k].tint), off: '', body: `<p>${KNACKS[k].blurb}</p>` }));
+    this.onAsk?.(done => w.hud.cards('The Old Hand', `One knack, and it stays with you. You know ${p.knacks.length ? p.knacks.map(k => KNACKS[k].name).join(', ') : 'none yet'}.`, cards, i => {
+      done();
+      const k = offer[i], c = KNACKS[k].tint, px = t.x * CELL, py = (t.y - 1.2) * CELL, fx = w.fx;
+      p.learn(k);
+      t.used = true;
+      fx.ring(px, py, 170, c, 0.5, 0.9);
+      for (let n = 0; n < 22; n++) fx.ember(px + rnd(-30, 30), py + rnd(-50, 40), rnd(-80, 80), -rnd(60, 220), 1.1, c, 1.5);
+      fx.light(px, py, 480, c, 1.2, 0.5);
+      w.sfx.play('pickup', 1, 0.75);
+      w.hud.toast(`${KNACKS[k].name}. ${KNACKS[k].blurb}`, 3.6);
+    }));
+  }
+
   private takeSliver(t: Thing) {
     const w = this.w, p = w.player, fx = w.fx, px = t.x * CELL, py = (t.y - 0.8) * CELL;
     t.used = true;
@@ -553,9 +678,17 @@ export class Pickups {
           const g = GEAR[t.weapon], had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : p.off;
           return `${had ? 'Swap for' : 'Take'} the ${gearName(t.weapon, t.tier)} (${g.stats.map(s => STAT[s].name).join(' or ')}): ${g.blurb}`;
         }
-      case 'chest': return t.item === 'cursed' ? 'Open the cursed chest (it will hurt)' : t.price ? `Open for ${t.price} embers` : 'Open';
+      case 'chest': return t.item === 'cursed' ? 'Open the cursed chest (it will hurt)' : t.price ? `Open for ${t.price} embers` : t.item === 'speed' || t.item === 'streak' ? 'Open the vault chest' : 'Open';
       case 'shop': { const o = this.offers.get(t)!; return `${o.name} for ${t.price} embers`; }
-      case 'gate': return p.keys > 0 ? 'Unlock' : 'Locked';
+      case 'gate': {
+        const kind = t.gate!.kind, last = this.w.last;
+        if (kind === 'paid') return `Open for ${this.paidPrice()} embers`;
+        if (kind === 'speed') return last && last.time <= last.par ? 'Open the swift door' : last ? `The swift door: ${clock(last.par)} or better, and you took ${clock(last.time)}` : 'The swift door: shut';
+        if (kind === 'streak') return last && last.streak >= last.need ? 'Open the unscathed door' : last ? `The unscathed door: ${last.need} kills without a wound, and your best was ${last.streak}` : 'The unscathed door: shut';
+        return p.keys > 0 ? 'Unlock' : 'Locked';
+      }
+      case 'smith': return 'Have the Temperer work on your arms';
+      case 'tutor': return 'Learn a knack from the Old Hand';
       case 'fountain': return 'Drink';
       case 'tele': return this.teles.length > 1 ? 'Step through the waystone' : '';
       case 'door': return t.item === 'sealed' ? 'Descend by the sealed way' : 'Descend';
@@ -660,6 +793,20 @@ export class Pickups {
         const cx = t.x * CELL, cy = (t.y - 0.8 + Math.sin(t.t * 2.6) * 0.08) * CELL, c = STAT[STATS[Math.floor(t.t * 1.5) % 3]].color;
         t.imgs[0].setPosition(cx, cy).setRotation(t.t * 1.2);
         t.imgs[1].setPosition(cx, cy).setTint(c).setAlpha(0.45 + 0.2 * Math.sin(t.t * 4));
+      }
+      if (t.kind === 'smith' && near) {
+        // breathing, and the bar on the anvil throwing its light
+        const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL + f * 42, hy = t.y * CELL - 43, k = 0.75 + 0.25 * Math.sin(t.t * 7) * Math.sin(t.t * 2.3);
+        t.imgs[0].setScale(NPC_SCALE, NPC_SCALE * (1 + 0.012 * Math.sin(t.t * 1.7)));
+        t.imgs[1].setPosition(hx, hy).setAlpha(0.32 * k);
+        w.lighting.add(hx, hy, 260, 0xff9a40, 0.34 * k);
+        if (Math.random() < 0.1) fx.ember(hx + rnd(-10, 10), hy, rnd(-30, 30), -rnd(40, 130), 0.7, 0xffb060, 1.1);
+      } else if (t.kind === 'tutor' && near) {
+        const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL + f * 10, hy = t.y * CELL - 100, k = 0.85 + 0.15 * Math.sin(t.t * 2.1);
+        t.imgs[0].setScale(NPC_SCALE, NPC_SCALE * (1 + 0.01 * Math.sin(t.t * 1.3)));
+        t.imgs[1].setPosition(hx, hy).setAlpha((t.used ? 0.16 : 0.34) * k);
+        w.lighting.add(hx, hy, 280, 0x8ff5dc, (t.used ? 0.14 : 0.3) * k);
+        if (!t.used && Math.random() < 0.06) fx.ember(hx + rnd(-14, 14), hy + rnd(-10, 20), 0, -30, 1.1, 0x8ff5dc, 0.9);
       }
       if (t.kind === 'door' && near) {
         // the hatch stands open while the hero is at it

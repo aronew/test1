@@ -118,9 +118,47 @@ Each depth is one style of the generator:
 | IV | The Long Conduits | long hallways with galleries, under amber emergency light |
 
 After the fourth the run loops with harder foes. A level holds an entrance, fight rooms, a key chest and the locked gate
-it opens (the sealed exit behind it heals you), ember shrines that sell boons, chests (plain, paid and cursed), a
-fountain, trap rooms with spike pits cut into the floor, an elite, a walled-up doorway to break through, waystones to
+it opens (the sealed exit behind it heals you), ember shrines that sell boons, chests (plain and cursed), a paid door
+with a strongbox behind it, a fountain, trap rooms with spike pits cut into the floor, an elite, a walled-up doorway to break through, waystones to
 travel between, and two ways down.
+
+### Rest stops, doors and knacks
+
+Between every two levels the way down passes through a rest stop, **the Still Lock**: a short level with no foes,
+dressed like the district that comes next. It holds:
+
+- a **fountain** (full life, full flask);
+- **the Temperer**, a smith who lifts the blade or the off-hand piece one tier for embers: 60 to `+` and 120 to `++`
+  after the first level, 25 and 40 more for each level down. A plain shield has nothing to temper;
+- **the Old Hand**, who lays out three **knacks** and teaches one, free, at each stop. A knack is a small standing rule
+  that stays for the run; the pause screen lists the ones learned;
+- **the swift door**, which opens only if the level before was finished inside its time, six seconds for each of its
+  rooms (a little over three minutes for a usual level). Its vault holds a full Mark and embers;
+- **the unscathed door**, which opens only if the level before saw a run of kills with no wound between them: 10 on the
+  first level, two more for each level down. A blow soaked or turned by the shield does not break the run; any wound,
+  spikes included, does. Its vault holds a `++` piece, two slivers and embers.
+
+The clock and the run of kills show under the place name while a level is played, and the rest stop shows how the level
+went. The eight knacks so far:
+
+| Knack | What it does |
+|---|---|
+| Harvest | a kill with the blade gives back 4% of your life |
+| Quick Hands | bow, gun and sigil are ready again 30% sooner |
+| Thick Hide | every wound is 15% lighter |
+| Long Fuse | bleeding, poison and burning last half again as long |
+| First Blood | a blow on a foe that is still unhurt does 50% more |
+| Deep Draught | one more flask, and each draught heals 30% more |
+| Magpie | foes drop 35% more embers |
+| Cornered | under a third of your life, your blows do 30% more |
+
+In each level one side passage is shut by a **paid door** (60 embers on the first level, 25 more per level down); the
+strongbox behind it always holds a gun or a sigil, at `+` or better.
+
+The door prices, the time allowed, the run asked for, the smith's prices and the vaults' embers are in `REST` in
+`src/config.ts` (`enabled: false` there sends the hero straight from level to level, as before). The knacks and their
+numbers are one table in `src/game/perks.ts`. The rest stop's layout and the paid door's place in a level are level
+scripts: `rest` in `tools/levelkit/scripts/recipes.js`, and `paid` in `themes.js`.
 
 Behind the rooms the station shows in three ways: through window frames cut into the wall, past open bays where a
 section of wall is gone, and in gantry rooms that have no wall at all, only framework. Open decks stand right out in it.
@@ -128,8 +166,8 @@ section of wall is gone, and in gantry rooms that have no wall at all, only fram
 The art is painted with brushwork to begin with; the oil-paint filter (O on the pause screen, or `?paint=1`) smears the
 whole frame further and is off by default because it softens the characters.
 
-Useful addresses while working on it: `?seed=7` fixes the level, `?depth=1` starts on a later level, `?autostart=1`
-skips the title, `?slow=0.25` runs at quarter speed, `?nopost=1` turns post-processing off.
+Useful addresses while working on it: `?seed=7` fixes the level, `?depth=1` starts on a later level, `?rest=1` starts
+at the rest stop after that level, `?autostart=1` skips the title, `?slow=0.25` runs at quarter speed, `?nopost=1` turns post-processing off.
 
 ## The art kits
 
@@ -149,11 +187,12 @@ added under background structures that stood in mid-air, a colour grade on the f
 `GAME-NOTES.txt` lists them. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
 turned out, and prompts for a second pass.
 
-Still drawn in code: the hero, the enemies, the weapon icons and every effect.
+Still drawn in code: the hero, the enemies, the two figures at the rest stop, the weapon icons and every effect.
 
 ## How the levels are made
 
-The level generator is the roguevania level kit, kept unchanged under `tools/levelkit/scripts`:
+The level generator is the roguevania level kit under `tools/levelkit/scripts`, with this game's own level scripts added
+(`themes.js`, and the paid door and the `rest` script in `recipes.js`):
 
 1. `arch.js` designs each room as a building (storeys, chambers, then doors, ladder hatches, ledges and atria), in four
    families: cells, halls, towers and open-air ramparts, plus the service rooms. Every room is proven with the hero's
@@ -177,6 +216,7 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 | `src/scenes/GameScene.ts` | the loop: fixed 60 Hz step, hit-stop, slow motion, camera, level changes |
 | `src/game/player.ts`, `body.ts`, `poses.ts` | movement, the sword combo, the off-hand weapons, the hero's poses |
 | `src/game/stats.ts` | the three stats: names, colours, damage per point, life per point |
+| `src/game/perks.ts` | the knacks taught at rest stops, and their numbers |
 | `src/game/gear.ts`, `hazards.ts` | the table of blades, bows, guns, sigils, shields and slam brands; lasting effects; burning and poisoned floor |
 | `src/game/enemies.ts` | the husk, archer, warden and moth |
 | `src/game/fx.ts` | blood that lands and stays, sparks, slashes, gibs, shake, hit-stop |

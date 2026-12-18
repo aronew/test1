@@ -1,6 +1,7 @@
 // The keep's garrison. One shared brain shape (notice, close in, telegraph, strike, recover) with four bodies:
 // the husk claws, the archer keeps its distance, the warden hides behind a shield, the moth spits from the air.
 
+import { CORNERED_AT, KNACKS } from './perks';
 import * as Phaser from 'phaser';
 import { CELL, DEPTH, LOADOUT, MARKS } from '../config';
 import { Level, MobSpawn } from '../level/Level';
@@ -166,7 +167,7 @@ export abstract class Enemy {
   afflict(kind: Effect, w: World, power = 1) {
     if (this.dead) return;
     const E = EFFECT[kind], fresh = this.ailT[kind] <= 0;
-    this.ailT[kind] = E.secs;
+    this.ailT[kind] = E.secs * (w.player.has('fuse') ? KNACKS.fuse.n : 1);
     this.ailN[kind] = fresh ? 1 : Math.min(E.stacks, this.ailN[kind] + 1);
     this.ailP[kind] = fresh ? power : Math.max(this.ailP[kind], power);
     this.aware = true;
@@ -215,7 +216,10 @@ export abstract class Enemy {
       return 'blocked';
     }
     const stunned = this.state === 'stun';
-    const dmg = Math.max(1, Math.round(hit.dmg * (stunned ? 1.5 : 1)));
+    // knacks: the first blow on an unhurt foe, and any blow from a hero with their back to the wall
+    const p = w.player;
+    const knack = (this.hp >= this.maxHp && p.has('first') ? KNACKS.first.n : 1) * (p.hp < p.maxHp * CORNERED_AT && p.has('cornered') ? KNACKS.cornered.n : 1);
+    const dmg = Math.max(1, Math.round(hit.dmg * (stunned ? 1.5 : 1) * knack));
     this.hp -= dmg;
     this.hpShow = 3;
     this.flash();
@@ -249,10 +253,12 @@ export abstract class Enemy {
     fx.light(px, py, 420, 0xffe0d0, 1.1, 0.2);
     fx.ring(px, py, 120, 0xff8a70, 0.25, 0.6);
     w.sfx.play('kill', 1, this.kind === 'moth' ? 1.4 : 1);
-    w.pickups.dropShards(b.x, b.y - b.h / 2, Math.round(this.shardsDrop * rnd(0.8, 1.25) * (this.elite ? 3 : 1)), hit.dirX);
+    w.pickups.dropShards(b.x, b.y - b.h / 2, Math.round(this.shardsDrop * rnd(0.8, 1.25) * (this.elite ? 3 : 1) * (w.player.has('magpie') ? KNACKS.magpie.n : 1)), hit.dirX);
     if (this.elite && Math.random() < LOADOUT.eliteGearChance) w.pickups.dropLoot(b.x, b.y, 1);
     if (this.elite) w.pickups.dropSlivers(b.x, b.y, MARKS.eliteSlivers);
     w.kills++;
+    w.streak++;
+    if (w.streak > w.bestStreak) w.bestStreak = w.streak;
     this.dispose();
     this.hpBg?.destroy();
     this.hpFill?.destroy();

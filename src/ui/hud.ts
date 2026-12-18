@@ -3,6 +3,7 @@
 import type { Player } from '../game/player';
 import { GEAR, gearName } from '../game/gear';
 import { STAT, STATS, Stat, hpGain, statMul } from '../game/stats';
+import { KNACKS } from '../game/perks';
 import { MARKS } from '../config';
 
 const ICON: Record<string, string> = {
@@ -14,6 +15,11 @@ const ICON: Record<string, string> = {
 };
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 export const roman = (n: number) => ROMAN[Math.min(ROMAN.length - 1, Math.max(0, n))];
+
+/** Seconds as m:ss. */
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/** One card of a choice: a title, what it says (HTML), its colour, and, if it cannot be taken, why not. */
+export interface Card { title: string; body: string; css: string; off: string }
 
 const el = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 
@@ -28,6 +34,10 @@ export class Hud {
   private hpBar!: HTMLElement;
   private flasks!: HTMLElement;
   private statsEl!: HTMLElement;
+  private knacksEl!: HTMLElement;
+  private trialEl!: HTMLElement;
+  private restStop = false;
+  private knackIds: string[] = [];
   private shards!: HTMLElement;
   private keysEl!: HTMLElement;
   private placeEl!: HTMLElement;
@@ -49,7 +59,7 @@ export class Hud {
   private depthEl!: HTMLElement;
   private depthLine!: HTMLElement;
   private screen: HTMLElement | null = null;
-  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', stats: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
+  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', stats: '', knacks: '', trial: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
   private toastT = 0;
   private promptWanted = '';
 
@@ -61,6 +71,7 @@ export class Hud {
           <div class="bar" data-hp><i class="lag"></i><i class="rally"></i><i class="fill"></i><i class="gloss"></i><b></b></div>
           <div class="flasks" data-flasks></div>
           <div class="stats" data-stats></div>
+          <div class="knacks" data-knacks></div>
         </div>
       </div>
       <div class="place">
@@ -68,6 +79,7 @@ export class Hud {
         <p data-depthline>First descent</p>
         <div><span class="keys" data-keys></span><span class="shards" data-shards>0</span></div>
         <div class="foes" data-foes></div>
+        <div class="trial" data-trial></div>
       </div>
       <div class="arms">
         <div class="slot"><kbd>LMB</kbd>${ICON.sword}</div>
@@ -94,6 +106,8 @@ export class Hud {
     this.hpText = el('b', this.hpBar);
     this.flasks = el('[data-flasks]', r);
     this.statsEl = el('[data-stats]', r);
+    this.knacksEl = el('[data-knacks]', r);
+    this.trialEl = el('[data-trial]', r);
     this.shards = el('[data-shards]', r);
     this.keysEl = el('[data-keys]', r);
     this.placeEl = el('[data-place]', r);
@@ -129,10 +143,29 @@ export class Hud {
 
   show(on: boolean) { this.root.classList.toggle('on', on); }
 
-  setDepth(depth: number, place?: string) {
+  /** `rest` is the stop after level `depth`: it is named for the descent still to come. */
+  setDepth(depth: number, place?: string, rest = false) {
     if (place) this.placeEl.textContent = place;
+    if (rest) depth++;
     this.depthEl.textContent = roman(depth);
-    this.depthLine.textContent = ['First descent', 'Second descent', 'Third descent', 'Fourth descent', 'Fifth descent'][depth] ?? `Descent ${depth + 1}`;
+    const line = ['First descent', 'Second descent', 'Third descent', 'Fourth descent', 'Fifth descent'][depth] ?? `Descent ${depth + 1}`;
+    this.depthLine.textContent = rest ? 'Before the ' + line.toLowerCase() : line;
+    this.restStop = rest;
+    this.last.foes = -1;
+  }
+
+  /**
+   * The two things a rest stop's doors ask about. In a level: the clock against the time allowed, and the run of kills
+   * without a wound against the run wanted. At a rest stop: how the level before went.
+   */
+  trial(time: number, par: number, streak: number, best: number, need: number, past: boolean) {
+    const k = `${Math.floor(time)}|${par}|${streak}|${best}|${need}|${past}`;
+    if (k === this.last.trial) return;
+    this.last.trial = k;
+    if (par <= 0) { this.trialEl.innerHTML = ''; return; }
+    const run = past ? `Best run unhurt ${best}` : `Unhurt ${streak}${best > streak ? ` <i>best ${best}</i>` : ''}`;
+    this.trialEl.innerHTML = `<span class="${time <= par ? 'ok' : 'late'}">${past ? 'Last level ' : ''}${clock(time)} <i>/ ${clock(par)}</i></span>`
+      + `<span class="${best >= need ? 'ok' : ''}">${run} <i>/ ${need}</i></span>`;
   }
 
   update(p: Player, foes: number, dt: number) {
@@ -170,7 +203,7 @@ export class Hud {
       L.shards = p.shards;
     }
     if (foes !== L.foes) {
-      this.foes.textContent = foes > 0 ? `${foes} still walk` : 'The keep is quiet';
+      this.foes.textContent = this.restStop ? 'Nothing hunts here' : foes > 0 ? `${foes} still walk` : 'The keep is quiet';
       L.foes = foes;
     }
     // the three stats, and slivers toward the next Mark
@@ -179,6 +212,13 @@ export class Hud {
       this.statsEl.innerHTML = STATS.map(s => `<span style="--c:${STAT[s].css}" title="${STAT[s].name}"><i></i>${STAT[s].name} <b>${p.stats[s]}</b></span>`).join('')
         + (p.slivers > 0 ? `<span class="sl">Slivers <b>${p.slivers}/${MARKS.sliversPerMark}</b></span>` : '');
       if (L.stats) { this.statsEl.classList.remove('bump'); void this.statsEl.offsetWidth; this.statsEl.classList.add('bump'); }
+    }
+    const kk = p.knacks.join('|');
+    if (kk !== L.knacks) {
+      this.knacksEl.innerHTML = p.knacks.map(k => `<span style="--c:#${KNACKS[k].tint.toString(16).padStart(6, '0')}" title="${KNACKS[k].blurb}">${KNACKS[k].name}</span>`).join('');
+      if (L.knacks || kk) { this.knacksEl.classList.remove('bump'); void this.knacksEl.offsetWidth; this.knacksEl.classList.add('bump'); }
+      L.knacks = kk;
+      this.knackIds = p.knacks.slice();
     }
     // what is carried, by name: blade, off-hand, slam brand, each with the stats it follows and what they multiply it by
     const gk = `${p.blade}${p.bladeTier}|${p.off}${p.offTier}|${p.slam}|${sk}`;
@@ -326,6 +366,7 @@ export class Hud {
         <div><kbd>Esc</kbd> Resume</div><div><kbd>R</kbd> New run</div><div><kbd>M</kbd> Sound: ${muted ? 'off' : 'on'}</div>
         <div><kbd>O</kbd> Oil-paint filter: ${painterly ? 'on' : 'off'}</div><div><kbd>B</kbd> Bloom: ${bloom ? 'on' : 'off'}</div><div><kbd>S</kbd>+<kbd>Space</kbd> Drop / slam</div>
       </div>
+      ${this.knackIds.length ? `<ul class="known">${this.knackIds.map(k => `<li><b>${KNACKS[k].name}</b>${KNACKS[k].blurb}</li>`).join('')}</ul>` : ''}
     </div>`, 'pause');
   }
 
@@ -335,12 +376,13 @@ export class Hud {
 
   private choiceN = 0;
   private choiceAt = 0;
+  private choiceOff: boolean[] = [];
   private choicePicked: ((i: number) => void) | null = null;
 
   /** A Mark is in hand: one card for each stat it offers, saying what a point in it would do for this hero. */
   choice(p: Player, offer: Stat[], onPick: (i: number) => void) {
     const pct = Math.round((MARKS.dmgPerPoint - 1) * 100);
-    const cards = offer.map((s, i) => {
+    const cards = offer.map(s => {
       const n = p.stats[s], hp = hpGain(s, n);
       // what this point would do to each piece carried: it only counts where this stat becomes (or stays) the piece's highest
       const rows = [p.blade, p.off, p.slam].filter((id): id is string => !!id && GEAR[id].stats.includes(s)).map(id => {
@@ -349,21 +391,28 @@ export class Hud {
       });
       if (s === 'grit') rows.push(`<li>Your slam<b>&times;${statMul(n).toFixed(2)} &rarr; &times;${statMul(n + 1).toFixed(2)}</b></li>`);
       if (!rows.length) rows.push('<li class="none">Nothing you carry follows it yet</li>');
-      return `<button class="card" data-ui data-i="${i}" style="--c:${STAT[s].css}">
-        <kbd>${i + 1}</kbd><h4>${STAT[s].name}</h4><div class="pts">${n} &rarr; <b>${n + 1}</b></div>
+      return { title: STAT[s].name, css: STAT[s].css, off: '', body: `<div class="pts">${n} &rarr; <b>${n + 1}</b></div>
         <p>${STAT[s].blurb}</p>
         <div class="what">+${pct}% damage with</div><ul>${rows.join('')}</ul>
-        <div class="life">+${hp} life <span>${p.maxHp} &rarr; ${p.maxHp + hp}</span></div>
-      </button>`;
-    }).join('');
+        <div class="life">+${hp} life <span>${p.maxHp} &rarr; ${p.maxHp + hp}</span></div>` };
+    });
+    this.cards(offer.length > 2 ? 'A Mark' : 'A Split Mark', 'Choose what it strengthens. Points in one stat multiply each other; life from it shrinks each time.', cards, onPick, 'leave it for now');
+  }
+
+  /** Puts up a row of cards to choose one from. A card with a reason in `off` is shown but cannot be taken. */
+  cards(head: string, sub: string, cards: Card[], onPick: (i: number) => void, leave = 'leave') {
+    const html = cards.map((c, i) => `<button class="card${c.off ? ' off' : ''}" data-ui data-i="${i}" style="--c:${c.css}">
+        <kbd>${i + 1}</kbd><h4${c.title.length > 8 ? ' class="long"' : ''}>${c.title}</h4>${c.body}${c.off ? `<div class="why">${c.off}</div>` : ''}
+      </button>`).join('');
     this.setScreen(`<div>
-      <h2>${offer.length > 2 ? 'A Mark' : 'A Split Mark'}</h2>
-      <p class="sub">Choose what it strengthens. Points in one stat multiply each other; life from it shrinks each time.</p>
-      <div class="cards">${cards}</div>
-      <p class="go"><kbd>A</kbd><kbd>D</kbd> choose &nbsp; <kbd>E</kbd> take &nbsp; <kbd>Esc</kbd> leave it for now</p>
+      <h2>${head}</h2>
+      <p class="sub">${sub}</p>
+      <div class="cards">${html}</div>
+      <p class="go"><kbd>A</kbd><kbd>D</kbd> choose &nbsp; <kbd>E</kbd> take &nbsp; <kbd>Esc</kbd> ${leave}</p>
     </div>`, 'choice');
-    this.choiceN = offer.length;
-    this.choiceAt = 0;
+    this.choiceN = cards.length;
+    this.choiceOff = cards.map(c => !!c.off);
+    this.choiceAt = Math.max(0, this.choiceOff.indexOf(false));
     this.choicePicked = onPick;
     this.screen!.querySelectorAll<HTMLElement>('.card').forEach((c, i) => {
       c.addEventListener('click', () => this.choicePick(i));
@@ -380,6 +429,12 @@ export class Hud {
 
   choicePick(i = this.choiceAt) {
     if (!this.choiceN || i < 0 || i >= this.choiceN) return;
+    if (this.choiceOff[i]) {
+      // not to be had: the card shakes its head
+      const c = this.screen?.querySelectorAll<HTMLElement>('.card')[i];
+      if (c) { c.classList.remove('no'); void c.offsetWidth; c.classList.add('no'); }
+      return;
+    }
     const f = this.choicePicked;
     this.choicePicked = null;
     this.choiceN = 0;

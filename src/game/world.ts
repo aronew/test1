@@ -30,7 +30,18 @@ export interface World {
   time: number;
   depthIndex: number;
   kills: number;
+  /** Seconds of play in this level, and the time the swift door at the next rest stop asks for. */
+  levelT: number;
+  par: number;
+  /** Kills in a row without a wound, the best such run in this level, and the run the unscathed door asks for. */
+  streak: number;
+  bestStreak: number;
+  need: number;
+  /** How the level before went, for the doors of the rest stop after it. */
+  last: Trial | null;
 }
+
+export interface Trial { time: number; par: number; streak: number; need: number }
 
 /** A blow landing on something. Directions are unit-ish; positions in cells. */
 export interface Hit {

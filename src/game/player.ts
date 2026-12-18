@@ -6,6 +6,7 @@ import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, blendPose, copyPose } from '../render/rig';
 import * as poses from './poses';
+import { KNACKS } from './perks';
 import { GEAR, TIER_MULT } from './gear';
 import { Stat, hpGain, statMul } from './stats';
 import type { ShotMod } from './shots';
@@ -85,6 +86,8 @@ export class Player {
   /** Points in each stat, and loose slivers of a Mark. */
   stats: Record<Stat, number> = { ire: 0, guile: 0, grit: 0 };
   slivers = 0;
+  /** Knacks learned at rest stops (ids in KNACKS). */
+  knacks: string[] = [];
   ammo = 0;
   ammoMax = 0;
   /** 0..1 progress of whatever the off-hand is waiting on (reload, cooldown); 1 when ready. */
@@ -197,6 +200,15 @@ export class Player {
     return statMul(n);
   }
 
+  has(knack: string): boolean { return this.knacks.includes(knack); }
+
+  /** Learns a knack; the one that deepens the flask does so on the spot. */
+  learn(knack: string) {
+    if (this.has(knack)) return;
+    this.knacks.push(knack);
+    if (knack === 'draught') { this.maxFlasks++; this.flasks++; }
+  }
+
   /** A point in a stat: more damage from what follows it, and more life. Returns the life gained. */
   gain(s: Stat): number {
     const hp = hpGain(s, this.stats[s]);
@@ -264,6 +276,9 @@ export class Player {
       w.sfx.play('clang', 0.6, 0.9);
       return false;
     }
+    if (this.has('hide')) amount = Math.max(1, Math.round(amount * KNACKS.hide.n));
+    // a wound ends the run of clean kills the unscathed door counts
+    w.streak = 0;
     this.hp -= amount;
     this.rally = Math.min(this.maxHp - Math.max(0, this.hp), this.rally + amount * 0.65);
     this.rallyT = 2.4;
@@ -410,6 +425,7 @@ export class Player {
         fx.light(px, py, s.heavy ? 380 : 250, 0xfff0d8, s.heavy ? 1.2 : 0.8, 0.14);
         if (s.heavy) { fx.punch(0.035, 1); fx.ring(px, py, 130, 0xffe6c8, 0.22, 0.7); }
         if (res === 'dead' && s.heavy) fx.slowmo(0.16, 0.3);
+        if (res === 'dead' && this.has('harvest')) { this.hp = Math.min(this.maxHp, this.hp + this.maxHp * KNACKS.harvest.n); fx.glow(b.x * CELL, this.centerY * CELL, 1.1, 0x7dffb0, 0.3, 0.6); }
         if (this.rally > 0) {
           const back = Math.min(this.rally, dmg * 0.14);
           this.rally -= back;
@@ -513,6 +529,10 @@ export class Player {
     this.guarding = false;
     const sx = b.x, sy = b.y - 1.28;
     const busy = this.state !== 'normal';
+    // Quick Hands: every wait on the off-hand runs faster
+    const dt0 = dt;
+    dt = this.has('quick') ? dt * KNACKS.quick.n : dt;
+    this.rangedCd -= dt - dt0;
     // how fast and how heavy the shot in hand is, for the aim
     const power = this.ranged === 'bow' ? clamp01(((this.drawing ? this.drawT + dt : 0) - 0.06) / 0.56) : 1;
     const speed = this.ranged === 'bow' ? lerp(30, 56, power) : this.ranged === 'gun' ? 96 : 22;
@@ -838,7 +858,7 @@ export class Player {
         stepBody(L, b, dt);
         if (this.stateT >= 0.36 && this.stateT - dt < 0.36) {
           this.flasks--;
-          this.heal(this.maxHp * 0.6);
+          this.heal(this.maxHp * 0.6 * (this.has('draught') ? KNACKS.draught.n : 1));
           const px = b.x * CELL, py = this.centerY * CELL;
           fx.ring(px, py, 110, 0x7dffb0, 0.4, 0.7);
           fx.glow(px, py, 1.8, 0x48d98c, 0.5, 0.8);

@@ -31,11 +31,19 @@ const RECIPES = {
     if (s.rng.chance(P.cursed)) s.branchOrAddBetween(s.node('CursedTreasure'), 'start', ['exitA', 'gate'], 2);
     for (let i = 0; i < P.hidden; i++) { const d = s.branchBetween(s.node('HiddenDoor', { flags: ['Hidden'] }), 'start', ['exitA', 'gate'], 2);
       if (d) { const inner = [0, 1, 2][s.rng.weighted([{ v: 0, weight: 15 }, { v: 1, weight: 8 }, { v: 2, weight: 1 }]).v]; let n = d; for (let k = 0; k < inner; k++) n = n.chain(s.node('Combat', { flags: ['Hidden'] })); n.chain(s.node('Treasure', { flags: ['Hidden'] })); } }  // [m] 0/1/2 rooms behind, weights 15/8/1
+    // a strongbox room behind a door that opens for payment: a dead-end branch, gate first (the game's own addition)
+    for (let i = 0; i < (P.paid || 0); i++) { const g = s.branchBetween(s.node('KeyGate', { id: 'paidGate', lock: 'paid' }), 'start', ['exitA', 'gate'], 2); if (g) g.chain(s.node('PaidTreasure')); }
     s.addEliteRoom(P.elite); s.addTeleports(2); return s; },
   // a boss level: entrance, arena, exit(s)   [m]
   boss(s, o = {}) { s.noTeleport = true; const start = s.node('Entrance', { id: 'start' }); const b = start.chain(s.node('Boss', { id: 'boss', constraint: 'HorizontalOnly' }));
     b.chain(s.exit(o.exit || 'next', { id: 'exit' })); if (o.secondExit) b.chain(s.exit(o.secondExit, { id: 'exit2' })); return s; },
   // a rest stop between biomes: fixed 5-room path, no teleporters   [m]
   transition(s, o = {}) { s.noTeleport = true; let n = s.node('Entrance', { id: 'start' }); for (const t of ['Merchant', 'Shop', 'Healing']) n = n.chain(s.node(t)); n.chain(s.exit(o.exit || 'next', { id: 'exit' })); return s; },
+  // the game's rest stop: a quiet run of rooms with a fountain and a workshop, and two vaults off it, each behind a
+  // door that opens only for a hero who earned it on the level before (one for speed, one for a streak of kills)
+  rest(s) { s.noTeleport = true; const start = s.node('Entrance', { id: 'start' }); const a = start.chain(s.cross('crossA'));
+    const works = a.chain(s.node('Healing')).chain(s.node('Shop', { id: 'works' })); const b = works.chain(s.cross('crossB')); b.chain(s.exit('next', { id: 'exit' }));
+    a.chain(s.node('KeyGate', { id: 'speedGate', lock: 'speed' })).chain(s.node('Treasure', { id: 'speedVault' }));
+    b.chain(s.node('KeyGate', { id: 'streakGate', lock: 'streak' })).chain(s.node('Treasure', { id: 'streakVault' })); return s; },
 };
 module.exports = { RECIPES };

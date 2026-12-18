@@ -5,10 +5,11 @@ const THEMES = {
   warren: { name: 'Tight cells', rhythm: ['cells', 'cells', 'hall', 'cells'], sky: false, note: 'Small chambers, low doors, many loops.' },
   galleries: { name: 'Long hallways', rhythm: ['hall', 'hall', 'cells', 'hall', 'tower'], sky: false, note: 'Wide halls with galleries above and below.' },
   ramparts: { name: 'Towers and ramparts', rhythm: ['roof', 'tower', 'roof', 'tower', 'cells'], sky: true, note: 'Open walls joined by towers you climb inside.' },
+  rest: { name: 'Rest stop', rhythm: ['hall'], sky: false, note: 'No foes: a fountain, a workshop and two earned vaults.' },
   keep: { name: 'Mixed keep', rhythm: ['cells', 'tower', 'hall', 'cells', 'roof', 'hall'], sky: true, note: 'A bit of everything.' },
 };
 const SIZES = { short: 10, normal: 16, long: 23 };
-function recipeFor(theme, size) { return function themed(s) { const n = SIZES[size] || 10; RECIPES.standard(s, { combat: n, shops: size === 'short' ? 1 : 2, traps: size === 'short' ? [0, 1] : [0, 2] });
+function recipeFor(theme, size) { if (theme === 'rest') return RECIPES.rest; return function themed(s) { const n = SIZES[size] || 10; RECIPES.standard(s, { combat: n, shops: size === 'short' ? 1 : 2, traps: size === 'short' ? [0, 1] : [0, 2], paid: 1 });
     const R0 = THEMES[theme].rhythm, off = s.rng.int(R0.length); (function walk(nd, k) { if (nd.type === 'Combat') { nd.arch = nd.flags.has('Hidden') ? 'cells' : R0[(k + off) % R0.length]; k++; } nd.children.forEach((c, i) => walk(c, k + i * 2)); })(s.root, 0); return s; }; }
 // walk the finished map with the hero's real jump: every room must be reachable and the way back must work
 function checkLevel(L) { const key = (x, y) => y * 10000 + x; const spot = r => { const o = []; for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) if (L.grid[y][x] === '.' && '#='.includes(L.grid[y + 1][x])) o.push([x, y]); return o; };

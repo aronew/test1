@@ -608,6 +608,66 @@ function buildProps(tex: TexMap, rng: Rng) {
     tex[key] = c;
   };
 
+  // ---- the two who keep the rest stop ----
+  mk('npc_smith', 220, 200, (ctx, r) => {
+    // the Temperer: broad, aproned, a welder's visor lit from inside, a hammer resting on the anvil beside
+    const ink = '#0d0e14';
+    // anvil on its block, to the right
+    painted(ctx, c => { c.moveTo(128, 196); c.lineTo(134, 150); c.lineTo(186, 150); c.lineTo(192, 196); c.closePath(); }, 128, 150, 64, 46, [58, 46, 38], r, { edge: 0.8 });
+    painted(ctx, c => { c.moveTo(112, 128); c.lineTo(204, 128); c.lineTo(214, 136); c.lineTo(190, 140); c.lineTo(182, 152); c.lineTo(138, 152); c.lineTo(132, 140); c.lineTo(112, 136); c.closePath(); }, 112, 128, 102, 24, [92, 100, 116], r, { edge: 0.9, rim: 0.5 });
+    // a bar on the anvil, hot at one end
+    const hot = ctx.createLinearGradient(140, 0, 200, 0);
+    hot.addColorStop(0, '#5a5f6e'); hot.addColorStop(0.55, '#ff8a3a'); hot.addColorStop(1, '#fff0b0');
+    ctx.fillStyle = ink; ctx.fillRect(138, 119, 64, 10);
+    ctx.fillStyle = hot; ctx.fillRect(140, 121, 60, 6);
+    // legs and boots
+    painted(ctx, c => { c.moveTo(44, 132); c.lineTo(104, 132); c.lineTo(108, 196); c.lineTo(80, 196); c.lineTo(75, 156); c.lineTo(70, 196); c.lineTo(40, 196); c.closePath(); }, 40, 132, 68, 64, [46, 50, 62], r, { edge: 0.8 });
+    // far arm, reaching down to the hammer's haft
+    painted(ctx, c => { c.moveTo(96, 62); c.lineTo(118, 70); c.lineTo(134, 112); c.lineTo(120, 120); c.lineTo(100, 92); c.closePath(); }, 96, 62, 38, 58, [70, 76, 90], r, { edge: 0.8 });
+    // hammer
+    ctx.fillStyle = ink; ctx.fillRect(120, 96, 12, 34); ctx.fillRect(108, 84, 38, 20);
+    ctx.fillStyle = '#8a6a48'; ctx.fillRect(123, 102, 6, 26);
+    ctx.fillStyle = '#9aa4b8'; ctx.fillRect(111, 87, 32, 14);
+    // body: a barrel of a torso under a long leather apron
+    painted(ctx, c => { c.moveTo(34, 60); c.quadraticCurveTo(74, 40, 114, 60); c.lineTo(110, 140); c.lineTo(40, 140); c.closePath(); }, 34, 46, 80, 94, [78, 84, 98], r, { edge: 0.8, rim: 0.35 });
+    painted(ctx, c => { c.moveTo(52, 62); c.lineTo(96, 62); c.lineTo(102, 168); c.lineTo(46, 168); c.closePath(); }, 46, 62, 56, 106, [122, 78, 46], r, { edge: 0.7, rim: 0.3 });
+    ctx.fillStyle = ink; ctx.fillRect(44, 112, 60, 6);
+    // near arm, hanging
+    painted(ctx, c => { c.moveTo(28, 64); c.lineTo(50, 60); c.lineTo(50, 120); c.lineTo(42, 138); c.lineTo(26, 136); c.lineTo(24, 110); c.closePath(); }, 24, 60, 26, 78, [78, 84, 98], r, { edge: 0.8, rim: 0.3 });
+    painted(ctx, c => { c.moveTo(22, 118); c.lineTo(46, 118); c.lineTo(46, 146); c.lineTo(24, 146); c.closePath(); }, 22, 118, 24, 28, [122, 78, 46], r, { edge: 0.8 });
+    // head: a visor with a lit slit
+    painted(ctx, c => { c.moveTo(52, 20); c.quadraticCurveTo(74, 4, 96, 20); c.lineTo(98, 52); c.quadraticCurveTo(74, 64, 50, 52); c.closePath(); }, 50, 8, 48, 54, [64, 70, 84], r, { edge: 0.9, rim: 0.5 });
+    ctx.fillStyle = ink; ctx.fillRect(58, 28, 36, 14);
+    const slit = ctx.createLinearGradient(60, 0, 92, 0);
+    slit.addColorStop(0, '#ff9a40'); slit.addColorStop(1, '#ffe6a0');
+    ctx.fillStyle = slit; ctx.fillRect(61, 31, 30, 8);
+  });
+  mk('npc_tutor', 150, 230, (ctx, r) => {
+    // the Old Hand: tall and thin in a long coat and a deep hood, leaning on a pole that carries a lamp
+    const ink = '#0d0e14';
+    // pole and lamp
+    ctx.fillStyle = ink; ctx.fillRect(112, 14, 9, 214);
+    ctx.fillStyle = '#6c5a44'; ctx.fillRect(114, 16, 5, 210);
+    ctx.fillStyle = ink; ctx.fillRect(86, 14, 34, 7); ctx.fillRect(90, 20, 4, 14);
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(80, 34); ctx.lineTo(104, 34); ctx.lineTo(108, 64); ctx.lineTo(76, 64); ctx.closePath(); ctx.fill();
+    const lamp = ctx.createLinearGradient(0, 36, 0, 62);
+    lamp.addColorStop(0, '#d8fff4'); lamp.addColorStop(1, '#58d8c0');
+    ctx.fillStyle = lamp; ctx.beginPath(); ctx.moveTo(84, 38); ctx.lineTo(100, 38); ctx.lineTo(103, 60); ctx.lineTo(81, 60); ctx.closePath(); ctx.fill();
+    // coat: narrow at the shoulder, wide at the hem
+    painted(ctx, c => { c.moveTo(38, 70); c.quadraticCurveTo(62, 58, 86, 70); c.lineTo(100, 222); c.lineTo(72, 226); c.lineTo(62, 190); c.lineTo(54, 226); c.lineTo(22, 222); c.closePath(); }, 22, 60, 78, 166, [54, 62, 78], r, { edge: 0.85, rim: 0.4 });
+    // the coat's opening and a sash across it
+    ctx.fillStyle = 'rgba(8,9,16,0.6)'; ctx.beginPath(); ctx.moveTo(60, 74); ctx.lineTo(66, 74); ctx.lineTo(64, 186); ctx.lineTo(60, 186); ctx.closePath(); ctx.fill();
+    painted(ctx, c => { c.moveTo(34, 118); c.lineTo(92, 108); c.lineTo(94, 122); c.lineTo(34, 132); c.closePath(); }, 34, 108, 60, 24, [150, 60, 48], r, { edge: 0.7 });
+    // the arm that holds the pole
+    painted(ctx, c => { c.moveTo(78, 74); c.lineTo(96, 78); c.lineTo(122, 104); c.lineTo(114, 118); c.lineTo(84, 104); c.closePath(); }, 78, 74, 44, 44, [62, 70, 88], r, { edge: 0.8, rim: 0.3 });
+    ctx.fillStyle = ink; ctx.fillRect(108, 100, 18, 16);
+    ctx.fillStyle = '#c9b89a'; ctx.fillRect(111, 103, 12, 10);
+    // hood, with a face lost in it but for two points of light
+    painted(ctx, c => { c.moveTo(40, 72); c.quadraticCurveTo(34, 22, 62, 14); c.quadraticCurveTo(92, 22, 86, 72); c.quadraticCurveTo(62, 84, 40, 72); c.closePath(); }, 36, 14, 54, 68, [70, 78, 96], r, { edge: 0.9, rim: 0.55 });
+    ctx.fillStyle = '#07080c'; ctx.beginPath(); ctx.ellipse(64, 48, 15, 20, 0.1, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#9ff5e0'; ctx.beginPath(); ctx.arc(59, 46, 2.2, 0, TAU); ctx.arc(70, 46, 2.2, 0, TAU); ctx.fill();
+  });
+
   // ---- weapons (pickups and HUD icons) ----
   mk('w_sword', 72, 72, ctx => {
     // a plain blade, point up and to the right
