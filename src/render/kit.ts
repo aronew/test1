@@ -433,3 +433,55 @@ export function doorway(scene: Phaser.Scene, kind: keyof typeof DOORWAYS, hCells
   doorways.set(id, c);
   return c;
 }
+
+// ---- district colours: the same art, repainted ----
+
+/**
+ * Fills `ctx` (a canvas of w x h device pixels) with `src` repainted: hue and saturation pulled toward `wash` by `amt`,
+ * light and dark kept, then multiplied by `tone`. Transparent stays transparent.
+ */
+export function washInto(ctx: CanvasRenderingContext2D, w: number, h: number, src: CanvasImageSource, wash: string, amt: number, tone: string) {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'copy';
+  ctx.drawImage(src, 0, 0, w, h);
+  if (amt > 0) {
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = Math.min(1, amt);
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+  }
+  if (tone.toLowerCase() !== '#ffffff') {
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = tone;
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(src, 0, 0, w, h);
+  ctx.restore();
+}
+
+/** A texture repainted with a wash, made once and kept: the key of the copy, or the texture's own key when nothing would change. */
+export function washedTexture(scene: Phaser.Scene, key: string, wash: string, amt: number, tone = '#ffffff'): string {
+  if (amt <= 0 && tone.toLowerCase() === '#ffffff') return key;
+  const id = `${key}~${wash}~${amt}~${tone}`;
+  if (scene.textures.exists(id)) return id;
+  const src = kitImage(scene, key);
+  const [c, ctx] = canvasOf(src.width, src.height);
+  washInto(ctx, c.width, c.height, src, wash, amt, tone);
+  scene.textures.addCanvas(id, c);
+  return id;
+}
+
+/** One flat colour put through the same wash. */
+export function washedColor(color: number, wash: string, amt: number, tone = '#ffffff'): number {
+  const [c, ctx] = canvasOf(1, 1), [s, sctx] = canvasOf(1, 1);
+  sctx.fillStyle = '#' + color.toString(16).padStart(6, '0');
+  sctx.fillRect(0, 0, 1, 1);
+  washInto(ctx, 1, 1, s, wash, amt, tone);
+  const d = ctx.getImageData(0, 0, 1, 1).data;
+  void c;
+  return (d[0] << 16) | (d[1] << 8) | d[2];
+}

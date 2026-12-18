@@ -10,8 +10,9 @@ import { KNACKS } from './perks';
 import { save } from './save';
 import { boon, forSale, gearOpen, knackOpen } from './unlocks';
 import { Card, clock } from '../ui/hud';
-import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway } from '../render/kit';
+import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway, washedTexture } from '../render/kit';
 import type { Gate } from '../level/Level';
+import type { RGB } from '../level/districts';
 import type { World } from './world';
 
 type ThingKind = 'pedestal' | 'chest' | 'fountain' | 'tele' | 'door' | 'loot' | 'shop' | 'gate' | 'mark' | 'sliver' | 'smith' | 'tutor' | 'stoker' | 'kindle';
@@ -55,6 +56,8 @@ const KINDLE = 0xa8d0ff;
 /** The rest stop's figures are painted larger than they stand. */
 const NPC_SCALE = 0.56;
 const css = (c: number) => '#' + c.toString(16).padStart(6, '0');
+/** A light's colour as a tint, at full brightness. */
+const rgbInt = (c: RGB) => { const m = Math.max(c[0], c[1], c[2], 0.01), f = (v: number) => Math.round(255 * Math.min(1, v / m)); return (f(c[0]) << 16) | (f(c[1]) << 8) | f(c[2]); };
 const ICON_KEY: Record<string, string> = { sword: 'w_sword', bow: 'w_bow', gun: 'w_gun', cast: 'w_cast', shield: 'w_shield', slam: 'w_brand' };
 
 export class Pickups {
@@ -67,6 +70,9 @@ export class Pickups {
   private teles: Thing[] = [];
   private spikeHurtT = 0;
   private secrets: { gate: Gate; img: Phaser.GameObjects.Image }[] = [];
+  /** A dressing texture in this district's colours. */
+  private wtex: (key: string) => string = k => k;
+  private lampTint: [number, number] = [0x8ff5dc, 0xffb65a];
   /** An arena's doors: open until the fight starts, shut until it is won. */
   private arenaGates: { gate: Gate; img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image }[] = [];
   private denyT = 0;
@@ -83,29 +89,33 @@ export class Pickups {
     const img = (key: string, x: number, y: number, depth: number, ox = 0.5, oy = 1) => scene.add.image(x * CELL, y * CELL, key).setOrigin(ox, oy).setDepth(depth);
     const prop = (key: string, x: number, y: number, depth: number, ox = 0.5, oy = 1) => img(key, x, y, depth, ox, oy).setScale(PS);
 
-    // ---- dressing
+    // ---- dressing, in the district's colours: fittings take the wash the walls took, lamps the colour of their light
+    const look = L.look;
+    const wtex = this.wtex = (key: string) => washedTexture(scene, key, look.wash, look.washAmt, look.tone);
+    const lampTex = (key: string, c: RGB) => look.id === 'decks' ? key : washedTexture(scene, key, css(rgbInt(c)), 0.92);
+    this.lampTint = [rgbInt(look.strip), rgbInt(look.caged)];
     for (const p of L.props) {
       if (p.kind === 'torch') {
-        this.deco.push({ img: prop(p.variant ? 'p_lamp1' : 'p_lamp0', p.x, p.y, DEPTH.backProps, 0.5, p.variant ? ANCHOR.cagedLampY : 0.5), x: p.x, y: p.y });
+        this.deco.push({ img: prop(lampTex(p.variant ? 'p_lamp1' : 'p_lamp0', p.variant ? look.caged : look.strip), p.x, p.y, DEPTH.backProps, 0.5, p.variant ? ANCHOR.cagedLampY : 0.5), x: p.x, y: p.y });
         this.addLamp(p.x, p.y, 1, true, p.variant === 1);
       } else if (p.kind === 'chain') {
         const len = p.len ?? 2;
-        for (let i = 0; i < len; i++) this.deco.push({ img: prop('p_chain', p.x, p.y + i, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + i });
-        this.deco.push({ img: prop('p_lantern', p.x, p.y + len, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + len });
+        for (let i = 0; i < len; i++) this.deco.push({ img: prop(wtex('p_chain'), p.x, p.y + i, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + i });
+        this.deco.push({ img: prop(lampTex('p_lantern', look.caged), p.x, p.y + len, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + len });
         this.addLamp(p.x, p.y + len + ANCHOR.workLampDrop, 0.5, false, true);
       } else if (p.kind === 'banner') {
-        this.deco.push({ img: prop('p_banner' + (p.variant % 3), p.x, p.y, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y });
+        this.deco.push({ img: prop(wtex('p_banner' + (p.variant % 3)), p.x, p.y, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y });
       } else if (p.kind === 'candles') {
-        this.deco.push({ img: prop('p_candles', p.x, p.y, DEPTH.backProps), x: p.x, y: p.y });
+        this.deco.push({ img: prop(lampTex('p_candles', look.strip), p.x, p.y, DEPTH.backProps), x: p.x, y: p.y });
         this.addLamp(p.x, p.y - 0.2, 0.4, false, false);
       } else if (p.kind === 'crate' || p.kind === 'barrel' || p.kind === 'urn') {
-        const i = prop('p_' + p.kind, p.x, p.y, DEPTH.backProps + 0.5).setFlipX(p.flip);
+        const i = prop(wtex('p_' + p.kind), p.x, p.y, DEPTH.backProps + 0.5).setFlipX(p.flip);
         this.breakables.push({ img: i, x: p.x, y: p.y, w: i.displayWidth / CELL, h: i.displayHeight / CELL, kind: p.kind });
       } else {
-        this.deco.push({ img: prop('p_' + p.kind, p.x, p.y, DEPTH.backProps).setFlipX(p.flip), x: p.x, y: p.y });
+        this.deco.push({ img: prop(wtex('p_' + p.kind), p.x, p.y, DEPTH.backProps).setFlipX(p.flip), x: p.x, y: p.y });
       }
     }
-    for (const s of L.spikes) this.deco.push({ img: prop('p_spikes', s.x + 0.5, s.y + 1, DEPTH.frontProps), x: s.x + 0.5, y: s.y + 1 });
+    for (const s of L.spikes) this.deco.push({ img: prop(wtex('p_spikes'), s.x + 0.5, s.y + 1, DEPTH.frontProps), x: s.x + 0.5, y: s.y + 1 });
 
     // ---- fixtures
     for (const m of L.markers) {
@@ -412,7 +422,7 @@ export class Pickups {
   }
 
   private addLamp(x: number, y: number, s: number, big: boolean, amber: boolean) {
-    const tint = amber ? 0xffb65a : 0x8ff5dc;
+    const tint = this.lampTint[amber ? 1 : 0];
     const halo = this.w.scene.add.image(x * CELL, y * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setScale(s * (amber ? 2.2 : 2.8), s * (amber ? 2.2 : 1.7)).setAlpha(0.26);
     this.flames.push({ halo, x, y, s, ph: Math.random() * 10, big, tint, amber });
   }
@@ -466,8 +476,8 @@ export class Pickups {
       if (Math.random() < 0.7) this.dropShards(b.x, b.y - 0.5, rndInt(1, 3), dir);
       // the kit's burst frame for a moment, then what is left of it stays on the floor
       const wreck = b.img;
-      wreck.setTexture(`p_${b.kind}_burst`);
-      this.w.scene.time.delayedCall(90, () => { if (wreck.active) wreck.setTexture(`p_${b.kind}_wreck`).setDepth(DEPTH.backProps); });
+      wreck.setTexture(this.wtex(`p_${b.kind}_burst`));
+      this.w.scene.time.delayedCall(90, () => { if (wreck.active) wreck.setTexture(this.wtex(`p_${b.kind}_wreck`)).setDepth(DEPTH.backProps); });
       this.deco.push({ img: wreck, x: b.x, y: b.y });
       this.breakables.splice(i, 1);
     }

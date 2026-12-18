@@ -1631,9 +1631,9 @@ var require_themes = __commonJS({
     var R = require_reach();
     var { ENV } = require_arch();
     var THEMES2 = {
-      warren: { name: "Tight cells", rhythm: ["cells", "cells", "hall", "cells"], sky: false, note: "Small chambers, low doors, many loops." },
-      galleries: { name: "Long hallways", rhythm: ["hall", "hall", "cells", "hall", "tower"], sky: false, note: "Wide halls with galleries above and below." },
-      ramparts: { name: "Towers and ramparts", rhythm: ["roof", "tower", "roof", "tower", "cells"], sky: true, note: "Open walls joined by towers you climb inside." },
+      warren: { name: "Tight cells", rhythm: ["cells"], combat: { short: 12, normal: 18, long: 25 }, sky: false, note: "Small chambers, low doors, many loops." },
+      galleries: { name: "Long hallways", rhythm: ["hall"], combat: { short: 9, normal: 13, long: 19 }, sky: false, note: "Wide halls with galleries above and below." },
+      ramparts: { name: "Towers and ramparts", rhythm: ["roof", "tower"], sky: true, note: "Open walls joined by towers you climb inside." },
       rest: { name: "Rest stop", rhythm: ["hall"], sky: false, note: "No foes: a fountain, a workshop and two earned vaults." },
       arena: { name: "Boss arena", rhythm: ["hall"], sky: false, note: "A way in, one wide flat room for a boss, and the way on." },
       keep: { name: "Mixed keep", rhythm: ["cells", "tower", "hall", "cells", "roof", "hall"], sky: true, note: "A bit of everything." }
@@ -1643,7 +1643,7 @@ var require_themes = __commonJS({
       if (theme === "rest") return RECIPES.rest;
       if (theme === "arena") return RECIPES.arena;
       return function themed(s) {
-        const n = SIZES2[size] || 10;
+        const n = (THEMES2[theme].combat || SIZES2)[size] || 10;
         RECIPES.standard(s, { combat: n, shops: size === "short" ? 1 : 2, traps: size === "short" ? [0, 1] : [0, 2], paid: 1 });
         const R0 = THEMES2[theme].rhythm, off = s.rng.int(R0.length);
         (function walk(nd, k) {

@@ -47,6 +47,7 @@ export class GameScene extends Phaser.Scene {
   private acc = 0;
   private camX = 0;
   private bossPull = 0;
+  private moteAcc = 0;
   private camY = 0;
   private lookX = 0;
   private lookY = 0;
@@ -416,9 +417,16 @@ export class GameScene extends Phaser.Scene {
     w.pools.render();
     w.pickups.render(animDt);
     const v = this.updateCamera(real);
-    // dust hanging in the air
-    if (!frozen && Math.random() < 0.5) {
-      fx.ember(v.x + Math.random() * v.w, v.y + Math.random() * v.h, rnd(-14, 14), rnd(-4, 22), 3.2, Math.random() < 0.3 ? 0xffc890 : 0x9fb8e0, 0.55).a0 = 0.35;
+    // what hangs in the district's air: dust, grit on the wind, sparks off the heat, slow motes, ash
+    if (!frozen) {
+      const m = w.level.look.motes;
+      this.moteAcc += m.rate * Math.min(real, 0.05);
+      while (this.moteAcc >= 1) {
+        this.moteAcc--;
+        const mote = fx.ember(v.x + Math.random() * v.w, v.y + Math.random() * v.h, rnd(m.vx[0], m.vx[1]) + rnd(-26, 26) * -0.5, rnd(m.vy[0], m.vy[1]), m.life, m.colors[(Math.random() * m.colors.length) | 0], m.size);
+        mote.a0 = m.alpha;
+        mote.grav = m.grav;
+      }
     }
     fx.update(frozen ? 0 : fx.freeze > 0 ? real * 0.12 : real * (running ? simScale || 1 : 1));
     const m = 56;

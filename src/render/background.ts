@@ -5,7 +5,7 @@
 import * as Phaser from 'phaser';
 import { CELL, DEPTH } from '../config';
 import { Level } from '../level/Level';
-import { PARALLAX } from './kit';
+import { PARALLAX, washedTexture } from './kit';
 
 interface Layer { imgs: Phaser.GameObjects.Image[]; f: number }
 /** The layers are a little taller than the view, so they can drift as the camera climbs. */
@@ -22,16 +22,18 @@ export class Background {
 
   constructor(private scene: Phaser.Scene, private level: Level) {
     // each level looks out on one of the kits' scenes; the last district sees the well under emergency light
-    const n = PARALLAX.scenes.length;
-    const sc = PARALLAX.scenes[(level.depthIndex * 2 + (level.seed % 3)) % n];
-    const alarm = level.biome.alarm;
-    [alarm ? PARALLAX.farAmber : PARALLAX.far, sc.mid, sc.near].forEach((key, i) => {
+    // each district looks out on its own scenes, repainted in its own colours
+    const look = level.look;
+    const mine = PARALLAX.scenes.filter(s => look.scenes.includes(s.name));
+    const sc = (mine.length ? mine : PARALLAX.scenes)[level.seed % (mine.length || PARALLAX.scenes.length)];
+    [look.far === 'amber' ? PARALLAX.farAmber : PARALLAX.far, sc.mid, sc.near].forEach((key0, i) => {
+      const key = washedTexture(scene, key0, look.backWash, look.backAmt, look.backTone);
       const imgs = [0, 1, 2].map(() => scene.add.image(0, 0, key).setOrigin(0).setDepth(DEPTH.parallax + i));
       this.layers.push({ imgs, f: PARALLAX.factors[i] });
     });
     this.front = [0, 1, 2].map(() => scene.add.image(0, 0, PARALLAX.foreground).setOrigin(0).setDepth(DEPTH.foreground).setAlpha(0));
-    this.fogA = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.085).setTint(alarm ? 0xc8a070 : 0x7fb4c8);
-    this.fogB = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.06).setTint(0xc8a078);
+    this.fogA = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.085 * look.fogAlpha).setTint(look.fog[0]);
+    this.fogB = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.06 * look.fogAlpha).setTint(look.fog[1]);
   }
 
   /** `open` says whether the hero stands in a gantry room or under the open well, where the foreground shows. */

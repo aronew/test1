@@ -5,6 +5,7 @@ import { generate as kitGenerate, placeMobs, Rand, KitLevel, KitRoom, KitTemplat
 import roomLibrary from '../data/rooms-keep.json';
 import arenaRooms from '../data/rooms-arena.json';
 import { BOSS, T } from '../config';
+import { biomeOf, BOSS_LOOK, type Biome, type Look } from './districts';
 import { Rng, fbm, hash2 } from '../core/util';
 import { OPENINGS, TILE, WINDOWS, WindowKind } from '../render/kit';
 
@@ -38,19 +39,10 @@ export interface Marker { type: string; x: number; y: number; room: number }
  */
 export interface Gate { kind: 'lock' | 'secret' | 'paid' | 'speed' | 'streak' | 'flawless' | 'arena'; x: number; y0: number; y1: number; open: boolean }
 
-export type Theme = 'keep' | 'warren' | 'galleries' | 'ramparts' | 'arena';
+export { BIOMES, biomeOf } from './districts';
+export type { Biome, Look, Theme } from './districts';
 /** What a level is: one of the districts, the rest stop after it, or a boss's arena. */
 export type LevelKind = 'level' | 'rest' | 'boss';
-/** `alarm`: the far station is seen under amber emergency light, and that is the light it throws into the rooms. */
-export interface Biome { theme: Theme; size: 'short' | 'normal' | 'long'; name: string; line: string; alarm: boolean }
-/** One generator style per depth. After the last the run loops, with harder foes. */
-export const BIOMES: Biome[] = [
-  { theme: 'keep', size: 'short', name: 'The Transfer Decks', line: 'Bays, shafts and sealed doors', alarm: false },
-  { theme: 'ramparts', size: 'short', name: 'The Outer Gantries', line: 'Open steel over the transfer well', alarm: false },
-  { theme: 'warren', size: 'short', name: 'The Underworks', line: 'Tight crawlways and low hatches', alarm: false },
-  { theme: 'galleries', size: 'normal', name: 'The Long Conduits', line: 'Halls that do not end, under emergency light', alarm: true },
-];
-export const biomeOf = (depth: number) => BIOMES[depth % BIOMES.length];
 /** What the rest stop between two levels is called. */
 export const REST_PLACE = { name: 'The Still Lock', line: 'A breath between descents' };
 export interface LightDef { x: number; y: number; r: number; color: [number, number, number]; intensity: number; flicker: boolean; kind: string }
@@ -64,8 +56,6 @@ export type BayKind = WindowKind | 'open' | 'deep' | 'cooling' | 'shaft';
 export interface Bay { x: number; y: number; w: number; h: number; kind: BayKind }
 /** Wall skins, in the order the renderer keeps them. A cell's `skin` is the index + 1. */
 const SKIN = { hull: 1, green: 2, brace: 3, deep: 4, service: 5, truss: 6 };
-const LAMP_CYAN: [number, number, number] = [0.6, 1.0, 0.9];
-const LAMP_AMBER: [number, number, number] = [1.0, 0.68, 0.34];
 
 /** Enemy mix for the first biome (share of quantity). Earlier rows get first pick of platforms. */
 const ROSTER = [
@@ -101,6 +91,8 @@ export class Level {
   skyLight: Float32Array;
   hasSky = false;
   biome: Biome;
+  /** How this level is painted and lit: its district's look. */
+  look!: Look;
   gates: Gate[] = [];
   rooms: Room[] = [];
   roomByUid = new Map<number, Room>();
@@ -131,7 +123,8 @@ export class Level {
     this.afterBoss = rest && afterBoss;
     this.tier = 1 + depthIndex * 2;
     this.biome = rest ? { ...biomeOf(depthIndex + 1), name: REST_PLACE.name, line: REST_PLACE.line }
-      : this.boss ? { theme: 'arena', size: 'short', name: BOSS.place, line: BOSS.line, alarm: true } : biomeOf(depthIndex);
+      : this.boss ? { theme: 'arena', size: 'short', name: BOSS.place, line: BOSS.line, look: BOSS_LOOK } : biomeOf(depthIndex);
+    this.look = this.biome.look;
     const templates = (this.boss ? [...roomLibrary, ...arenaRooms] : roomLibrary) as unknown as KitTemplate[];
     const L = kitGenerate({ templates, theme: rest ? 'rest' : this.biome.theme, size: this.biome.size, seed });
     // the generator walks every level with the hero's jump; one that fails the walk is not used
@@ -469,15 +462,23 @@ export class Level {
     const glow = new Float32Array(n);
     const taken = new Uint8Array(n);
     const openCell = (i: number) => this.grid[i] === T.Air || this.grid[i] === T.Ladder || this.grid[i] === T.OneWay;
-    const gantries = this.biome.theme === 'ramparts' ? 0.36 : 0.18;
+    const look = this.look, gantries = look.lattice, WS = look.walls;
+    const wallSum = WS[0] + WS[1] + WS[2] + WS[3] + WS[4] || 1;
+    const BAYS: BayKind[] = ['obs', 'ports', 'port', 'open', 'deep', 'cooling', 'shaft'];
+    const baySum = BAYS.reduce((a, b) => a + look.bays[b], 0);
     for (const r of this.rooms) {
       const k = hash2(r.uid, 17, this.seed & 0xffff), k2 = hash2(r.uid, 29, this.seed & 0xffff);
       const plain = r.type === 'Combat' || r.type === 'Corridor' || r.type === 'Entrance' || r.type === 'Teleport' || r.type === 'Trap';
       // the service-deck wall is the station's everyday face; the others are districts of it
-      let main = k < 0.56 ? SKIN.service : k < 0.74 ? SKIN.hull : k < 0.87 ? SKIN.brace : SKIN.green;
+      // each district is built mostly of its own wall faces
+      let main = SKIN.service, acc = 0;
+      for (const [share, skin] of [[WS[0], SKIN.service], [WS[1], SKIN.hull], [WS[2], SKIN.brace], [WS[3], SKIN.green], [WS[4], SKIN.deep]]) {
+        acc += share / wallSum;
+        if (k < acc) { main = skin; break; }
+      }
       if (r.type === 'CursedTreasure' || r.type === 'EliteRoom' || r.type === 'Boss') main = SKIN.deep;
-      else if (!plain) main = k < 0.7 ? SKIN.service : SKIN.green;
-      else if (r.arch === 'hall' && k > 0.82) main = SKIN.deep;
+      else if (!plain && look.id === 'decks') main = k < 0.7 ? SKIN.service : SKIN.green;
+      else if (look.id === 'decks' && r.arch === 'hall' && k > 0.82) main = SKIN.deep;
       if (plain && !r.outside && r.type !== 'Entrance' && r.w >= 12 && r.h >= 8 && k2 < gantries) main = SKIN.truss;
       for (let y = r.y; y < r.y + r.h; y++) {
         for (let x = r.x; x < r.x + r.w; x++) {
@@ -487,10 +488,10 @@ export class Level {
         }
       }
       if (r.outside || !plain || main === SKIN.truss) continue; // a turret's rooms keep a plain wall, so they read as buildings
-      const tries = Math.round((r.w * r.h) / 20);
+      const tries = baySum > 0 ? Math.round((r.w * r.h) / 20 * look.bayRate) : 0;
       for (let t = 0; t < tries; t++) {
-        const roll = rng.next();
-        const kind: BayKind = roll < 0.17 ? 'obs' : roll < 0.32 ? 'ports' : roll < 0.5 ? 'port' : roll < 0.66 ? 'open' : roll < 0.82 ? 'deep' : roll < 0.89 ? 'cooling' : 'shaft';
+        let roll = rng.next() * baySum, kind: BayKind = 'shaft';
+        for (const b of BAYS) { roll -= look.bays[b]; if (roll < 0) { kind = b; break; } }
         if (kind === 'deep' && main === SKIN.deep) continue;
         const win = kind === 'obs' || kind === 'ports' || kind === 'port' ? WINDOWS[kind] : null;
         let bx: number, by: number, bw: number, bh: number;
@@ -622,7 +623,7 @@ export class Level {
     // the far station's glow spilling in through the windows and the open bays
     for (const b of this.bays) {
       if (b.kind === 'deep' || b.kind === 'cooling' || b.kind === 'shaft') continue;
-      this.lights.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: 4 + b.w * 0.45, color: this.biome.alarm ? [0.95, 0.62, 0.32] : [0.4, 0.85, 0.8], intensity: b.kind === 'open' ? 0.3 : 0.24, flicker: false, kind: 'moon' });
+      this.lights.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: 4 + b.w * 0.45, color: this.look.farLight, intensity: b.kind === 'open' ? 0.3 : 0.24, flicker: false, kind: 'moon' });
     }
     // the deck's own service strips: a little cyan wherever the floor art carries one (same rule as the chunk painter)
     const floorShape = (x: number, y: number) =>
@@ -632,7 +633,7 @@ export class Level {
         if (!floorShape(x, y) || !floorShape(x + 1, y) || !floorShape(x + 2, y) || !this.roomOf(x, y - 1)) continue;
         const hv = hash2(x, y, 301);
         if (hv >= 0.72) continue;
-        this.lights.push({ x: x + (hv < 0.5 ? 0.84 : 0.3), y: y - 0.15, r: 2.7, color: LAMP_CYAN, intensity: 0.5, flicker: false, kind: 'strip' });
+        this.lights.push({ x: x + (hv < 0.5 ? 0.84 : 0.3), y: y - 0.15, r: 2.7, color: this.look.strip, intensity: 0.5, flicker: false, kind: 'strip' });
       }
     }
 
@@ -677,9 +678,9 @@ export class Level {
     // two flames side by side only burn the wall out
     if (this.lights.some(l => l.kind === 'torch' && Math.abs(l.x - x) < 4.2 && Math.abs(l.y - y) < 3)) return false;
     // most wall lights are cyan service strips; about a third are amber caged lamps
-    const amber = hash2(cx, cy, 5) < 0.36;
+    const amber = hash2(cx, cy, 5) < this.look.cagedShare;
     void col;
-    this.lights.push({ x, y, r: amber ? r : r * 0.92, color: amber ? LAMP_AMBER : LAMP_CYAN, intensity: amber ? intensity : intensity * 0.9, flicker: amber, kind: 'torch' });
+    this.lights.push({ x, y, r: amber ? r : r * 0.92, color: amber ? this.look.caged : this.look.strip, intensity: amber ? intensity : intensity * 0.9, flicker: amber, kind: 'torch' });
     this.props.push({ kind: 'torch', x, y, variant: amber ? 1 : 0, flip: false });
     return true;
   }
@@ -713,7 +714,7 @@ export class Level {
           mark(x, y, 0);
         } else if (h > 0.93) {
           this.props.push({ kind: 'candles', x: x + 0.5, y: y + 1, variant: (h * 7919) | 0, flip: false });
-          this.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.6, color: LAMP_CYAN, intensity: 0.5, flicker: false, kind: 'candle' });
+          this.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.6, color: this.look.strip, intensity: 0.5, flicker: false, kind: 'candle' });
           mark(x, y, 1);
         }
       }

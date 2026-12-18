@@ -24,6 +24,7 @@ export class Lighting {
   flashColor: [number, number, number] = [1, 1, 1];
 
   constructor(private scene: Phaser.Scene, private level: Level) {
+    this.ambient = [...level.look.ambient];
     this.staticKey = 'staticLight' + level.seed + '_' + level.depthIndex + '_' + Math.random().toString(36).slice(2, 7);
     this.bakeStatic();
     // The light map is stored at half strength and composited with dst*src*2, so torches can push the paint past its own colour.
@@ -120,7 +121,7 @@ export class Lighting {
     // moonlight under the open sky, sampled smoothly between cell centres
     if (L.hasSky) {
       const S = L.skyLight, cw = L.w, ch = L.h;
-      const MOON = L.biome.alarm ? [0.5, 0.36, 0.22] : [0.3, 0.5, 0.52];
+      const MOON = L.look.sky;
       for (let ty = 0; ty < H; ty++) {
         const fy = (ty + 0.5) / LT - 0.5, y0 = Math.max(0, Math.floor(fy)), y1 = Math.min(ch - 1, y0 + 1), ay = Math.min(1, Math.max(0, fy - y0));
         for (let tx = 0; tx < W; tx++) {

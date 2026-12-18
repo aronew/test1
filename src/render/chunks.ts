@@ -8,7 +8,7 @@ import { Level } from '../level/Level';
 import { hash2 } from '../core/util';
 import { Ctx, ctxOf, makeCanvas } from './paint';
 import {
-  CORNER_SIZE, DRESS, Drawable, FILL_CSS, FILL_INT, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, TILE, TRAVERSAL, U, WINDOWS,
+  CORNER_SIZE, DRESS, Drawable, FILL_CSS, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, TILE, TRAVERSAL, U, WINDOWS,
   cornerKey, kitImage, maskCut, openingFrame, phaseSource, recessFrame, windowGlass,
 } from './kit';
 
@@ -39,6 +39,9 @@ export class Chunks {
   private skinPat: CanvasPattern[] = [];
   private phases: Drawable;
   private small = makeCanvas(CH + 2, CH + 2);
+  /** Where a freshly painted layer is repainted in the district's colours. */
+  private scratch: HTMLCanvasElement | null = null;
+  private dark = DARK_INT;
   private frame = 0;
   private cw: number;
   private chh: number;
@@ -53,6 +56,11 @@ export class Chunks {
       this.skinPat.push(p);
     }
     this.phases = kitImage(scene, PHASES_KEY);
+    const look = level.look;
+    if (look.washAmt > 0 || look.tone.toLowerCase() !== '#ffffff') {
+      this.scratch = makeCanvas(TEX, TEX);
+      this.dark = washedColor(DARK_INT, look.wash, look.washAmt, look.tone);
+    }
     this.cw = Math.ceil(level.w / CH);
     this.chh = Math.ceil(level.h / CH);
   }
@@ -184,19 +192,34 @@ export class Chunks {
     }
     if (anyWall && !nearOpen) {
       // deep terrain is one flat colour in this tileset: a single quad, no canvas
-      c.fill = this.scene.add.image(cx * PX, cy * PX, 'white').setOrigin(0).setDisplaySize(PX, PX).setTint(DARK_INT).setDepth(DEPTH.frontWall);
+      c.fill = this.scene.add.image(cx * PX, cy * PX, 'white').setOrigin(0).setDisplaySize(PX, PX).setTint(this.dark).setDepth(DEPTH.frontWall);
       return;
     }
     if (anyOpen) {
       c.back = this.makeLayer(c, DEPTH.backWall);
       this.paintBack(c.back.ctx, X0, Y0);
+      this.wash(c.back);
     }
     if (anyWall || anyPlat) {
       c.front = this.makeLayer(c, DEPTH.frontWall);
       this.paintFront(c.front.ctx, X0, Y0);
+      this.wash(c.front);
     }
     const list = this.decals.get(cy * this.cw + cx);
     if (list) for (const d of list) this.drawDecal(c, d);
+  }
+
+  /** Repaints a freshly baked layer in the district's colours. Blood and scorch land afterwards and keep their own. */
+  private wash(l: Layer) {
+    if (!this.scratch) return;
+    const look = this.level.look;
+    washInto(ctxOf(this.scratch), TEX, TEX, l.canvas, look.wash, look.washAmt, look.tone);
+    const ctx = l.ctx;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'copy';
+    ctx.drawImage(this.scratch, 0, 0);
+    ctx.restore();
   }
 
   /** Smooth per-cell overlay: a tiny canvas (one pixel per cell) scaled up over the chunk, only onto painted pixels. */

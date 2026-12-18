@@ -108,14 +108,26 @@ shrine price, parry window, block strength), so any of them can be changed or pu
 
 ## The run
 
-Each depth is one style of the generator:
+Each depth is a district of the station, with its own layout and its own look:
 
-| Depth | Place | Style |
-|---|---|---|
-| I | The Transfer Decks | mixed: bays, shafts, halls, a few open decks |
-| II | The Outer Gantries | open decks joined by towers, many gantry rooms |
-| III | The Underworks | tight crawlways and low hatches |
-| IV | The Long Conduits | long hallways with galleries, under amber emergency light |
+| Depth | Place | Layout | Look |
+|---|---|---|---|
+| I | The Transfer Decks | mixed: bays, shafts, halls, a few open decks | teal steel, cyan strip lamps and amber cages, the art kit as painted |
+| II | The Outer Gantries | towers and open decks only, tall, mostly open lattice with the well behind | cold blue steel at night, white lamps, grit on the wind |
+| III | The Underworks | tight cells only: small chambers, low hatches, many loops | rust, sodium lamps, no window anywhere, machine recesses and sparks rising |
+| IV | The Long Conduits | long hallways only, wide and flat, with rows of ports | violet dusk, magenta strip light, slow motes |
+
+About two thirds of a district's floor area is rooms of its own style; the rest is the service rooms every level
+needs (waystones, shops, vaults, the ways in and out), dressed in the district's colours. The boss's Ash Pit has a look
+of its own, burnt grey under its fires, and a rest stop wears the look of the district that comes next.
+
+A district is one entry in `src/level/districts.ts`: the generator style, and a look. The look repaints the art kit
+(`wash`, `washAmt`: 0 leaves the walls as the kit painted them), and sets which wall faces the rooms are built from,
+what is set into the back walls (windows, open bays, machine recesses), the colours of the lamps and of the light
+that comes through the windows, the light that is everywhere, the backdrop scenes and their colour, the fog, and what
+hangs in the air. Blood, the hero, the foes and the things you use keep their own colours in every district. How pure
+each style is, and how many fight rooms it gets, is `THEMES` in `tools/levelkit/scripts/themes.js` (`npm run levelkit`
+after changing it).
 
 After the fourth the run loops with harder foes, and after every third level a boss bars the way. A level holds an entrance, fight rooms, a key chest and the locked gate
 it opens (the sealed exit behind it heals you), ember shrines that sell boons, chests (plain and cursed), a paid door
@@ -299,6 +311,7 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 | `src/game/boss.ts` | the Clinker: its blows, its second phase, its fall |
 | `src/game/fx.ts` | blood that lands and stays, sparks, slashes, gibs, shake, hit-stop |
 | `src/game/pickups.ts` | chests, shrines, gates, waystones, shards, breakables |
+| `src/level/districts.ts` | the districts: each one's layout style and its look (colours, walls, lamps, backdrop, air) |
 | `src/render/kit.ts` | index of the art kits: tile shapes, walls, windows and bays, catwalks, props, doorways, parallax |
 | `src/render/chunks.ts` | paints the level into chunk textures: tiles, wall skins, windows, bays, catwalks, ladders, blood |
 | `src/render/paint.ts`, `rig.ts` | brushwork toolkit, effects, jointed characters |
