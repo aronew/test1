@@ -1,8 +1,0 @@
-RELAY ZERO — POWERED CATWALK UPDATE
-
-Replace the three sprites/traversal/catwalk PNGs in the Transfer Deck pack.
-The left, repeatable middle, and right PNGs are 128 x 48.
-The deck now occupies y=0 to y=39. Rows beneath contain only soft shadow.
-Keep the y=0 walkable line and 128 px horizontal snap.
-If props or brackets were positioned relative to the old visible deck
-underside, lower those visuals by 10 px to meet the new underside.

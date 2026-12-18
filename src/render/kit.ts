@@ -172,8 +172,8 @@ const expKey = (file: string) => 'exp_' + file;
 export const TRAVERSAL = {
   catwalkLeft: expKey('traversal/catwalk-left'), catwalkMiddle: expKey('traversal/catwalk-middle'), catwalkRight: expKey('traversal/catwalk-right'),
   ladder: expKey('traversal/ladder'),
-  /** Art pixels: the catwalk image is 48 tall (a 40 px deck and its shadow). */
-  catwalkH: 48,
+  /** Art pixels: the catwalk image is 80 tall (a body up to 68 px deep and its shadow), walked on along its top edge. */
+  catwalkH: 80,
   /** The ladder's two rails (x ranges), a band of it with no rung (y range), and how far the rails stand above its top. */
   ladderRails: [[23, 35], [94, 106]], ladderPlain: [28, 56], ladderStub: 40,
 };

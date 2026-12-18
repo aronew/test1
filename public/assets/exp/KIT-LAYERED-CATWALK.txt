@@ -1,0 +1,11 @@
+RELAY ZERO — LAYERED CATWALK
+
+Replace the three catwalk texture files in sprites/traversal. Each new
+PNG is 128 x 80 with a 68 px maximum body and a soft shadow. The top-left anchor,
+walkable y=0 line and 128 px horizontal snap are preserved. The middle
+piece repeats between the left and right ends.
+
+Update sprite height to 80 px if your importer specifies a fixed region
+or stretches sprites to their former dimensions. Brackets attached to
+the previous deepest 60 px underside may need to move down up to 8 px
+to meet the new lower armor, depending on mounting position. Use your existing gameplay collision line.
