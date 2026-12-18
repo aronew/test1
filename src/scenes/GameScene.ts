@@ -57,10 +57,10 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     this.art = registerArt(this);
-    const input = new Input(this.game.canvas);
+    const input = new Input();
     const hud = new Hud();
     const sfx = new Sfx();
-    this.w = { scene: this, input, hud, sfx, time: 0, aimX: 0, aimY: 0, depthIndex: 0, kills: 0, enemies: [] } as unknown as World;
+    this.w = { scene: this, input, hud, sfx, time: 0, depthIndex: 0, kills: 0, enemies: [] } as unknown as World;
     if (!params.has('nopost')) {
       try {
         this.post = new PostFx(this, this.cameras.main);
@@ -211,12 +211,8 @@ export class GameScene extends Phaser.Scene {
     const w = this.w, p = w.player, b = p.body, fx = w.fx, cam = this.cameras.main;
     const z = this.zoom();
     const vw = cam.width / z, vh = cam.height / z;
-    // look a little ahead of the hero and toward the cursor
-    let lx = p.facing * 70 + clamp(b.vx * 9, -110, 110), ly = clamp(b.vy * 5, -40, 120);
-    if (w.input.mouseSeen && this.mode === 'play') {
-      lx += (w.input.mx - 0.5) * vw * 0.16;
-      ly += (w.input.my - 0.5) * vh * 0.14;
-    }
+    // look a little ahead of the hero
+    const lx = p.facing * 70 + clamp(b.vx * 9, -110, 110), ly = clamp(b.vy * 5, -40, 120);
     this.lookX = damp(this.lookX, lx, 2.6, dt);
     this.lookY = damp(this.lookY, ly, 2.6, dt);
     const tx = p.rx + this.lookX, ty = p.ry - 2.2 * CELL + this.lookY;
@@ -239,9 +235,6 @@ export class GameScene extends Phaser.Scene {
   private step(dt: number) {
     const w = this.w;
     w.time += dt;
-    const v = this.view();
-    w.aimX = (v.x + w.input.mx * v.w) / CELL;
-    w.aimY = (v.y + w.input.my * v.h) / CELL;
     w.player.update(dt, w);
     updateEnemies(w, dt);
     w.shots.update(dt);

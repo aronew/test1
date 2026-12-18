@@ -31,20 +31,13 @@ html, body {
 #hud.on { opacity: 1; }
 #overlay { z-index: 3; }
 
-/* ---- crosshair -------------------------------------------------------------------------------------------------------- */
+/* ---- pointer: a small ring on the title, pause and death screens; hidden in play, where nothing is aimed with the mouse ---- */
 #cursor {
-  position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px;
-  pointer-events: none; z-index: 5; will-change: transform;
+  position: fixed; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px;
+  pointer-events: none; z-index: 5; will-change: transform; opacity: 0; transition: opacity 0.25s ease;
 }
-#cursor::before, #cursor::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
-#cursor::before {
-  border: 1.5px solid rgba(255, 226, 168, 0.85);
-  clip-path: polygon(0 0, 38% 0, 38% 100%, 0 100%, 0 0, 62% 0, 100% 0, 100% 100%, 62% 100%, 62% 0);
-  transition: transform 0.12s ease-out;
-}
-#cursor::after { inset: 15px; background: var(--ember-hot); box-shadow: 0 0 8px 2px rgba(255, 150, 60, 0.9); }
-#cursor.fire::before { transform: scale(1.45) rotate(90deg); }
-#cursor.ui::before { clip-path: none; border-color: rgba(233, 226, 210, 0.7); transform: scale(0.6); }
+#cursor.on { opacity: 1; }
+#cursor::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(233, 226, 210, 0.7); }
 
 /* ---- top-left: vitals ----------------------------------------------------------------------------------------------- */
 .vitals { position: absolute; left: clamp(16px, 2.2vw, 36px); top: clamp(14px, 2.2vh, 30px); display: flex; gap: 14px; align-items: center; }

@@ -28,13 +28,18 @@ Then open the address Vite prints. `npm run build` type-checks and writes a stat
 | Shift | roll through danger (a dash in the air) |
 | S + Space | drop through a platform, or slam from the air |
 | W / S | ladders |
-| Left mouse | sword, toward the cursor (three-stroke combo) |
-| Right mouse | off-hand weapon, aimed at the cursor |
+| Left mouse | sword, the way you face (three-stroke combo) |
+| Right mouse | off-hand weapon, the way you face |
 | E | use (pedestals, chests, gates, waystones, the way down) |
 | Q | flask |
 | Esc | pause (O oil-paint filter, B bloom, M mute, R restart) |
 
 Without a mouse: J sword, K off-hand, L roll, F use.
+
+Nothing is aimed with the cursor. The sword strikes the way the hero faces, and a held direction turns the blow.
+Off-hand shots leave the same way and bend toward the nearest foe ahead, up to about 45 degrees above or below level and
+15 cells out, as long as it is in plain sight; they lead a moving foe and allow for the arrow's or coal's fall. A foe
+straight ahead is preferred to one above or below, and with nobody in that cone the shot flies level.
 
 Off-hand weapons: the **Thornbow** (hold to draw, a full draw pierces), the **Emberlock** (two loud barrels with
 recoil) and the **Cinder Sigil** (a coal that bursts). One of each waits by the entrance; chests and shrines offer more.

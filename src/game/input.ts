@@ -1,4 +1,5 @@
-// Keyboard and mouse state, read straight from the DOM so both mouse buttons and the cursor position are always exact.
+// Keyboard and mouse-button state, read straight from the DOM so both mouse buttons are always exact.
+// The mouse only gives its two buttons: nothing is aimed with the cursor.
 
 export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | 'roll' | 'attack' | 'shoot' | 'interact' | 'flask' | 'pause' | 'restart';
 
@@ -20,15 +21,10 @@ export class Input {
   private down = new Set<Action>();
   private pressed = new Set<Action>();
   private released = new Set<Action>();
-  /** Cursor position as a 0..1 fraction of the game canvas. */
-  mx = 0.7;
-  my = 0.5;
-  /** True once the mouse has moved; until then aiming follows the facing direction. */
-  mouseSeen = false;
   anyKey = false;
   private off: (() => void)[] = [];
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor() {
     const on = <K extends keyof WindowEventMap>(target: Window | HTMLElement, type: K, fn: (e: WindowEventMap[K]) => void, opts?: AddEventListenerOptions) => {
       target.addEventListener(type, fn as EventListener, opts);
       this.off.push(() => target.removeEventListener(type, fn as EventListener, opts));
@@ -45,9 +41,7 @@ export class Input {
       const a = KEYMAP[e.code];
       if (a) this.set(a, false);
     });
-    on(window, 'mousemove', e => this.track(e));
     on(window, 'mousedown', e => {
-      this.track(e);
       this.anyKey = true;
       if ((e.target as HTMLElement)?.closest?.('button, a, [data-ui]')) return;
       if (e.button === 0) this.set('attack', true);
@@ -61,14 +55,6 @@ export class Input {
     on(window, 'blur', () => {
       for (const a of [...this.down]) this.set(a, false);
     });
-  }
-
-  private track(e: MouseEvent) {
-    const r = this.canvas.getBoundingClientRect();
-    if (r.width < 1) return;
-    this.mx = (e.clientX - r.left) / r.width;
-    this.my = (e.clientY - r.top) / r.height;
-    this.mouseSeen = true;
   }
 
   private set(a: Action, v: boolean) {

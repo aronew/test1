@@ -32,7 +32,7 @@ export abstract class Enemy {
   protected stunDur = 1.5;
   protected kbRes = 1;
   protected shardsDrop = 5;
-  protected flying = false;
+  flying = false;
   protected prevX = 0;
   protected prevY = 0;
   protected animT = Math.random() * 10;
@@ -527,7 +527,7 @@ class Warden extends RigEnemy {
 }
 
 class Moth extends Enemy {
-  protected flying = true;
+  flying = true;
   protected shardsDrop = 3;
   private img!: Phaser.GameObjects.Image;
   private wingA!: Phaser.GameObjects.Image;

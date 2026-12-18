@@ -115,10 +115,6 @@ export class Hud {
     window.addEventListener('mousemove', e => {
       this.cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
     });
-    window.addEventListener('mousedown', () => {
-      this.cursor.classList.add('fire');
-      setTimeout(() => this.cursor.classList.remove('fire'), 120);
-    });
   }
 
   show(on: boolean) { this.root.classList.toggle('on', on); }
@@ -251,6 +247,8 @@ export class Hud {
       setTimeout(() => old.remove(), 700);
       this.screen = null;
     }
+    // nothing is aimed with the mouse, so the pointer only shows while a screen is up
+    this.cursor.classList.toggle('on', html !== null);
     if (html === null) return;
     const s = document.createElement('div');
     s.className = 'screen ' + cls;

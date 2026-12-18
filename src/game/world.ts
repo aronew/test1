@@ -26,9 +26,6 @@ export interface World {
   pickups: Pickups;
   /** Simulation clock (seconds); stops during hit-stop. */
   time: number;
-  /** Cursor position in the world, in cells. */
-  aimX: number;
-  aimY: number;
   depthIndex: number;
   kills: number;
 }

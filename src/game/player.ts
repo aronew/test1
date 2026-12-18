@@ -18,6 +18,9 @@ const COYOTE = 0.12, JUMP_BUF = 0.13;
 const ROLL_T = 0.4, ROLL_V0 = 19.5, ROLL_V1 = 11, ROLL_CD = 0.37;
 const DASH_T = 0.2, DASH_V0 = 21, DASH_V1 = 13;
 const H_STAND = 1.7, H_ROLL = 0.86, W_BODY = 0.62;
+// Off-hand shots leave the way the hero faces. A foe ahead, inside this range (cells) and this angle either side of level,
+// bends the shot toward it; LEAD is how much of the foe's own movement the shot allows for.
+const ASSIST_RANGE = 15, ASSIST_CONE = 0.78, ASSIST_LEAD = 0.8;
 
 interface Swing {
   wind: number; active: number; rec: number;
@@ -35,6 +38,12 @@ export const RANGED: Record<RangedKind, { name: string; blurb: string; ammo: num
   bow: { name: 'Thornbow', blurb: 'Hold to draw. A full draw pierces.', ammo: 6, part: 'hero_bow' },
   gun: { name: 'Emberlock', blurb: 'Two barrels. Loud. Kicks like a mule.', ammo: 2, part: 'hero_gun' },
   cast: { name: 'Cinder Sigil', blurb: 'Throws a coal that bursts.', ammo: 0, part: 'hero_focus' },
+};
+
+/** Where on a foe a shot from height `sy` should land: as near its own height as the body allows, so a foe already in the line of fire bends nothing. */
+const aimHeight = (eb: Body, sy: number) => {
+  const m = Math.min(0.25, eb.h * 0.3);
+  return clamp(sy, eb.y - eb.h + m, eb.y - m);
 };
 
 type State = 'normal' | 'roll' | 'attack' | 'ladder' | 'mantle' | 'hurt' | 'flask' | 'slam' | 'recover';
@@ -69,7 +78,11 @@ export class Player {
   casting = false;
   private castT = 0;
   private aimShowT = 0;
-  private aimAng = 0;
+  /** How far the off-hand is tipped off level, in the puppet's own frame (negative is up), and the eased value the arm shows. */
+  private aimTilt = 0;
+  private aimTiltS = 0;
+  /** The foe the last shot was bent toward; it keeps a little preference so the aim does not flicker between two. */
+  private assistFoe: Enemy | null = null;
 
   state: State = 'normal';
   private stateT = 0;
@@ -271,9 +284,8 @@ export class Player {
     this.wallSpark = false;
     this.atkHit.clear();
     this.drawing = this.casting = false;
-    // strike toward the cursor when the mouse is in play, otherwise the way the stick points
-    if (w.input.mouseSeen && Math.abs(w.aimX - b.x) > 0.25) this.facing = w.aimX > b.x ? 1 : -1;
-    else if (w.input.axisX) this.facing = w.input.axisX;
+    // strike the way the hero faces; a held direction turns the blow
+    if (w.input.axisX) this.facing = w.input.axisX;
     if (!b.onGround) this.airSwings++;
   }
 
@@ -330,6 +342,44 @@ export class Player {
     }
   }
 
+  /** The foe an off-hand shot from (sx, sy) should bend toward: ahead, near level, in plain sight. */
+  private assistTarget(w: World, sx: number, sy: number): Enemy | null {
+    const f = this.facing;
+    let best: Enemy | null = null, bestScore = Infinity;
+    for (const e of w.enemies) {
+      if (e.dead || !e.awake) continue;
+      const eb = e.body;
+      const dx = (eb.x - sx) * f;
+      if (dx < 0.5 || dx > ASSIST_RANGE) continue;
+      const dy = aimHeight(eb, sy) - sy;
+      const ang = Math.abs(Math.atan2(dy, dx));
+      if (ang > ASSIST_CONE) continue;
+      if (!w.level.lineOfSight(sx, sy, sx + f * dx, sy + dy)) continue;
+      // near and level wins: a foe straight ahead is preferred to one well above or below it
+      const score = Math.hypot(dx, dy) + ang * 9 - (e === this.assistFoe ? 2.5 : 0);
+      if (score < bestScore) { bestScore = score; best = e; }
+    }
+    return best;
+  }
+
+  /**
+   * Direction and velocity for an off-hand shot. With nobody to bend toward it flies level, with `lift` taking the edge off
+   * its fall; otherwise it leads the foe and allows for how far a shot of this speed and weight drops on the way.
+   */
+  private aimShot(w: World, sx: number, sy: number, speed: number, grav: number, lift: number) {
+    const f = this.facing, e = this.assistFoe = this.assistTarget(w, sx, sy);
+    if (!e) return { ux: f, uy: 0, vx: f * speed, vy: -lift, tilt: 0 };
+    const eb = e.body;
+    let tx = eb.x, ty = aimHeight(eb, sy);
+    const t = Math.hypot(tx - sx, ty - sy) / speed;
+    tx += eb.vx * t * ASSIST_LEAD;
+    if (e.flying) ty += eb.vy * t * ASSIST_LEAD;
+    const dx = Math.max(0.4, (tx - sx) * f), dy = ty - 0.5 * grav * t * t - sy;
+    const tilt = clamp(Math.atan2(dy, dx), -ASSIST_CONE - 0.12, ASSIST_CONE + 0.12);
+    const ux = f * Math.cos(tilt), uy = Math.sin(tilt);
+    return { ux, uy, vx: ux * speed, vy: uy * speed, tilt };
+  }
+
   private fireRanged(w: World, dt: number) {
     const b = this.body, inp = w.input, fx = w.fx;
     if (inp.hit('shoot')) this.shootBuf = 0.18;
@@ -338,13 +388,17 @@ export class Player {
       return;
     }
     const sx = b.x, sy = b.y - 1.28;
-    let ax = w.aimX - sx, ay = w.aimY - sy;
-    if (!inp.mouseSeen) { ax = this.facing; ay = 0; }
-    const al = Math.hypot(ax, ay) || 1;
-    ax /= al; ay /= al;
-    this.aimAng = Math.atan2(ay, ax);
-    const mx = sx + ax * 1.15, my = sy + ay * 1.15; // muzzle
     const busy = this.state !== 'normal';
+    // how fast and how heavy the shot in hand is, for the aim
+    const power = this.ranged === 'bow' ? clamp01(((this.drawing ? this.drawT + dt : 0) - 0.06) / 0.56) : 1;
+    const speed = this.ranged === 'bow' ? lerp(30, 56, power) : this.ranged === 'gun' ? 96 : 22;
+    const grav = this.ranged === 'bow' ? 9 * (1.25 - power * 0.6) : this.ranged === 'gun' ? 0 : 3;
+    const lift = this.ranged === 'bow' ? (1 - power) * 2 : this.ranged === 'gun' ? 0 : 1.2;
+    const wants = !busy && (this.drawing || this.casting || this.shootBuf > 0 || this.aimShowT > 0);
+    const aim = wants ? this.aimShot(w, sx, sy, speed, grav, lift) : { ux: this.facing, uy: 0, vx: this.facing * speed, vy: -lift, tilt: 0 };
+    const ax = aim.ux, ay = aim.uy;
+    this.aimTilt = aim.tilt;
+    const mx = sx + ax * 1.15, my = sy + ay * 1.15; // muzzle
 
     if (this.ranged === 'bow') {
       if (this.ammo < this.ammoMax) {
@@ -359,13 +413,10 @@ export class Player {
       }
       if (this.drawing) {
         this.drawT += dt;
-        this.facing = ax >= 0 ? 1 : -1;
         this.aimShowT = 0.45;
         if (this.drawT > 0.62 && this.drawT - dt <= 0.62) { fx.glow(mx * CELL, my * CELL, 0.5, 0xffd9a0, 0.2, 0.9); w.sfx.play('ui', 0.6, 1.6); }
         if (!inp.held('shoot')) {
-          const power = clamp01((this.drawT - 0.06) / 0.56);
-          const sp = lerp(30, 56, power);
-          w.shots.spawn('arrow', mx, my, ax * sp, ay * sp - (1 - power) * 2, lerp(16, 48, power), power);
+          w.shots.spawn('arrow', mx, my, aim.vx, aim.vy, lerp(16, 48, power), power);
           this.ammo--;
           this.regenT = 0;
           this.drawing = false;
@@ -384,9 +435,8 @@ export class Player {
       if (busy) return;
       if (this.shootBuf > 0 && this.rangedCd <= 0 && this.ammo > 0) {
         this.shootBuf = 0;
-        this.facing = ax >= 0 ? 1 : -1;
         this.aimShowT = 0.6;
-        w.shots.spawn('bullet', mx, my, ax * 96, ay * 96, 38, 1);
+        w.shots.spawn('bullet', mx, my, aim.vx, aim.vy, 38, 1);
         this.ammo--;
         this.rangedCd = 0.26;
         if (this.ammo <= 0) this.reloadT = 1.15;
@@ -396,7 +446,7 @@ export class Player {
         const px = mx * CELL, py = my * CELL;
         fx.glow(px + ax * 20, py + ay * 20, 1.5, 0xffc880, 0.12, 1);
         fx.glow(px, py, 0.8, 0xffffff, 0.08, 1);
-        fx.trail('spark', px + ax * 44, py + ay * 44, this.aimAng, 2.4, 2.2, 0xffe0b0, 0.09, 1);
+        fx.trail('spark', px + ax * 44, py + ay * 44, Math.atan2(ay, ax), 2.4, 2.2, 0xffe0b0, 0.09, 1);
         fx.sparks(px, py, ax, ay, 12, 0xffc070, 1.2);
         fx.dust(px, py, 4, ax, 1.2, 0x8a8890);
         fx.light(px, py, 520, 0xffc080, 1.5, 0.16);
@@ -416,7 +466,6 @@ export class Player {
       }
       if (this.casting) {
         this.castT += dt;
-        this.facing = ax >= 0 ? 1 : -1;
         this.aimShowT = 0.5;
         const px = mx * CELL, py = my * CELL, k = this.castT / 0.34;
         // embers are pulled into the hand
@@ -426,7 +475,7 @@ export class Player {
         if (this.castT >= 0.34) {
           this.casting = false;
           this.rangedCd = 1.3;
-          w.shots.spawn('orb', mx, my, ax * 22, ay * 22 - 1.2, 46, 1);
+          w.shots.spawn('orb', mx, my, aim.vx, aim.vy, 46, 1);
           fx.glow(px, py, 1.5, 0xffa050, 0.2, 1);
           fx.ring(px, py, 70, 0xffc890, 0.2, 0.7);
           fx.kick(-ax * 10, -ay * 10);
@@ -482,7 +531,7 @@ export class Player {
         const aiming = this.drawing || this.casting;
         const slow = aiming ? 0.5 : 1;
         b.vx = approach(b.vx, ax * RUN * slow, (b.onGround ? (ax ? ACC_G : DEC_G) : ax ? ACC_A : DEC_A) * dt);
-        if (ax && !aiming) this.facing = ax;
+        if (ax) this.facing = ax;
         this.comboT -= dt;
         if (this.comboT <= 0) this.nextAtk = 0;
 
@@ -812,7 +861,7 @@ export class Player {
     const aiming = (this.drawing || this.casting || this.aimShowT > 0) && this.ranged && st === 'normal' && !this.dead;
     rig.hideOffhand = !aiming;
     if (aiming) {
-      const la = this.facing > 0 ? this.aimAng : Math.PI - this.aimAng; // aim in the puppet's own frame
+      const la = this.aimTiltS = damp(this.aimTiltS, this.aimTilt, 22, dt); // aim in the puppet's own frame
       const reach = 28;
       const shx = (rig.shoulder.x - x) * this.facing, shy = rig.shoulder.y - y;
       const ux = Math.cos(la), uy = Math.sin(la);
