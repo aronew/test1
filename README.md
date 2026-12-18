@@ -24,7 +24,7 @@ Then open the address Vite prints. `npm run build` type-checks and writes a stat
 | | |
 |---|---|
 | A / D | move |
-| Space | jump, again in the air |
+| Space | jump, again in the air; a jump that lands just short of a catwalk or ledge pulls up onto it |
 | Shift | roll through danger (a dash in the air) |
 | S + Space | drop through a platform, or slam from the air |
 | W / S | ladders |

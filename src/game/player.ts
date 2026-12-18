@@ -13,11 +13,15 @@ import type { World } from './world';
 const RUN = 9.86;
 const ACC_G = 130, DEC_G = 150, ACC_A = 85, DEC_A = 40;
 export const GRAV = 61.6, DRAG = 3.16;
-const JUMP_V = 19.86;
+// Stepped at 60 Hz this gives a jump of 1.74 cells; the second jump is a little stronger (JUMP2) for 3.8 in all. The rooms
+// hang catwalks 4 cells up and ledges 5 up, so the last stretch is a pull-up: see CATCH_REACH and MANTLE_REACH.
+const JUMP_V = 19.86, JUMP2 = 1.1;
 const COYOTE = 0.12, JUMP_BUF = 0.13;
 const ROLL_T = 0.4, ROLL_V0 = 19.5, ROLL_V1 = 11, ROLL_CD = 0.37;
 const DASH_T = 0.2, DASH_V0 = 21, DASH_V1 = 13;
 const H_STAND = 1.7, H_ROLL = 0.86, W_BODY = 0.62;
+/** How far under a catwalk's top the feet may be for the hero to catch its lip, and under a solid ledge to grab it (cells). */
+const CATCH_REACH = 1.0, MANTLE_REACH = 1.6;
 // Off-hand shots leave the way the hero faces. A foe ahead, inside this range (cells) and this angle either side of level,
 // bends the shot toward it; LEAD is how much of the foe's own movement the shot allows for.
 const ASSIST_RANGE = 15, ASSIST_CONE = 0.78, ASSIST_LEAD = 0.8;
@@ -242,7 +246,7 @@ export class Player {
 
   private jump(w: World, second: boolean) {
     const b = this.body, px = b.x * CELL, py = b.y * CELL;
-    b.vy = -JUMP_V * (second ? 0.98 : 1);
+    b.vy = -JUMP_V * (second ? JUMP2 : 1);
     b.onGround = false;
     this.coyote = 0;
     this.jumpBuf = 0;
@@ -561,6 +565,7 @@ export class Player {
         b.vy += (GRAV - DRAG * b.vy) * dt;
         stepBody(L, b, dt);
         this.tryMantle(w, ax);
+        this.tryCatch(w, ay);
         break;
       }
 
@@ -805,9 +810,9 @@ export class Player {
     if (!dir || ax !== dir) return;
     const wx = Math.floor(b.x + dir * (b.w / 2 + 0.2));
     const hx = Math.floor(b.x);
-    for (let ry = Math.floor(b.y - 1.3); ry <= Math.floor(b.y - 0.15); ry++) {
+    for (let ry = Math.floor(b.y - MANTLE_REACH); ry <= Math.floor(b.y - 0.15); ry++) {
       if (!L.solid(wx, ry) || L.solid(wx, ry - 1) || L.solid(wx, ry - 2)) continue;
-      if (b.y - ry > 1.32 || b.y <= ry) continue;
+      if (b.y - ry > MANTLE_REACH || b.y <= ry) continue;
       if (L.solid(hx, ry - 1) || L.solid(hx, ry - 2)) continue;
       this.mant.sx = b.x; this.mant.sy = b.y;
       this.mant.tx = wx + 0.5 - dir * 0.12; this.mant.ty = ry;
@@ -815,6 +820,26 @@ export class Player {
       this.setState('mantle');
       w.sfx.play('jump', 0.6, 0.8);
       w.fx.dust((wx + (dir > 0 ? 0 : 1)) * CELL, ry * CELL, 3, -dir, 0.7);
+      return;
+    }
+  }
+
+  /**
+   * Catches the lip of a catwalk (or a ladder top) that a jump falls short of, and pulls up onto it.
+   */
+  private tryCatch(w: World, ay: number) {
+    const b = this.body, L = w.level;
+    if (b.onGround || this.state !== 'normal' || b.dropT > 0 || ay > 0) return;
+    if (b.vy < -4 || b.vy > 7) return; // only around the top of a jump, never on a real fall
+    const ry = Math.ceil(b.y - CATCH_REACH);
+    if (ry >= b.y) return;
+    for (const cx of [Math.floor(b.x), Math.floor(b.x + this.facing * b.w / 2), Math.floor(b.x - this.facing * b.w / 2)]) {
+      if (!L.oneWayTop(cx, ry) || L.solid(cx, ry - 1) || L.solid(cx, ry - 2)) continue;
+      this.mant.sx = b.x; this.mant.sy = b.y;
+      this.mant.tx = clamp(b.x, cx + b.w / 2, cx + 1 - b.w / 2); this.mant.ty = ry;
+      this.setState('mantle');
+      w.sfx.play('jump', 0.6, 0.8);
+      w.fx.dust(this.mant.tx * CELL, ry * CELL, 3, 0, 0.7);
       return;
     }
   }

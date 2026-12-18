@@ -3,9 +3,9 @@
 
 import * as Phaser from 'phaser';
 import { CELL, DEPTH } from '../config';
-import { MobSpawn } from '../level/Level';
+import { Level, MobSpawn } from '../level/Level';
 import { approach, clamp, clamp01, lerp, rnd, rndInt, TAU } from '../core/util';
-import { Body, makeBody, stepBody } from './body';
+import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { GRAV, DRAG } from './player';
 import { ARCHER_SPEC, HUSK_SPEC, PartSnap, Pose, Rig, RigSpec, WARDEN_SPEC, blendPose, copyPose } from '../render/rig';
 import * as poses from './poses';
@@ -526,6 +526,60 @@ class Warden extends RigEnemy {
   }
 }
 
+// ---- the way through the air -------------------------------------------------------------------------------------------
+// Steps to the hero through open cells, in a window around the hero. Refreshed a few times a second and shared by
+// everything that flies, so a flier with masonry between it and its perch comes round instead of pressing on the stone.
+const NAV_R = 18, NAV_N = NAV_R * 2 + 1;
+const nav = { level: null as Level | null, t: -9, x0: 0, y0: 0, d: new Int16Array(NAV_N * NAV_N), q: new Int32Array(NAV_N * NAV_N) };
+
+function navRefresh(w: World) {
+  if (nav.level === w.level && Math.abs(w.time - nav.t) < 0.25) return;
+  const L = w.level, p = w.player.body;
+  nav.level = L;
+  nav.t = w.time;
+  const cx = Math.floor(p.x), cy = Math.floor(p.y - 0.9);
+  nav.x0 = cx - NAV_R;
+  nav.y0 = cy - NAV_R;
+  const d = nav.d, q = nav.q;
+  d.fill(-1);
+  if (L.solid(cx, cy)) return;
+  let head = 0, tail = 0;
+  q[tail++] = NAV_R * NAV_N + NAV_R;
+  d[NAV_R * NAV_N + NAV_R] = 0;
+  while (head < tail) {
+    const i = q[head++], ix = i % NAV_N, iy = (i / NAV_N) | 0, nd = d[i] + 1;
+    for (let k = 0; k < 4; k++) {
+      const jx = ix + (k === 0 ? 1 : k === 1 ? -1 : 0), jy = iy + (k === 2 ? 1 : k === 3 ? -1 : 0);
+      if (jx < 0 || jy < 0 || jx >= NAV_N || jy >= NAV_N) continue;
+      const j = jy * NAV_N + jx;
+      if (d[j] >= 0 || L.solid(nav.x0 + jx, nav.y0 + jy)) continue;
+      d[j] = nd;
+      q[tail++] = j;
+    }
+  }
+}
+
+const navAt = (x: number, y: number) => {
+  const ix = x - nav.x0, iy = y - nav.y0;
+  return ix < 0 || iy < 0 || ix >= NAV_N || iy >= NAV_N ? -1 : nav.d[iy * NAV_N + ix];
+};
+
+/** The middle of the next open cell on the way from (x, y) to the hero, or null when there is no way inside the window. */
+function navNext(w: World, x: number, y: number): { x: number; y: number } | null {
+  navRefresh(w);
+  const cx = Math.floor(x), cy = Math.floor(y), here = navAt(cx, cy);
+  let best = here < 0 ? 0x7fff : here, bx = 0, by = 0;
+  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+    if (!ox && !oy) continue;
+    const v = navAt(cx + ox, cy + oy);
+    if (v < 0 || v >= best) continue;
+    // no cutting a corner of the masonry
+    if (ox && oy && (navAt(cx + ox, cy) < 0 || navAt(cx, cy + oy) < 0)) continue;
+    best = v; bx = ox; by = oy;
+  }
+  return bx || by ? { x: cx + bx + 0.5, y: cy + by + 0.5 } : null;
+}
+
 class Moth extends Enemy {
   flying = true;
   protected shardsDrop = 3;
@@ -538,6 +592,12 @@ class Moth extends Enemy {
   private flashT = 0;
   private homeX: number;
   private homeY: number;
+  private settled = false;
+  private stuckT = 0;
+  private stuckX = 0;
+  private stuckY = 0;
+  /** While above zero the flier feels its way cell by cell instead of trusting a clear line. */
+  private feelT = 0;
   constructor(s: MobSpawn) {
     super(s, 0.8, 0.8, 34);
     this.body.y -= 2.2;
@@ -555,8 +615,30 @@ class Moth extends Enemy {
     this.glow = scene.add.image(0, 0, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff8a40).setScale(0.3);
   }
 
+  /**
+   * Where to hang while hunting: up from the hero's chest and out to one side, but only as far as the air goes, so the
+   * perch is never inside the masonry or beyond it. Returns the middle of the body.
+   */
+  private perch(w: World, px: number, py: number) {
+    const L = w.level;
+    const open = (x: number, y: number) => !L.solid(Math.floor(x), Math.floor(y));
+    let up = 0;
+    while (up < 3.3 && open(px, py - up - 0.9)) up += 0.3;
+    const hy = py - Math.max(0, up - 0.3);
+    const reach = (side: number) => { let out = 0; while (out < 5.2 && open(px + side * (out + 0.9), hy) && open(px + side * (out + 0.9), hy + 0.45)) out += 0.4; return out; };
+    let out = reach(this.side);
+    if (out < 2.4) { const other = reach(-this.side); if (other > out) { this.side = -this.side; out = other; } }
+    return { x: px + this.side * out, y: hy, elbowX: px };
+  }
+
   protected think(dt: number, w: World) {
     const b = this.body, p = w.player;
+    if (!this.settled) {
+      // hatch in open air: come down out of a low ceiling rather than start the fight walled in
+      this.settled = true;
+      for (let i = 0; i < 12 && boxBlocked(w.level, b.x, b.y, b.w, b.h); i++) b.y += 0.2;
+      this.homeY = b.y;
+    }
     const tx0 = p.body.x, ty0 = p.body.y - 0.9;
     const dx = tx0 - b.x, dy = ty0 - (b.y - 0.4), dist = Math.hypot(dx, dy);
     const steer = (tx: number, ty: number, acc: number, max: number) => {
@@ -577,13 +659,34 @@ class Moth extends Enemy {
       case 'chase': {
         this.sideT -= dt;
         if (this.sideT <= 0) { this.sideT = rnd(2.4, 4.2); this.side = -this.side; }
-        steer(tx0 + this.side * 5.2 + Math.sin(this.animT * 1.7) * 1.2, ty0 - 2.9 + Math.sin(this.animT * 2.6) * 0.7, 20, 6.6);
+        // hang at the perch when it is in plain view; otherwise come round the masonry toward the hero
+        const perch = this.perch(w, tx0, ty0), L = w.level, my = b.y - 0.4;
+        // pressed against something and getting nowhere: try the other side, and feel the way round for a moment
+        this.stuckT += dt;
+        if (this.stuckT >= 1) {
+          if (Math.hypot(b.x - this.stuckX, b.y - this.stuckY) < 0.5 && Math.hypot(perch.x - b.x, perch.y - my) > 2) { this.side = -this.side; this.feelT = 1.5; }
+          this.stuckT = 0; this.stuckX = b.x; this.stuckY = b.y;
+        }
+        this.feelT -= dt;
+        if (this.feelT <= 0 && L.lineOfSight(b.x, my, perch.x, perch.y)) {
+          steer(perch.x + Math.sin(this.animT * 1.7) * 1.2, perch.y + 0.4 + Math.sin(this.animT * 2.6) * 0.7, 20, 6.6);
+        } else if (this.feelT <= 0 && L.lineOfSight(b.x, my, perch.elbowX, perch.y)) {
+          // over the hero's head first; the perch is in plain view from there
+          steer(perch.elbowX, perch.y + 0.4, 20, 6.6);
+        } else {
+          const step = navNext(w, b.x, my);
+          if (step) {
+            const sx = step.x - b.x, sy = step.y - my, sl = Math.hypot(sx, sy) || 1;
+            steer(b.x + (sx / sl) * 3, b.y + (sy / sl) * 3, 30, 6.6);
+          } else steer(perch.x, perch.y + 0.4, 20, 6.6);
+        }
         this.facing = dx >= 0 ? 1 : -1;
         if (!p.dead && this.cd <= 0 && dist < 9.5 && dist > 2.5 && w.level.lineOfSight(b.x, b.y - 0.4, tx0, ty0)) {
           this.set('wind');
           this.telegraph(w, b.x + this.facing * 0.4, b.y - 0.3);
         }
-        if (dist > 24 || p.dead) { this.lostT += dt; if (this.lostT > 3) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
+        // gives up where it is: the old roost may be behind a wall by now
+        if (dist > 24 || p.dead) { this.lostT += dt; if (this.lostT > 3) { this.aware = false; this.homeX = b.x; this.homeY = b.y; this.set('patrol'); } } else this.lostT = 0;
         break;
       }
       case 'wind':
