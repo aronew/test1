@@ -6,7 +6,7 @@ import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, blendPose, copyPose } from '../render/rig';
 import * as poses from './poses';
-import { KNACKS } from './perks';
+import { KNACKS, RIPOSTE_SECS } from './perks';
 import { GEAR, TIER_MULT } from './gear';
 import { Stat, hpGain, statMul } from './stats';
 import type { ShotMod } from './shots';
@@ -88,6 +88,12 @@ export class Player {
   slivers = 0;
   /** Knacks learned at rest stops (ids in KNACKS). */
   knacks: string[] = [];
+  /** Kindling carried: lost with the hero unless it reaches the Stoker. */
+  kindling = 0;
+  /** Seconds left in which Riposte doubles a blade hit, and in which Tailwind quickens the run. */
+  riposteT = 0;
+  hasteT = 0;
+  private windUsed = false;
   ammo = 0;
   ammoMax = 0;
   /** 0..1 progress of whatever the off-hand is waiting on (reload, cooldown); 1 when ready. */
@@ -209,6 +215,14 @@ export class Player {
     if (knack === 'draught') { this.maxFlasks++; this.flasks++; }
   }
 
+  /** Drops a knack, to make room for another. */
+  forget(knack: string) {
+    const i = this.knacks.indexOf(knack);
+    if (i < 0) return;
+    this.knacks.splice(i, 1);
+    if (knack === 'draught') { this.maxFlasks = Math.max(1, this.maxFlasks - 1); this.flasks = Math.min(this.flasks, this.maxFlasks); }
+  }
+
   /** A point in a stat: more damage from what follows it, and more life. Returns the life gained. */
   gain(s: Stat): number {
     const hp = hpGain(s, this.stats[s]);
@@ -246,7 +260,7 @@ export class Player {
   damage(amount: number, fromX: number, w: World, knock = 8, src: Enemy | null = null): boolean {
     this.guardHit = '';
     if (this.dead || this.invuln > 0 || this.guardInv > 0) return false;
-    if (this.state === 'roll' && this.stateT < this.rollLen * 0.85) return false;
+    if (this.state === 'roll' && this.stateT < this.rollLen * 0.85) { if (this.has('riposte')) this.riposteT = RIPOSTE_SECS; return false; }
     const b = this.body;
     if (this.guarding && (fromX - b.x) * this.facing > 0) {
       const f = this.facing, gx = (b.x + f * 0.65) * CELL, gy = (b.y - 1.1) * CELL, fx = w.fx;
@@ -254,6 +268,7 @@ export class Player {
       if (this.parryArmed && this.guardT <= LOADOUT.parryWindow) {
         // turned aside: nothing gets through, and whoever swung is left reeling
         this.guardHit = 'parry';
+        if (this.has('riposte')) this.riposteT = RIPOSTE_SECS;
         src?.parried(w);
         if (src && this.off && GEAR[this.off].rule === 'thorns') { const pw = TIER_MULT[this.offTier] * this.gearMul(this.off); src.afflict('bleed', w, pw); src.afflict('bleed', w, pw); }
         fx.hitstop(0.12);
@@ -281,8 +296,18 @@ export class Player {
     w.streak = 0;
     this.hp -= amount;
     this.rally = Math.min(this.maxHp - Math.max(0, this.hp), this.rally + amount * 0.65);
-    this.rallyT = 2.4;
+    this.rallyT = 2.4 * (this.has('grudge') ? KNACKS.grudge.n : 1);
     this.invuln = 0.75;
+    if (this.hp <= 0 && this.has('second') && !this.windUsed) {
+      // Second Wind: once a level the killing blow is survived, and nothing lands for a moment after
+      this.windUsed = true;
+      this.hp = 1;
+      this.rally = 0;
+      this.invuln = KNACKS.second.n;
+      w.fx.ring(b.x * CELL, this.centerY * CELL, 220, 0x7dffb0, 0.5, 0.9);
+      w.fx.slowmo(0.3, 0.35);
+      w.hud.toast('Second Wind. Not yet.', 2.4);
+    }
     this.hurtFlash = 1;
     const dir = b.x >= fromX ? 1 : -1;
     const px = b.x * CELL, py = this.centerY * CELL;
@@ -403,9 +428,11 @@ export class Player {
       // what the blade in hand adds: a stab in the back, a deeper cut into the poisoned
       const back = g.rule === 'backstab' && e.facing === f && e.state !== 'stun';
       const venom = g.rule === 'venom' && e.has('poison');
-      const dmg = s.dmg * this.edge * g.dmg * tm * (back ? 2 / g.dmg : 1) * (venom ? 1.5 : 1) * rnd(0.92, 1.08);
-      const res = e.hurt({ dmg, dirX: f, dirY, knock: s.knock, breach: s.breach, kind: 'sword', heavy: s.heavy, x: cx, y: cy, crit: back || venom }, w);
+      const rip = this.riposteT > 0 && this.has('riposte');
+      const dmg = s.dmg * this.edge * g.dmg * tm * (back ? 2 / g.dmg : 1) * (venom ? 1.5 : 1) * (rip ? KNACKS.riposte.n : 1) * rnd(0.92, 1.08);
+      const res = e.hurt({ dmg, dirX: f, dirY, knock: s.knock, breach: s.breach, kind: 'sword', heavy: s.heavy, x: cx, y: cy, crit: back || venom || rip }, w);
       if (res === 'miss') continue;
+      if (rip && res !== 'blocked') this.riposteT = 0;
       if (res === 'hit') {
         if (g.effect) e.afflict(g.effect, w, tm);
         if (g.rule === 'slag' && s.heavy) e.afflict('burn', w, tm);
@@ -658,6 +685,8 @@ export class Player {
     this.jumpT += dt;
     this.aimShowT -= dt;
     this.guardInv -= dt;
+    this.riposteT -= dt;
+    this.hasteT -= dt;
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.2);
     if (this.rally > 0) {
       this.rallyT -= dt;
@@ -684,7 +713,7 @@ export class Player {
       case 'normal': {
         const aiming = this.drawing || this.casting || this.guarding;
         const slow = aiming ? 0.5 : 1;
-        b.vx = approach(b.vx, ax * RUN * slow, (b.onGround ? (ax ? ACC_G : DEC_G) : ax ? ACC_A : DEC_A) * dt);
+        b.vx = approach(b.vx, ax * RUN * slow * (this.hasteT > 0 ? KNACKS.tailwind.n : 1), (b.onGround ? (ax ? ACC_G : DEC_G) : ax ? ACC_A : DEC_A) * dt);
         if (ax) this.facing = ax;
         this.comboT -= dt;
         if (this.comboT <= 0) this.nextAtk = 0;
@@ -886,7 +915,7 @@ export class Player {
             if (e.dead || !e.awake) continue;
             const dx = e.body.x - b.x;
             if (Math.abs(dx) < 2.7 && Math.abs(e.body.y - b.y) < 1.6) {
-              e.hurt({ dmg: 32 * grit, dirX: Math.sign(dx) || 1, dirY: -1, knock: 10, breach: 3, kind: 'slam', heavy: true, x: e.body.x, y: e.body.y - 0.4 }, w);
+              e.hurt({ dmg: 32 * grit * (this.has('landing') ? KNACKS.landing.n : 1), dirX: Math.sign(dx) || 1, dirY: -1, knock: 10, breach: 3, kind: 'slam', heavy: true, x: e.body.x, y: e.body.y - 0.4 }, w);
             }
           }
           w.pickups.smash(b.x - 2.4, b.y - 1.5, b.x + 2.4, b.y + 0.3, 0);

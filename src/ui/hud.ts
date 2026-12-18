@@ -4,7 +4,9 @@ import type { Player } from '../game/player';
 import { GEAR, gearName } from '../game/gear';
 import { STAT, STATS, Stat, hpGain, statMul } from '../game/stats';
 import { KNACKS } from '../game/perks';
-import { MARKS } from '../config';
+import { MARKS, META } from '../config';
+import { save } from '../game/save';
+import { UNLOCKS } from '../game/unlocks';
 
 const ICON: Record<string, string> = {
   sword: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6 16 30l-3-3L37 5z" fill="rgba(255,226,168,.25)"/><path d="m10 26 10 10M15 31 7 39M5 41l2-2"/></g></svg>',
@@ -35,6 +37,7 @@ export class Hud {
   private flasks!: HTMLElement;
   private statsEl!: HTMLElement;
   private knacksEl!: HTMLElement;
+  private kindleEl!: HTMLElement;
   private trialEl!: HTMLElement;
   private restStop = false;
   private knackIds: string[] = [];
@@ -59,7 +62,7 @@ export class Hud {
   private depthEl!: HTMLElement;
   private depthLine!: HTMLElement;
   private screen: HTMLElement | null = null;
-  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', stats: '', knacks: '', trial: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
+  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', stats: '', knacks: '', trial: '', kindle: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
   private toastT = 0;
   private promptWanted = '';
 
@@ -77,7 +80,7 @@ export class Hud {
       <div class="place">
         <h3 data-place>The Hollow Keep</h3>
         <p data-depthline>First descent</p>
-        <div><span class="keys" data-keys></span><span class="shards" data-shards>0</span></div>
+        <div><span class="keys" data-keys></span><span class="kindle" data-kindle></span><span class="shards" data-shards>0</span></div>
         <div class="foes" data-foes></div>
         <div class="trial" data-trial></div>
       </div>
@@ -107,6 +110,7 @@ export class Hud {
     this.flasks = el('[data-flasks]', r);
     this.statsEl = el('[data-stats]', r);
     this.knacksEl = el('[data-knacks]', r);
+    this.kindleEl = el('[data-kindle]', r);
     this.trialEl = el('[data-trial]', r);
     this.shards = el('[data-shards]', r);
     this.keysEl = el('[data-keys]', r);
@@ -201,6 +205,14 @@ export class Hud {
         this.shards.classList.add('bump');
       }
       L.shards = p.shards;
+    }
+    // kindling: what is carried and still at risk, and what the fire already holds
+    const kept = save.data.kindling, kd = META.enabled ? `${p.kindling}|${kept}` : '';
+    if (kd !== L.kindle) {
+      this.kindleEl.innerHTML = META.enabled && (p.kindling > 0 || kept > 0) ? `<b>${p.kindling}</b><i>${kept} kept</i>` : '';
+      this.kindleEl.classList.toggle('on', META.enabled && (p.kindling > 0 || kept > 0));
+      if (L.kindle) { this.kindleEl.classList.remove('bump'); void this.kindleEl.offsetWidth; this.kindleEl.classList.add('bump'); }
+      L.kindle = kd;
     }
     if (foes !== L.foes) {
       this.foes.textContent = this.restStop ? 'Nothing hunts here' : foes > 0 ? `${foes} still walk` : 'The keep is quiet';
@@ -334,6 +346,20 @@ export class Hud {
     this.screen = s;
   }
 
+  /** What the fire holds and where it is kept, for the title and death screens. */
+  private kept(): string {
+    if (!META.enabled) return '';
+    const d = save.data, n = UNLOCKS.filter(u => d.unlocked.includes(u.id)).length;
+    const where = { loading: 'Looking for your saved progress', cloud: 'Progress is saved', device: 'Progress is saved in this browser', none: 'Progress cannot be saved here: it lasts until this page is closed' }[save.status];
+    return `<p class="kept"><b>${d.kindling}</b> kindling in the fire &nbsp;&middot;&nbsp; <b>${n}</b> of ${UNLOCKS.length} unlocked${d.best ? ` &nbsp;&middot;&nbsp; deepest descent <b>${roman(d.best - 1)}</b>` : ''}<span>${where}</span></p>`;
+  }
+
+  /** Redraws the saved-progress line of whatever screen is up, when the save changes under it. */
+  refreshKept() {
+    const k = this.screen?.querySelector('.kept');
+    if (k) k.outerHTML = this.kept();
+  }
+
   title() {
     this.setScreen(`<div>
       <h1>Emberwake</h1>
@@ -343,10 +369,12 @@ export class Hud {
         <div><kbd>LMB</kbd> Sword</div><div><kbd>RMB</kbd> Off-hand</div><div><kbd>Q</kbd> Flask</div><div><kbd>E</kbd> Use</div>
       </div>
       <p class="go">Press any key</p>
+      ${this.kept()}
     </div>`, 'title');
   }
 
-  death(kills: number, shards: number, depth: number, seconds: number) {
+  /** `lost` is the kindling that fell with the hero, `purse` the embers kept for the next run. */
+  death(kills: number, shards: number, depth: number, seconds: number, lost = 0, purse = 0) {
     const m = Math.floor(seconds / 60), s = Math.floor(seconds % 60);
     this.setScreen(`<div>
       <h1>The fire goes out</h1>
@@ -354,11 +382,14 @@ export class Hud {
       <div class="tally">
         <div><b>${roman(depth)}</b>Depth</div><div><b>${kills}</b>Slain</div><div><b>${shards}</b>Embers</div><div><b>${m}:${String(s).padStart(2, '0')}</b>Time</div>
       </div>
+      ${lost > 0 || purse > 0 ? `<p class="sub lost">${lost > 0 ? `${lost} kindling never reached the fire.` : ''} ${purse > 0 ? `Your purse holds on to ${purse} embers.` : ''}</p>` : ''}
       <p class="go">Press R to rise again</p>
+      ${this.kept()}
     </div>`, 'death');
   }
 
-  pause(on: boolean, painterly: boolean, bloom: boolean, muted: boolean) {
+  /** `wipe` is 0, or 1 once Delete has been pressed and a second press would forget everything. */
+  pause(on: boolean, painterly: boolean, bloom: boolean, muted: boolean, wipe = 0) {
     if (!on) { this.setScreen(null); return; }
     this.setScreen(`<div>
       <h1 style="font-size:clamp(40px,6vw,88px)">Paused</h1>
@@ -366,6 +397,7 @@ export class Hud {
         <div><kbd>Esc</kbd> Resume</div><div><kbd>R</kbd> New run</div><div><kbd>M</kbd> Sound: ${muted ? 'off' : 'on'}</div>
         <div><kbd>O</kbd> Oil-paint filter: ${painterly ? 'on' : 'off'}</div><div><kbd>B</kbd> Bloom: ${bloom ? 'on' : 'off'}</div><div><kbd>S</kbd>+<kbd>Space</kbd> Drop / slam</div>
       </div>
+      ${META.enabled ? `<p class="wipe${wipe ? ' sure' : ''}"><kbd>Del</kbd> ${wipe ? 'Press again to forget every unlock and all kindling. This cannot be undone.' : 'Forget all saved progress'}</p>` : ''}
       ${this.knackIds.length ? `<ul class="known">${this.knackIds.map(k => `<li><b>${KNACKS[k].name}</b>${KNACKS[k].blurb}</li>`).join('')}</ul>` : ''}
     </div>`, 'pause');
   }
@@ -400,16 +432,17 @@ export class Hud {
   }
 
   /** Puts up a row of cards to choose one from. A card with a reason in `off` is shown but cannot be taken. */
-  cards(head: string, sub: string, cards: Card[], onPick: (i: number) => void, leave = 'leave') {
+  cards(head: string, sub: string, cards: Card[], onPick: (i: number) => void, leave = 'leave', grid = false) {
+    grid = grid || cards.length > 3;
     const html = cards.map((c, i) => `<button class="card${c.off ? ' off' : ''}" data-ui data-i="${i}" style="--c:${c.css}">
-        <kbd>${i + 1}</kbd><h4${c.title.length > 8 ? ' class="long"' : ''}>${c.title}</h4>${c.body}${c.off ? `<div class="why">${c.off}</div>` : ''}
+        ${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}<h4${c.title.length > 8 ? ' class="long"' : ''}>${c.title}</h4>${c.body}${c.off ? `<div class="why">${c.off}</div>` : ''}
       </button>`).join('');
     this.setScreen(`<div>
       <h2>${head}</h2>
       <p class="sub">${sub}</p>
-      <div class="cards">${html}</div>
-      <p class="go"><kbd>A</kbd><kbd>D</kbd> choose &nbsp; <kbd>E</kbd> take &nbsp; <kbd>Esc</kbd> ${leave}</p>
-    </div>`, 'choice');
+      <div class="cards${grid ? ' grid' : ''}">${html}</div>
+      <p class="go"><kbd>A</kbd><kbd>D</kbd>${grid ? '<kbd>W</kbd><kbd>S</kbd>' : ''} choose &nbsp; <kbd>E</kbd> take &nbsp; <kbd>Esc</kbd> ${leave}</p>
+    </div>`, grid ? 'choice wide' : 'choice');
     this.choiceN = cards.length;
     this.choiceOff = cards.map(c => !!c.off);
     this.choiceAt = Math.max(0, this.choiceOff.indexOf(false));
@@ -424,7 +457,21 @@ export class Hud {
   choiceMove(d: number) {
     if (!this.choiceN || !this.screen) return;
     this.choiceAt = (this.choiceAt + d + this.choiceN) % this.choiceN;
-    this.screen.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('sel', i === this.choiceAt));
+    this.screen.querySelectorAll('.card').forEach((c, i) => {
+      c.classList.toggle('sel', i === this.choiceAt);
+      // a long list scrolls to keep the chosen card in sight
+      if (i === this.choiceAt && c.parentElement?.classList.contains('grid')) c.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  /** Moves a row up or down in a grid of cards. */
+  choiceRow(d: number) {
+    if (!this.choiceN || !this.screen) return;
+    const cs = [...this.screen.querySelectorAll<HTMLElement>('.card')];
+    const cols = Math.max(1, cs.filter(c => c.offsetTop === cs[0].offsetTop).length), to = this.choiceAt + d * cols;
+    if (to < 0 || to >= this.choiceN) return;
+    this.choiceAt = to;
+    this.choiceMove(0);
   }
 
   choicePick(i = this.choiceAt) {

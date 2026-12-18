@@ -129,6 +129,34 @@ export const REST = {
   smithPerDepth: [25, 40],
   /** Knacks the tutor lays out; one may be learned at each stop. */
   knackOffers: 3,
+  /** Knacks a hero can hold at once; past that, a new one takes the place of an old one. 0 for no limit. */
+  knackCap: 4,
   /** Embers in each of the two vaults, least and most. */
   vaultEmbers: [40, 55],
+};
+
+/**
+ * Step 5: what lasts from one run to the next. Foes drop kindling; kindling carried is lost with the hero, and what
+ * reaches the Stoker at a rest stop is kept for good and buys unlocks there. `enabled: false` takes all of it out:
+ * nothing is locked, nothing drops, the Stoker stays away.
+ */
+export const META = {
+  enabled: true,
+  /** A foe drops one kindling this often; an elite always drops `eliteDrop`; each vault chest and cursed chest holds `chestDrop`. */
+  dropChance: 0.15,
+  eliteDrop: 3,
+  chestDrop: 2,
+  /** Gear that is not found until it has been unlocked (ids in the gear table), and what one costs. */
+  lockedGear: ['slag', 'pike', 'shiv', 'mirebow', 'twin', 'slaglock', 'pyre', 'blight', 'thorn', 'slam_poison'],
+  gearPrice: 5,
+  /** Knacks the Old Hand does not teach until they have been unlocked, and what one costs. */
+  lockedKnacks: ['wildfire', 'riposte', 'grudge', 'second', 'tailwind'],
+  knackPrice: 6,
+  /** One more flask at the start of every run, twice over. */
+  flaskPrice: [6, 12],
+  /** Embers kept through a death, in three sizes. */
+  purse: [60, 120, 200],
+  pursePrice: [5, 9, 14],
+  /** A fourth knack laid out by the Old Hand. */
+  lessonPrice: 10,
 };

@@ -1,7 +1,9 @@
 // The run: builds a level, steps the simulation at a fixed rate, and drives the camera, lighting and interface.
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT, REST, STEP, VIEW_CELLS_H } from '../config';
+import { CELL, DEPTH, LOADOUT, META, REST, STEP, VIEW_CELLS_H } from '../config';
+import { save } from '../game/save';
+import { extraFlasks, purseSize } from '../game/unlocks';
 import { clamp, damp, hash2, rnd } from '../core/util';
 import { Level } from '../level/Level';
 import { Chunks } from '../render/chunks';
@@ -23,7 +25,7 @@ import { Hud } from '../ui/hud';
 import type { World } from '../game/world';
 
 type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused' | 'choose';
-interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null; stats: Record<Stat, number>; slivers: number; knacks: string[] }
+interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null; stats: Record<Stat, number>; slivers: number; knacks: string[]; kindling: number }
 
 const params = new URLSearchParams(location.search);
 /** ?slow=0.25 runs the whole game at quarter speed, for studying animation and effects frame by frame. */
@@ -48,6 +50,9 @@ export class GameScene extends Phaser.Scene {
   private moved = 0;
   private seed = 1;
   private frameMs: number[] = [];
+  /** A run has been built but not yet given what the save grants every run. */
+  private owed = false;
+  private wipeArmed = 0;
 
   constructor() {
     super('game');
@@ -79,12 +84,18 @@ export class GameScene extends Phaser.Scene {
     window.addEventListener('keydown', e => {
       if (e.code === 'KeyM') { sfx.setMuted(!sfx.muted); this.refreshPause(); }
       if (this.mode === 'choose' && this.modeT > 0.12) {
-        if (/^Digit[1-3]$/.test(e.code)) this.w.hud.choicePick(+e.code.slice(5) - 1);
+        if (/^Digit[1-9]$/.test(e.code)) this.w.hud.choicePick(+e.code.slice(5) - 1);
         if (e.code === 'Enter') this.w.hud.choicePick();
       }
       if (this.mode !== 'paused') return;
       if (e.code === 'KeyO' && this.post) { this.post.setPainterly(!this.post.painterly); this.refreshPause(); }
       if (e.code === 'KeyB' && this.post) { this.post.setBloom(!this.post.bloomOn); this.refreshPause(); }
+      // Delete, twice within a few seconds, forgets everything saved
+      if (e.code === 'Delete' && META.enabled) {
+        if (this.clock - this.wipeArmed < 4 && this.wipeArmed > 0) { save.wipe(); this.wipeArmed = 0; this.w.hud.toast('Forgotten. The fire is cold.', 3); }
+        else this.wipeArmed = this.clock;
+        this.refreshPause();
+      }
     });
     const unlock = () => sfx.unlock();
     window.addEventListener('keydown', unlock);
@@ -92,6 +103,9 @@ export class GameScene extends Phaser.Scene {
 
     if (params.has('autostart')) this.begin();
     else hud.title();
+    // saved progress can arrive a moment after the game is up: the title shows it, and a run just begun is given its due
+    save.onChange = () => { hud.refreshKept(); this.grant(); };
+    (window as any).__save = save;
     document.querySelector('.loading')?.classList.add('off');
     (window as any).__w = this.w;
     (window as any).__scene = this;
@@ -136,7 +150,11 @@ export class GameScene extends Phaser.Scene {
       w.player.stats = { ...carry.stats };
       w.player.slivers = carry.slivers;
       w.player.knacks = carry.knacks.slice();
-    } else if (LOADOUT.start) w.player.equip(LOADOUT.start);
+      w.player.kindling = carry.kindling;
+    } else {
+      if (LOADOUT.start) w.player.equip(LOADOUT.start);
+      this.owed = true;
+    }
     w.enemies = level.mobs.map(m => makeEnemy(m, depth));
     w.shots = new Shots(w);
     w.pools = new Pools(w);
@@ -192,6 +210,22 @@ export class GameScene extends Phaser.Scene {
     this.shafts.length = 0;
   }
 
+  /**
+   * What the save grants at the start of every run: more flasks, and the embers a purse held on to. Given once per run,
+   * as soon as the save is known, as long as the run is still in its first minute.
+   */
+  private grant() {
+    const w = this.w, p = w.player;
+    if (!this.owed || this.mode === 'title' || save.status === 'loading' || !p) return;
+    this.owed = false;
+    if (!META.enabled || w.depthIndex > 0 || w.level.rest || w.levelT > 60 || p.dead) return;
+    const more = extraFlasks(), purse = save.takePurse();
+    p.maxFlasks += more;
+    p.flasks += more;
+    p.shards += purse;
+    if (more || purse) w.hud.toast(`The fire remembers: ${[more ? `${more} more flask${more > 1 ? 's' : ''}` : '', purse ? `${purse} embers from your purse` : ''].filter(Boolean).join(', ')}.`, 3.4);
+  }
+
   private begin() {
     const w = this.w;
     this.mode = 'play';
@@ -199,6 +233,7 @@ export class GameScene extends Phaser.Scene {
     w.sfx.unlock();
     w.hud.clearScreen();
     w.hud.show(true);
+    this.grant();
     w.hud.banner(w.level.biome.name, w.depthIndex === 0 && !w.level.rest ? 'Take up a weapon for the off-hand' : w.level.biome.line);
   }
 
@@ -222,7 +257,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private refreshPause() {
-    if (this.mode === 'paused') this.w.hud.pause(true, !!this.post?.painterly, !!this.post?.bloomOn, this.w.sfx.muted);
+    if (this.mode === 'paused') this.w.hud.pause(true, !!this.post?.painterly, !!this.post?.bloomOn, this.w.sfx.muted, this.wipeArmed > 0 && this.clock - this.wipeArmed < 4 ? 1 : 0);
   }
 
   // ---- camera ----------------------------------------------------------------------------------------------------------------
@@ -292,11 +327,14 @@ export class GameScene extends Phaser.Scene {
     if (this.mode === 'title') {
       if (inp.anyKey) { inp.endStep(); this.begin(); }
     } else if (this.mode === 'play') {
-      if (inp.hit('pause')) { this.mode = 'paused'; this.refreshPause(); inp.endStep(); }
+      if (inp.hit('pause')) { this.mode = 'paused'; this.wipeArmed = 0; this.refreshPause(); inp.endStep(); }
       else if (p.dead && p.deadT > 1.5) {
         this.mode = 'dead';
         this.modeT = 0;
-        w.hud.death(w.kills, p.shards, w.depthIndex, this.runTime);
+        // the run is over: what was carried is gone, but a purse holds on to some embers, and the save remembers how deep it went
+        const purse = META.enabled ? Math.min(purseSize(), p.shards) : 0;
+        if (META.enabled) save.endRun(w.depthIndex + 1, purse);
+        w.hud.death(w.kills, p.shards, w.depthIndex, this.runTime, META.enabled ? p.kindling : 0, purse);
       }
     } else if (this.mode === 'paused') {
       if (inp.hit('pause')) { this.mode = 'play'; w.hud.pause(false, false, false, false); }
@@ -305,6 +343,8 @@ export class GameScene extends Phaser.Scene {
     } else if (this.mode === 'choose') {
       if (inp.hit('left')) w.hud.choiceMove(-1);
       if (inp.hit('right')) w.hud.choiceMove(1);
+      if (inp.hit('up')) w.hud.choiceRow(-1);
+      if (inp.hit('down')) w.hud.choiceRow(1);
       if (this.modeT > 0.12 && (inp.hit('interact') || inp.hit('jump'))) w.hud.choicePick();
       else if (inp.hit('pause')) { this.mode = 'play'; w.hud.clearScreen(); }
       inp.endStep();
@@ -312,7 +352,7 @@ export class GameScene extends Phaser.Scene {
       if (inp.hit('restart') || (this.modeT > 1 && (inp.hit('jump') || inp.hit('interact')))) { w.hud.clearScreen(); this.restart(); return; }
     } else if (this.mode === 'descend') {
       if (this.modeT > 0.55) {
-        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, off: p.off, offTier: p.offTier, blade: p.blade, bladeTier: p.bladeTier, slam: p.slam, stats: { ...p.stats }, slivers: p.slivers, knacks: p.knacks.slice() };
+        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, off: p.off, offTier: p.offTier, blade: p.blade, bladeTier: p.bladeTier, slam: p.slam, stats: { ...p.stats }, slivers: p.slivers, knacks: p.knacks.slice(), kindling: p.kindling };
         // out of a level and into the rest stop after it, which remembers how the level went; out of that and one level down
         const rest = REST.enabled && !w.level.rest;
         if (!w.level.rest) w.last = { time: w.levelT, par: w.par, streak: w.bestStreak, need: w.need };

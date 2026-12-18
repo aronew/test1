@@ -668,6 +668,43 @@ function buildProps(tex: TexMap, rng: Rng) {
     ctx.fillStyle = '#9ff5e0'; ctx.beginPath(); ctx.arc(59, 46, 2.2, 0, TAU); ctx.arc(70, 46, 2.2, 0, TAU); ctx.fill();
   });
 
+  mk('npc_stoker', 200, 190, (ctx, r) => {
+    // the Stoker: short and wide under a broad hat, bent by the furnace carried on the back, a poker in hand
+    const ink = '#0d0e14';
+    // the furnace: an iron drum on a frame, its fire showing pale through the slats
+    painted(ctx, c => { roundRect(c, 18, 34, 74, 118, 14); }, 18, 34, 74, 118, [52, 56, 68], r, { edge: 0.9, rim: 0.4 });
+    ctx.fillStyle = ink; ctx.fillRect(12, 150, 86, 8); ctx.fillRect(22, 158, 8, 30); ctx.fillRect(80, 158, 8, 30);
+    const fire = ctx.createLinearGradient(0, 60, 0, 130);
+    fire.addColorStop(0, '#f4fbff'); fire.addColorStop(0.5, '#a8d0ff'); fire.addColorStop(1, '#5a86d8');
+    ctx.fillStyle = ink; ctx.fillRect(30, 56, 50, 76);
+    ctx.fillStyle = fire; for (let i = 0; i < 5; i++) ctx.fillRect(34, 60 + i * 14, 42, 8);
+    ctx.fillStyle = ink; ctx.fillRect(44, 10, 14, 26); ctx.fillRect(38, 6, 26, 8);
+    // straps over the shoulder
+    ctx.fillStyle = '#6c5a44'; ctx.fillRect(86, 84, 34, 7);
+    // robe
+    painted(ctx, c => { c.moveTo(92, 82); c.quadraticCurveTo(124, 66, 156, 84); c.lineTo(166, 186); c.lineTo(84, 186); c.closePath(); }, 84, 70, 82, 116, [74, 62, 54], r, { edge: 0.85, rim: 0.35 });
+    painted(ctx, c => { c.moveTo(94, 126); c.lineTo(160, 126); c.lineTo(162, 140); c.lineTo(92, 140); c.closePath(); }, 92, 126, 70, 14, [58, 84, 132], r, { edge: 0.7 });
+    // the arm and the poker, held out in front
+    painted(ctx, c => { c.moveTo(140, 90); c.lineTo(158, 92); c.lineTo(176, 118); c.lineTo(166, 128); c.lineTo(142, 110); c.closePath(); }, 140, 90, 36, 38, [84, 72, 62], r, { edge: 0.8, rim: 0.3 });
+    ctx.save(); ctx.translate(170, 122); ctx.rotate(0.5);
+    ctx.fillStyle = ink; ctx.fillRect(-4, -52, 8, 112);
+    ctx.fillStyle = '#8a92a6'; ctx.fillRect(-2, -50, 4, 108);
+    ctx.fillStyle = '#d8ecff'; ctx.fillRect(-2, 46, 4, 12);
+    ctx.restore();
+    // head: a wide hat pulled low, a pale light under the brim
+    ctx.fillStyle = '#07080c'; ctx.beginPath(); ctx.ellipse(126, 66, 17, 13, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#cfe6ff'; ctx.beginPath(); ctx.arc(131, 68, 2.2, 0, TAU); ctx.arc(139, 68, 2.2, 0, TAU); ctx.fill();
+    painted(ctx, c => { c.moveTo(84, 60); c.quadraticCurveTo(126, 40, 170, 60); c.quadraticCurveTo(126, 68, 84, 60); c.closePath(); }, 84, 44, 86, 22, [92, 80, 68], r, { edge: 0.9, rim: 0.5 });
+    painted(ctx, c => { c.moveTo(106, 54); c.quadraticCurveTo(126, 22, 146, 54); c.closePath(); }, 106, 30, 40, 26, [92, 80, 68], r, { edge: 0.9, rim: 0.5 });
+  });
+  mk('kindle', 40, 52, ctx => {
+    // kindling: a tongue of pale flame, white so the game can tint it
+    const tongue = (s: number) => { ctx.beginPath(); ctx.moveTo(20, 26 - 24 * s); ctx.bezierCurveTo(20 + 16 * s, 26 - 6 * s, 20 + 15 * s, 26 + 22 * s, 20, 26 + 22 * s); ctx.bezierCurveTo(20 - 15 * s, 26 + 22 * s, 20 - 13 * s, 26 + 2 * s, 20 - 5 * s, 26 - 4 * s); ctx.bezierCurveTo(20 - 3 * s, 26 - 12 * s, 20 - 1 * s, 26 - 16 * s, 20, 26 - 24 * s); ctx.closePath(); ctx.fill(); };
+    ctx.fillStyle = '#0d0e14'; tongue(1);
+    ctx.fillStyle = '#c8c8c8'; tongue(0.82);
+    ctx.fillStyle = '#ffffff'; ctx.save(); ctx.translate(0, 7); tongue(0.5); ctx.restore();
+  });
+
   // ---- weapons (pickups and HUD icons) ----
   mk('w_sword', 72, 72, ctx => {
     // a plain blade, point up and to the right

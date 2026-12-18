@@ -131,7 +131,9 @@ dressed like the district that comes next. It holds:
 - **the Temperer**, a smith who lifts the blade or the off-hand piece one tier for embers: 60 to `+` and 120 to `++`
   after the first level, 25 and 40 more for each level down. A plain shield has nothing to temper;
 - **the Old Hand**, who lays out three **knacks** and teaches one, free, at each stop. A knack is a small standing rule
-  that stays for the run; the pause screen lists the ones learned;
+  that stays for the run; the pause screen lists the ones learned. The hero holds four at most: with four learned, a
+  new one takes the place of one you pick;
+- **the Stoker**, by the way in, who keeps what lasts between runs (see *What lasts* below);
 - **the swift door**, which opens only if the level before was finished inside its time, six seconds for each of its
   rooms (a little over three minutes for a usual level). Its vault holds a full Mark and embers;
 - **the unscathed door**, which opens only if the level before saw a run of kills with no wound between them: 10 on the
@@ -139,7 +141,7 @@ dressed like the district that comes next. It holds:
   spikes included, does. Its vault holds a `++` piece, two slivers and embers.
 
 The clock and the run of kills show under the place name while a level is played, and the rest stop shows how the level
-went. The eight knacks so far:
+went. The eight knacks the Old Hand always knows:
 
 | Knack | What it does |
 |---|---|
@@ -151,14 +153,55 @@ went. The eight knacks so far:
 | Deep Draught | one more flask, and each draught heals 30% more |
 | Magpie | foes drop 35% more embers |
 | Cornered | under a third of your life, your blows do 30% more |
+| Open Wounds | the blade does 25% more to a foe that is bleeding, poisoned or burning |
+| Long Shot | arrows, shots and sigils do 30% more from beyond eight paces |
+| Hard Landing | the slam does 40% more |
+
+Five more have to be bought from the Stoker before the Old Hand will teach them:
+
+| Knack | What it does |
+|---|---|
+| Wildfire | a foe that dies burning leaves the floor burning |
+| Riposte | after a parry or a roll through a blow, the next blade hit within three seconds does double |
+| Grudge | after a wound you have three times as long to win the life back by striking |
+| Second Wind | once a level, a blow that would kill leaves you standing on a sliver of life |
+| Tailwind | after a kill you run a quarter faster for four seconds |
 
 In each level one side passage is shut by a **paid door** (60 embers on the first level, 25 more per level down); the
 strongbox behind it always holds a gun or a sigil, at `+` or better.
 
 The door prices, the time allowed, the run asked for, the smith's prices and the vaults' embers are in `REST` in
 `src/config.ts` (`enabled: false` there sends the hero straight from level to level, as before). The knacks and their
-numbers are one table in `src/game/perks.ts`. The rest stop's layout and the paid door's place in a level are level
+numbers are one table in `src/game/perks.ts`; the most that can be held is `REST.knackCap`. The rest stop's layout and the paid door's place in a level are level
 scripts: `rest` in `tools/levelkit/scripts/recipes.js`, and `paid` in `themes.js`.
+
+### What lasts
+
+Foes sometimes drop **kindling**, a pale blue flame (about one in seven; an elite always drops three, and cursed chests
+and the two vaults hold two). Carried kindling is lost if you fall. Handed to the Stoker at a rest stop it goes into
+the fire and stays there, and the fire buys things that hold for every run after:
+
+| What | Kindling | What it gives |
+|---|---|---|
+| A Deeper Flask, then II | 6, 12 | every run starts with one more flask (two with both) |
+| Ember Purse, then II and III | 5, 9, 14 | up to 60, 120, 200 embers stay with you when you fall, and start the next run |
+| A Longer Lesson | 10 | the Old Hand lays out four knacks instead of three |
+| ten pieces of gear | 5 each | the piece can turn up in chests from then on: Slagbrand, Longarm, Backbiter, Mirebow, Twinstring, Slaglock, Pyre Sigil, Blight Sigil, Thornplate, Blight Brand |
+| five knacks | 6 each | the Old Hand can teach it: Wildfire, Riposte, Grudge, Second Wind, Tailwind |
+
+All of it comes to 136 kindling. Until a piece is bought it does not drop, so a first run finds a narrower set of gear
+than before this step.
+
+The kindling in the fire, what has been bought, the purse and the deepest level reached are saved. In the artifact they
+are kept in the artifact's own store, private to each person who plays; anywhere else they are kept in the browser on
+that device. The title and death screens say which. On the pause screen, Delete pressed twice forgets all of it.
+
+The drop odds, the prices and the lists of what is locked are `META` in `src/config.ts`. Emptying `lockedGear` and
+`lockedKnacks` there puts every piece and knack back in play from the start; `enabled: false` takes kindling, the
+Stoker and the saved boons out altogether. The save itself is `src/game/save.ts`, and the list of what the Stoker sells
+is `src/game/unlocks.ts`.
+
+There is no door for a level finished without a wound yet: that one waits for bosses.
 
 Behind the rooms the station shows in three ways: through window frames cut into the wall, past open bays where a
 section of wall is gone, and in gantry rooms that have no wall at all, only framework. Open decks stand right out in it.
@@ -217,6 +260,7 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 | `src/game/player.ts`, `body.ts`, `poses.ts` | movement, the sword combo, the off-hand weapons, the hero's poses |
 | `src/game/stats.ts` | the three stats: names, colours, damage per point, life per point |
 | `src/game/perks.ts` | the knacks taught at rest stops, and their numbers |
+| `src/game/save.ts`, `unlocks.ts` | what is kept between runs, and what the Stoker sells |
 | `src/game/gear.ts`, `hazards.ts` | the table of blades, bows, guns, sigils, shields and slam brands; lasting effects; burning and poisoned floor |
 | `src/game/enemies.ts` | the husk, archer, warden and moth |
 | `src/game/fx.ts` | blood that lands and stays, sparks, slashes, gibs, shake, hit-stop |

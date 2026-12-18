@@ -2,17 +2,19 @@
 // and the fixtures the hero can use (weapon pedestals, chests, the fountain, waystones, the way down).
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT, MARKS, REST } from '../config';
+import { CELL, DEPTH, LOADOUT, MARKS, META, REST } from '../config';
 import { Rng, TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
 import { STAT, STATS, Stat } from './stats';
 import { GEAR, TIER_MULT, gearName, lootIds } from './gear';
 import { KNACKS } from './perks';
+import { save } from './save';
+import { boon, forSale, gearOpen, knackOpen } from './unlocks';
 import { Card, clock } from '../ui/hud';
 import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway } from '../render/kit';
 import type { Gate } from '../level/Level';
 import type { World } from './world';
 
-type ThingKind = 'pedestal' | 'chest' | 'fountain' | 'tele' | 'door' | 'loot' | 'shop' | 'gate' | 'mark' | 'sliver' | 'smith' | 'tutor';
+type ThingKind = 'pedestal' | 'chest' | 'fountain' | 'tele' | 'door' | 'loot' | 'shop' | 'gate' | 'mark' | 'sliver' | 'smith' | 'tutor' | 'stoker' | 'kindle';
 interface Thing {
   kind: ThingKind;
   x: number; y: number; // centre, floor line (cells)
@@ -48,7 +50,9 @@ const lerpTint = (c: number) => ((((c >> 16) & 255) + 255) >> 1) << 16 | ((((c >
 /** Pickup picture by the kind of weapon a piece handles like. */
 /** The light in each door's lock: a key's, a paid door's, and the two a rest stop keeps for the swift and the unscathed. */
 const GATE_TINT: Record<string, number> = { lock: 0xffc060, paid: 0xffa030, speed: 0x8fffe0, streak: 0xff7a6a };
-/** The rest stop's two figures are painted larger than they stand. */
+/** The colour of kindling, and of the fire the Stoker carries. */
+const KINDLE = 0xa8d0ff;
+/** The rest stop's figures are painted larger than they stand. */
 const NPC_SCALE = 0.56;
 const css = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const ICON_KEY: Record<string, string> = { sword: 'w_sword', bow: 'w_bow', gun: 'w_gun', cast: 'w_cast', shield: 'w_shield', slam: 'w_brand' };
@@ -181,8 +185,20 @@ export class Pickups {
         this.things.push(t);
       } else this.secrets.push({ gate: g, img: gi });
     }
-    // a rest stop holds no Marks of its own and hands out no weapons
-    if (L.rest) return;
+    // a rest stop holds no Marks of its own and hands out no weapons; the Stoker waits just inside its door
+    if (L.rest) {
+      const sy = Math.round(L.start.y) - 1, sx = Math.floor(L.start.x), home = L.roomOf(sx, sy);
+      const ok = (cx: number) => L.standable(cx, sy) && L.solid(cx, sy + 1) && L.at(cx, sy - 1) === 0 && L.roomOf(cx, sy) === home;
+      const off = META.enabled ? [5, 6, 7, 4, -5, -6, -7, -4, 8, -8, 3, -3].find(o => ok(sx + o - 1) && ok(sx + o) && ok(sx + o + 1)) : undefined;
+      if (off !== undefined) {
+        const x = sx + off + 0.5, y = sy + 1;
+        // the furnace is on the Stoker's back, away from whoever comes in
+        const fig = img('npc_stoker', x, y + 0.04, DEPTH.interact).setScale(NPC_SCALE).setFlipX(off > 0);
+        const glow = img('glow', x, y - 1, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(KINDLE).setScale(1.3).setAlpha(0.3);
+        this.things.push(this.thing('stoker', x, y, [fig, glow]));
+      }
+      return;
+    }
     // Marks and slivers lie at the loot spots the level kit leaves in its fight rooms: the full Mark in the deepest room,
     // the rest spread over as many other rooms as there are
     const rng = new Rng((L.seed ^ 0x5bd1e995) >>> 0);
@@ -269,6 +285,18 @@ export class Pickups {
     this.things.push(t);
   }
 
+  /** Kindling let go at (x, y): it settles on the floor below and is picked up by walking over it. */
+  dropKindling(x: number, y: number, n: number) {
+    const scene = this.w.scene;
+    for (let i = 0; i < n; i++) {
+      const at = this.floorAt(x + (i - (n - 1) / 2) * 0.7, y);
+      this.things.push(this.thing('kindle', at.x, at.y, [
+        scene.add.image(at.x * CELL, (at.y - 0.7) * CELL, 'kindle').setDepth(DEPTH.emissive - 0.5).setScale(0.55).setTint(KINDLE),
+        scene.add.image(at.x * CELL, (at.y - 0.7) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(KINDLE).setScale(0.5).setAlpha(0.5),
+      ]));
+    }
+  }
+
   /** Slivers shaken loose at (x, y): they come to rest on the floor below, a step apart. */
   dropSlivers(x: number, y: number, n: number) {
     for (let i = 0; i < n; i++) {
@@ -304,7 +332,7 @@ export class Pickups {
   /** Drops a piece of gear the hero does not hold, of one of these kinds, on the floor at (x, y). False if there is none to give. */
   dropGear(x: number, y: number, kinds: string[], bonus = 0, plain = false): boolean {
     const p = this.w.player;
-    const ids = Object.keys(GEAR).filter(id => kinds.includes(GEAR[id].kind) && (plain || !GEAR[id].base) && id !== p.blade && id !== p.off && id !== p.slam);
+    const ids = Object.keys(GEAR).filter(id => kinds.includes(GEAR[id].kind) && (plain || !GEAR[id].base) && gearOpen(id) && id !== p.blade && id !== p.off && id !== p.slam);
     if (!ids.length) return false;
     const id = pick(ids);
     const at = this.floorAt(x, y);
@@ -476,6 +504,8 @@ export class Pickups {
       this.askSmith(t);
     } else if (t.kind === 'tutor') {
       this.askTutor(t);
+    } else if (t.kind === 'stoker') {
+      this.askStoker(t);
     } else if (t.kind === 'gate') {
       const kind = t.gate!.kind, last = w.last;
       let said = 'The gate gives.';
@@ -522,6 +552,7 @@ export class Pickups {
         p.edge += 0.15;
         this.dropLoot(this.beside(t), t.y, 1);
         this.dropSlivers(t.x, t.y, MARKS.cursedSlivers);
+        if (META.enabled) this.dropKindling(t.x, t.y, META.chestDrop);
         this.dropShards(t.x, t.y - 0.8, rndInt(30, 40));
         fx.blood(px, py - 30, 0, -1, 1.2, 1);
         fx.ring(px, py, 220, 0xc080ff, 0.5, 0.9);
@@ -531,12 +562,14 @@ export class Pickups {
         // the swift door's vault: a whole Mark
         this.addMark(this.beside(t), t.y, STATS);
         this.dropShards(t.x, t.y - 0.8, rndInt(REST.vaultEmbers[0], REST.vaultEmbers[1]));
+        if (META.enabled) this.dropKindling(t.x, t.y, META.chestDrop);
         w.hud.toast('For the quick: a Mark, and embers.', 3);
       } else if (t.item === 'streak') {
         // the unscathed door's vault: a piece of the finest make, and half a Mark in slivers
         this.dropGear(this.beside(t), t.y, ['sword', 'bow', 'shield'], 2);
         this.dropSlivers(t.x, t.y, 2);
         this.dropShards(t.x, t.y - 0.8, rndInt(REST.vaultEmbers[0], REST.vaultEmbers[1]));
+        if (META.enabled) this.dropKindling(t.x, t.y, META.chestDrop);
         w.hud.toast('For the unhurt: arms of the finest make.', 3);
       }
       t.imgs[0].setTexture('p_chestOpen');
@@ -631,14 +664,28 @@ export class Pickups {
     const w = this.w, p = w.player;
     if (!this.knackOffer) {
       const rng = new Rng((w.level.seed ^ 0x2545f491) >>> 0);
-      this.knackOffer = Object.keys(KNACKS).filter(k => !p.has(k)).map(k => ({ k, r: rng.next() })).sort((a, b) => a.r - b.r).slice(0, REST.knackOffers).map(o => o.k);
+      this.knackOffer = Object.keys(KNACKS).filter(k => !p.has(k) && knackOpen(k)).map(k => ({ k, r: rng.next() })).sort((a, b) => a.r - b.r).slice(0, REST.knackOffers + (boon('lesson') ? 1 : 0)).map(o => o.k);
     }
     const offer = this.knackOffer;
     if (!offer.length) { this.deny('The Old Hand has nothing left to teach you.'); return; }
     const cards: Card[] = offer.map(k => ({ title: KNACKS[k].name, css: css(KNACKS[k].tint), off: '', body: `<p>${KNACKS[k].blurb}</p>` }));
-    this.onAsk?.(done => w.hud.cards('The Old Hand', `One knack, and it stays with you. You know ${p.knacks.length ? p.knacks.map(k => KNACKS[k].name).join(', ') : 'none yet'}.`, cards, i => {
+    const full = REST.knackCap > 0 && p.knacks.length >= REST.knackCap;
+    const sub = full ? `You hold ${REST.knackCap} knacks, as many as anyone can. Learn another and one of them gives way.`
+      : `One knack, and it stays with you. You know ${p.knacks.length ? p.knacks.map(k => KNACKS[k].name).join(', ') : 'none yet'}.`;
+    this.onAsk?.(done => w.hud.cards('The Old Hand', sub, cards, i => {
+      const k = offer[i];
+      // a full head: choose which knack makes room
+      if (full) {
+        const held = p.knacks.slice();
+        w.hud.cards('Which gives way?', `To make room for ${KNACKS[k].name}.`, held.map(h => ({ title: KNACKS[h].name, css: css(KNACKS[h].tint), off: '', body: `<p>${KNACKS[h].blurb}</p>` })), j => {
+          p.forget(held[j]);
+          taught(k, done);
+        }, 'keep them all');
+      } else taught(k, done);
+    }));
+    const taught = (k: string, done: () => void) => {
       done();
-      const k = offer[i], c = KNACKS[k].tint, px = t.x * CELL, py = (t.y - 1.2) * CELL, fx = w.fx;
+      const c = KNACKS[k].tint, px = t.x * CELL, py = (t.y - 1.2) * CELL, fx = w.fx;
       p.learn(k);
       t.used = true;
       fx.ring(px, py, 170, c, 0.5, 0.9);
@@ -646,7 +693,42 @@ export class Pickups {
       fx.light(px, py, 480, c, 1.2, 0.5);
       w.sfx.play('pickup', 1, 0.75);
       w.hud.toast(`${KNACKS[k].name}. ${KNACKS[k].blurb}`, 3.6);
-    }));
+    };
+  }
+
+  /** The Stoker takes the kindling carried into the fire, for good, and sells what the fire has earned. */
+  private askStoker(t: Thing) {
+    const w = this.w, p = w.player, fx = w.fx, px = t.x * CELL, py = (t.y - 1.1) * CELL;
+    const brought = p.kindling;
+    if (brought > 0) {
+      save.bank(brought);
+      p.kindling = 0;
+      fx.ring(px, py, 150, KINDLE, 0.45, 0.9);
+      for (let n = 0; n < 18; n++) fx.ember(px + rnd(-26, 26), py + rnd(-30, 40), rnd(-60, 60), -rnd(60, 220), 1.1, KINDLE, 1.5);
+      fx.light(px, py, 460, KINDLE, 1.2, 0.5);
+      w.sfx.play('pickup', 0.9, 0.7);
+    }
+    const said = brought > 0 ? `${brought} kindling goes into the fire, and stays there whatever becomes of you. ` : '';
+    const show = (done: () => void, lead: string) => {
+      const list = forSale(), have = save.data.kindling;
+      if (!list.length) { done(); w.hud.toast(`${lead}The fire holds ${have} kindling, and there is nothing left to buy with it.`, 3.4); return; }
+      const cards: Card[] = list.map(u => ({
+        title: u.name, css: css(lerpTint(u.tint)), off: have < u.price ? `${u.price - have} short` : '',
+        body: `<div class="tag">${u.tag}</div><p>${u.blurb}</p><div class="life cost">${u.price} kindling</div>`,
+      }));
+      w.hud.cards('The Stoker', `${lead}The fire holds <b>${have}</b> kindling. What it buys is yours in every run to come.`, cards, i => {
+        const u = list[i];
+        if (!save.buy(u.id, u.price)) return;
+        fx.ring(px, py, 190, u.tint, 0.5, 0.9);
+        fx.light(px, py, 520, u.tint, 1.3, 0.6);
+        w.sfx.play('pickup', 1, 0.6);
+        w.sfx.play('clang', 0.5, 1.5);
+        // the stall stays open: the list is laid out again without what was bought
+        show(done, `${u.name}, for good. `);
+      }, 'leave', true);
+    };
+    this.onAsk?.(done => show(done, said));
+    if (!this.onAsk && brought > 0) w.hud.toast(said, 3);
   }
 
   private takeSliver(t: Thing) {
@@ -689,6 +771,8 @@ export class Pickups {
       }
       case 'smith': return 'Have the Temperer work on your arms';
       case 'tutor': return 'Learn a knack from the Old Hand';
+      case 'stoker': return p.kindling > 0 ? `Hand ${p.kindling} kindling to the Stoker` : 'See what the Stoker keeps';
+      case 'kindle': return '';
       case 'fountain': return 'Drink';
       case 'tele': return this.teles.length > 1 ? 'Step through the waystone' : '';
       case 'door': return t.item === 'sealed' ? 'Descend by the sealed way' : 'Descend';
@@ -744,6 +828,19 @@ export class Pickups {
         if (Math.abs(t.x - b.x) < 0.9 && Math.abs(t.y - b.y) < 1.4) this.takeSliver(t);
         continue;
       }
+      if (t.kind === 'kindle') {
+        if (Math.abs(t.x - b.x) < 0.9 && Math.abs(t.y - b.y) < 1.4) {
+          t.used = true;
+          for (const i of t.imgs) i.destroy();
+          t.imgs.length = 0;
+          p.kindling++;
+          fx.ring(t.x * CELL, (t.y - 0.7) * CELL, 60, KINDLE, 0.3, 0.8);
+          for (let n = 0; n < 6; n++) fx.ember(t.x * CELL + rnd(-8, 8), (t.y - 0.7) * CELL, rnd(-50, 50), -rnd(40, 150), 0.8, KINDLE, 1.2);
+          w.sfx.play('pickup', 0.6, 1.8);
+          if (p.kindling === 1) w.hud.toast('Kindling. Carry it to a rest stop and it is kept; fall, and it is lost.', 3.6);
+        }
+        continue;
+      }
       const d = Math.abs(t.x - b.x) + Math.abs(t.y - b.y) * 0.6;
       if (d < bestD && Math.abs(t.y - b.y) < 1.6) { bestD = d; best = t; }
     }
@@ -793,6 +890,18 @@ export class Pickups {
         const cx = t.x * CELL, cy = (t.y - 0.8 + Math.sin(t.t * 2.6) * 0.08) * CELL, c = STAT[STATS[Math.floor(t.t * 1.5) % 3]].color;
         t.imgs[0].setPosition(cx, cy).setRotation(t.t * 1.2);
         t.imgs[1].setPosition(cx, cy).setTint(c).setAlpha(0.45 + 0.2 * Math.sin(t.t * 4));
+      }
+      if (t.kind === 'kindle' && !t.used && near) {
+        const cx = t.x * CELL, cy = (t.y - 0.7 + Math.sin(t.t * 3) * 0.07) * CELL;
+        t.imgs[0].setPosition(cx, cy).setScale(0.55, 0.55 * (1 + 0.1 * Math.sin(t.t * 9)));
+        t.imgs[1].setPosition(cx, cy).setAlpha(0.4 + 0.2 * Math.sin(t.t * 5));
+      } else if (t.kind === 'stoker' && near) {
+        // the furnace breathes on the Stoker's back
+        const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL - f * 25, hy = t.y * CELL - 53, k = 0.8 + 0.2 * Math.sin(t.t * 3.1) * Math.sin(t.t * 1.3);
+        t.imgs[0].setScale(NPC_SCALE, NPC_SCALE * (1 + 0.012 * Math.sin(t.t * 1.5)));
+        t.imgs[1].setPosition(hx, hy).setAlpha(0.34 * k);
+        w.lighting.add(hx, hy, 280, KINDLE, 0.32 * k);
+        if (Math.random() < 0.1) fx.ember(hx + rnd(-10, 10), hy - 30, rnd(-14, 14), -rnd(40, 110), 1, KINDLE, 1);
       }
       if (t.kind === 'smith' && near) {
         // breathing, and the bar on the anvil throwing its light

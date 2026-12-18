@@ -1,9 +1,9 @@
 // The keep's garrison. One shared brain shape (notice, close in, telegraph, strike, recover) with four bodies:
 // the husk claws, the archer keeps its distance, the warden hides behind a shield, the moth spits from the air.
 
-import { CORNERED_AT, KNACKS } from './perks';
+import { CORNERED_AT, KNACKS, LONGSHOT_AT, TAILWIND_SECS } from './perks';
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT, MARKS } from '../config';
+import { CELL, DEPTH, LOADOUT, MARKS, META } from '../config';
 import { Level, MobSpawn } from '../level/Level';
 import { approach, clamp, clamp01, lerp, rnd, rndInt, TAU } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
@@ -218,7 +218,10 @@ export abstract class Enemy {
     const stunned = this.state === 'stun';
     // knacks: the first blow on an unhurt foe, and any blow from a hero with their back to the wall
     const p = w.player;
-    const knack = (this.hp >= this.maxHp && p.has('first') ? KNACKS.first.n : 1) * (p.hp < p.maxHp * CORNERED_AT && p.has('cornered') ? KNACKS.cornered.n : 1);
+    const ailing = this.ailT.bleed > 0 || this.ailT.poison > 0 || this.ailT.burn > 0;
+    const far = hit.kind !== 'sword' && hit.kind !== 'slam' && Math.hypot(b.x - p.body.x, b.y - p.body.y) > LONGSHOT_AT;
+    const knack = (this.hp >= this.maxHp && p.has('first') ? KNACKS.first.n : 1) * (p.hp < p.maxHp * CORNERED_AT && p.has('cornered') ? KNACKS.cornered.n : 1)
+      * (hit.kind === 'sword' && ailing && p.has('wounds') ? KNACKS.wounds.n : 1) * (far && p.has('longshot') ? KNACKS.longshot.n : 1);
     const dmg = Math.max(1, Math.round(hit.dmg * (stunned ? 1.5 : 1) * knack));
     this.hp -= dmg;
     this.hpShow = 3;
@@ -256,6 +259,13 @@ export abstract class Enemy {
     w.pickups.dropShards(b.x, b.y - b.h / 2, Math.round(this.shardsDrop * rnd(0.8, 1.25) * (this.elite ? 3 : 1) * (w.player.has('magpie') ? KNACKS.magpie.n : 1)), hit.dirX);
     if (this.elite && Math.random() < LOADOUT.eliteGearChance) w.pickups.dropLoot(b.x, b.y, 1);
     if (this.elite) w.pickups.dropSlivers(b.x, b.y, MARKS.eliteSlivers);
+    // kindling for the fire: now and then from anyone, always from an elite
+    if (META.enabled) {
+      const n = this.elite ? META.eliteDrop : Math.random() < META.dropChance ? 1 : 0;
+      if (n) w.pickups.dropKindling(b.x, b.y, n);
+    }
+    if (this.ailT.burn > 0 && w.player.has('wildfire')) w.pools.spawn(b.x, b.y, 1.7, 'burn', KNACKS.wildfire.n, Math.max(1, this.ailP.burn));
+    if (w.player.has('tailwind')) w.player.hasteT = TAILWIND_SECS;
     w.kills++;
     w.streak++;
     if (w.streak > w.bestStreak) w.bestStreak = w.streak;
