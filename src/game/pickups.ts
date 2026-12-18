@@ -11,6 +11,7 @@ import { save } from './save';
 import { boon, forSale, gearOpen, knackOpen } from './unlocks';
 import { Card, clock } from '../ui/hud';
 import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway, washedTexture } from '../render/kit';
+import { wildSprites } from '../render/wildart';
 import type { Gate } from '../level/Level';
 import type { RGB } from '../level/districts';
 import type { World } from './world';
@@ -46,6 +47,8 @@ interface Deco { img: Phaser.GameObjects.Image; x: number; y: number }
 const PS = CELL / U;
 /** What flies off each thing that breaks: chips, dust. */
 const BREAK_TINT: Record<string, [number, number]> = { crate: [0x66704e, 0x7d8468], barrel: [0x4a7f7c, 0x5f8280], urn: [0xc9a45a, 0xb89a60] };
+/** The same outside the station, where they are timber and clay. */
+const WILD_BREAK_TINT: Record<string, [number, number]> = { crate: [0x8a6348, 0xa57854], barrel: [0x6f503c, 0xa57854], urn: [0x8a6046, 0xb08060] };
 /** A tint halfway to white, so a coloured piece still reads as the thing it is. */
 const lerpTint = (c: number) => ((((c >> 16) & 255) + 255) >> 1) << 16 | ((((c >> 8) & 255) + 255) >> 1) << 8 | (((c & 255) + 255) >> 1);
 /** Pickup picture by the kind of weapon a piece handles like. */
@@ -72,6 +75,9 @@ export class Pickups {
   private secrets: { gate: Gate; img: Phaser.GameObjects.Image }[] = [];
   /** A dressing texture in this district's colours. */
   private wtex: (key: string) => string = k => k;
+  private chips = BREAK_TINT;
+  /** A station fixture as it stands in this district: its own colours in the station, weathered to the place outside it. */
+  private ftex: (key: string) => string = k => k;
   private lampTint: [number, number] = [0x8ff5dc, 0xffb65a];
   /** An arena's doors: open until the fight starts, shut until it is won. */
   private arenaGates: { gate: Gate; img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image }[] = [];
@@ -91,12 +97,17 @@ export class Pickups {
 
     // ---- dressing, in the district's colours: fittings take the wash the walls took, lamps the colour of their light
     const look = L.look;
-    const wtex = this.wtex = (key: string) => washedTexture(scene, key, look.wash, look.washAmt, look.tone);
-    const lampTex = (key: string, c: RGB) => look.id === 'decks' ? key : washedTexture(scene, key, css(rgbInt(c)), 0.92);
+    // a place that is not the station has fittings of its own, already in its colours
+    const own = look.wild ? wildSprites(scene, look) : null;
+    const relic = look.wild?.relic;
+    const ftex = this.ftex = relic ? (key: string) => washedTexture(scene, key, relic, 0.8) : (key: string) => key;
+    this.chips = own ? WILD_BREAK_TINT : BREAK_TINT;
+    const wtex = this.wtex = own ?? ((key: string) => washedTexture(scene, key, look.wash, look.washAmt, look.tone));
+    const lampTex = (key: string, c: RGB) => own ? own(key) : look.id === 'decks' ? key : washedTexture(scene, key, css(rgbInt(c)), 0.92);
     this.lampTint = [rgbInt(look.strip), rgbInt(look.caged)];
     for (const p of L.props) {
       if (p.kind === 'torch') {
-        this.deco.push({ img: prop(lampTex(p.variant ? 'p_lamp1' : 'p_lamp0', p.variant ? look.caged : look.strip), p.x, p.y, DEPTH.backProps, 0.5, p.variant ? ANCHOR.cagedLampY : 0.5), x: p.x, y: p.y });
+        this.deco.push({ img: prop(lampTex(p.variant ? 'p_lamp1' : 'p_lamp0', p.variant ? look.caged : look.strip), p.x, p.y, DEPTH.backProps, 0.5, p.variant && !own ? ANCHOR.cagedLampY : 0.5), x: p.x, y: p.y });
         this.addLamp(p.x, p.y, 1, true, p.variant === 1);
       } else if (p.kind === 'chain') {
         const len = p.len ?? 2;
@@ -121,7 +132,7 @@ export class Pickups {
     for (const m of L.markers) {
       const x = m.x + 0.5, y = m.y + 1;
       if (m.type === 'Chest' || m.type === 'KeyChest' || m.type === 'PaidChest' || m.type === 'CursedChest' || m.type === 'SpeedChest' || m.type === 'StreakChest' || m.type === 'FlawlessChest') {
-        const t = this.thing('chest', x, y, [prop('p_chest', x, y, DEPTH.interact)]);
+        const t = this.thing('chest', x, y, [prop(ftex('p_chest'), x, y, DEPTH.interact)]);
         t.item = m.type === 'KeyChest' ? 'key' : m.type === 'PaidChest' ? 'paid' : m.type === 'CursedChest' ? 'cursed' : m.type === 'SpeedChest' ? 'speed' : m.type === 'StreakChest' ? 'streak' : m.type === 'FlawlessChest' ? 'flawless'
           : L.roomByUid.get(m.room)?.hidden ? 'secret' : '';
         // a strongbox with no paid door in front of it asks for the embers itself
@@ -134,23 +145,23 @@ export class Pickups {
         // the basin is drawn dry; its fill is a sprite of its own, which drains when the hero drinks
         const [bx0, by0, bx1, by1] = basinBox();
         const water = prop('p_fountainWater', x + ((bx0 + bx1) / 2 - 160) / 128, y - (224 - (by0 + by1) / 2) / 128, DEPTH.interact + 0.1, 0.5, 0.5);
-        this.things.push(this.thing('fountain', x, y, [prop('p_fountain', x, y, DEPTH.interact), water]));
+        this.things.push(this.thing('fountain', x, y, [prop(ftex('p_fountain'), x, y, DEPTH.interact), water]));
       } else if (m.type === 'Teleporter') {
         // the pylon's slot light is a white overlay on the same canvas, tinted and added over it
         const rune = prop('p_teleRune', x, y, DEPTH.emissive).setBlendMode(Phaser.BlendModes.ADD).setTint(0x7fb0ff);
-        const t = this.thing('tele', x, y, [prop('p_tele', x, y, DEPTH.interact), rune]);
+        const t = this.thing('tele', x, y, [prop(ftex('p_tele'), x, y, DEPTH.interact), rune]);
         this.things.push(t);
         this.teles.push(t);
       } else if (m.type === 'ExitDoor' || m.type === 'ExitDoorSealed') {
         const sealed = m.type === 'ExitDoorSealed';
         // the kit's pressure hatch, a little over two cells tall
         const glow = img('glow', x, y - 1.2, DEPTH.emissive, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(sealed ? 0xffd48a : 0x8fffe0).setScale(2.1).setAlpha(0.16);
-        const t = this.thing('door', x, y, [img(DRESS.hatch.key, x, y + 0.06, DEPTH.interact).setScale(0.52), glow]);
+        const t = this.thing('door', x, y, [img(ftex(DRESS.hatch.key), x, y + 0.06, DEPTH.interact).setScale(0.52), glow]);
         if (sealed) t.item = 'sealed';
         this.things.push(t);
       } else if (m.type === 'Start') {
         // the airlock the hero came in by
-        this.deco.push({ img: img(DRESS.airlock.key, x, y + 0.04, DEPTH.backProps - 0.5).setScale(0.6), x, y });
+        this.deco.push({ img: img(ftex(DRESS.airlock.key), x, y + 0.04, DEPTH.backProps - 0.5).setScale(0.6), x, y });
       } else if (m.type === 'Merchant' && L.rest) {
         // the workshop: the Temperer at an anvil, and the Old Hand a few steps along under a lamp
         const row = m.y, ok = (cx: number) => L.standable(cx, row) && L.solid(cx, row + 1) && L.roomOf(cx, row)?.uid === m.room;
@@ -188,7 +199,7 @@ export class Pickups {
       const art = g.kind === 'secret' ? 'secret' : 'lock';
       const key = `gate_${art}_${hCells}`;
       if (!scene.textures.exists(key)) scene.textures.addCanvas(key, doorway(scene, art, hCells, U));
-      const gi = scene.add.image(g.x * CELL, g.y0 * CELL, key).setOrigin(0).setScale(PS).setDepth(art === 'lock' ? DEPTH.interact + 0.2 : DEPTH.frontWall + 0.1);
+      const gi = scene.add.image(g.x * CELL, g.y0 * CELL, ftex(key)).setOrigin(0).setScale(PS).setDepth(art === 'lock' ? DEPTH.interact + 0.2 : DEPTH.frontWall + 0.1);
       if (g.kind === 'arena') {
         // an arena's doors hang open, out of sight, until the fight shuts them
         gi.setTint(lerpTint(GATE_TINT.arena)).setVisible(false);
@@ -274,7 +285,7 @@ export class Pickups {
 
   private addPedestal(x: number, y: number, weapon: string, bare = false, tier = 0) {
     const scene = this.w.scene;
-    const imgs = bare ? [] : [scene.add.image(x * CELL, y * CELL, 'p_pedestal').setOrigin(0.5, 1).setScale(PS).setDepth(DEPTH.interact)];
+    const imgs = bare ? [] : [scene.add.image(x * CELL, y * CELL, this.ftex('p_pedestal')).setOrigin(0.5, 1).setScale(PS).setDepth(DEPTH.interact)];
     const t = this.thing(bare ? 'loot' : 'pedestal', x, y, imgs);
     t.icon = scene.add.image(x * CELL, (y - 1.5) * CELL, 'w_bow').setDepth(DEPTH.emissive - 0.5).setScale(0.8);
     t.halo = scene.add.image(x * CELL, (y - 1.5) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
@@ -404,7 +415,7 @@ export class Pickups {
   private offers = new Map<Thing, Offer>();
   private addOffer(x: number, y: number, o: Offer) {
     const scene = this.w.scene;
-    const t = this.thing('shop', x, y, [scene.add.image(x * CELL, y * CELL, 'p_pedestal').setOrigin(0.5, 1).setScale(PS).setDepth(DEPTH.interact)]);
+    const t = this.thing('shop', x, y, [scene.add.image(x * CELL, y * CELL, this.ftex('p_pedestal')).setOrigin(0.5, 1).setScale(PS).setDepth(DEPTH.interact)]);
     t.item = o.item;
     t.price = o.price;
     t.icon = scene.add.image(x * CELL, (y - 1.5) * CELL, 'orb').setDepth(DEPTH.emissive - 0.5).setScale(0.62).setTint(o.tint).setBlendMode(Phaser.BlendModes.ADD);
@@ -464,7 +475,7 @@ export class Pickups {
       if (b.x + b.w / 2 < x0 || b.x - b.w / 2 > x1 || b.y < y0 || b.y - b.h > y1) continue;
       any = true;
       const px = b.x * CELL, py = (b.y - b.h / 2) * CELL;
-      const [chips, dust] = BREAK_TINT[b.kind];
+      const [chips, dust] = this.chips[b.kind];
       fx.debris(px, py, b.kind === 'urn' ? 9 : 12, chips, 1.1);
       fx.dust(px, py, 5, dir, 1.2, dust);
       // a gas bottle lets go of what it held
@@ -630,7 +641,7 @@ export class Pickups {
         if (META.enabled) this.dropKindling(t.x, t.y, META.chestDrop * 2);
         w.hud.toast('For the untouched: a Mark, and arms of the finest make.', 3.4);
       }
-      t.imgs[0].setTexture('p_chestOpen');
+      t.imgs[0].setTexture(this.ftex('p_chestOpen'));
       this.dropShards(t.x, t.y - 0.8, rndInt(22, 32));
       fx.ring(px, py, 150, 0xffd9a0, 0.4, 0.8);
       fx.glow(px, py, 2.6, 0xffc070, 0.5, 1);
@@ -978,11 +989,11 @@ export class Pickups {
       }
       if (t.kind === 'door' && near) {
         // the hatch stands open while the hero is at it
-        const d = Math.abs(t.x - b.x) + Math.abs(t.y - b.y), open = t.imgs[0].texture.key === HATCH_OPEN;
-        if (!open && d < 2.4) { t.imgs[0].setTexture(HATCH_OPEN); w.sfx.play('door', 0.3, 1.6); }
-        else if (open && d > 3.4) t.imgs[0].setTexture(DRESS.hatch.key);
+        const d = Math.abs(t.x - b.x) + Math.abs(t.y - b.y), open = t.imgs[0].texture.key === this.ftex(HATCH_OPEN);
+        if (!open && d < 2.4) { t.imgs[0].setTexture(this.ftex(HATCH_OPEN)); w.sfx.play('door', 0.3, 1.6); }
+        else if (open && d > 3.4) t.imgs[0].setTexture(this.ftex(DRESS.hatch.key));
         // an open hatch is lit from inside by its own trim, so the halo over it stays faint
-        const lit = t.imgs[0].texture.key === HATCH_OPEN ? 0.14 : 0.42;
+        const lit = t.imgs[0].texture.key === this.ftex(HATCH_OPEN) ? 0.14 : 0.42;
         t.imgs[1].setAlpha(lit * (1 + 0.3 * Math.sin(t.t * 2.4)));
         if (Math.random() < 0.3) fx.ember(t.x * CELL + rnd(-40, 40), (t.y - rnd(0.2, 3)) * CELL, 0, -50, 1.4, 0x8fffe0, 1);
       } else if (t.kind === 'tele' && near) {

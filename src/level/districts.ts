@@ -1,14 +1,39 @@
-// The districts of the station, one per depth: what each is built like, and what each looks like.
+// The districts, one per depth: what each is built like, and what each looks like.
 //
-// A district is a layout (one of the level generator's styles) and a look. The look repaints the same art kit in the
-// district's own colours, chooses which wall faces, windows and recesses it is built from, the colour of its lamps,
-// what is seen through its windows, and what hangs in its air. Everything that tells one district from another is in
-// this file; set a look's `washAmt` to 0 and its walls stay as the kit painted them.
+// A district is a layout (one of the level generator's styles) and a look. A look is either the station, painted from
+// its art kit, or a place of its own (`wild`): open ground, a cave, a marsh, painted in code from the palettes and
+// habits listed here. Everything that tells one district from another is in this file.
 
 export type Theme = 'keep' | 'warren' | 'galleries' | 'ramparts' | 'rest' | 'arena';
 export type RGB = [number, number, number];
 /** Things set into a back wall. Windows: `obs`, `ports`, `port`. `open`: a section left open to the far station. */
 export type BayName = 'obs' | 'ports' | 'port' | 'open' | 'deep' | 'cooling' | 'shaft';
+/** Big things that stand behind the action in a place that is not the station. */
+export type FloraKind = 'tree' | 'bush' | 'mangrove' | 'reeds' | 'column' | 'shroom' | 'crystal';
+
+/** A place that is not the station: what its ground is, what grows on it, and what it is built with. */
+export interface Wild {
+  /** The ground, dark to light, a second family mixed into it, and how it lies: packed stones, bedded earth, or laid blocks. */
+  rock: string[]; warm: string[]; ground: 'boulder' | 'earth' | 'blocks';
+  /** What stands behind a room that has a back at all: old masonry, living rock, or a tangle of trunks and roots. */
+  back: string[]; backing: 'blocks' | 'rock' | 'tangle';
+  /** Share of the ordinary rooms that have nothing behind them but the open; and how many breaches are broken through the rest. */
+  open: number; breaches: number;
+  /** The colour of ground too deep to see. */
+  deep: string;
+  /** What grows: its colours (dark to light), how much of the floor it covers, how tall it stands (px), how far it creeps down faces, and the flowers in it. */
+  growth: string[]; cover: number; blades: number; creep: number; flowers: string[];
+  /** What hangs under ledges, and under how many of them. */
+  hang: 'teeth' | 'roots' | 'vines'; hangRate: number;
+  /** Timber, dark to light; what a platform is, and what a ladder is. */
+  wood: string[]; deck: 'plank' | 'log' | 'slab'; ladder: 'wood' | 'rope';
+  /** Two tints that drift across the ground, the light on edges that face the open (all 'r,g,b'), and how much of the floor lies under standing water. */
+  stain: [string, string]; rim: string; wet: number;
+  /** The colour the station's own fixtures (doors, chests, the waystone) have weathered to here; as dark as the ground. */
+  relic: string;
+  /** The big growth: how many of each for every 100 cells of floor, how tall (cells), whether it needs the open above it, and the light it gives. */
+  flora: { kind: FloraKind; rate: number; h: [number, number]; sky?: boolean; glow?: RGB }[];
+}
 
 export interface Look {
   id: string;
@@ -37,6 +62,8 @@ export interface Look {
   fog: [number, number]; fogAlpha: number;
   /** What hangs in the air: colours, how many a second, how they move (px/s; `grav` pulls down, negative lifts), how long they live, and their size. */
   motes: { colors: number[]; rate: number; vx: [number, number]; vy: [number, number]; grav: number; life: number; size: number; alpha: number };
+  /** Set for a place that is not the station. The kit fields above (wash, walls, bays, scenes) are then unused. */
+  wild?: Wild;
 }
 
 export interface Biome { theme: Theme; size: 'short' | 'normal' | 'long'; name: string; line: string; look: Look }
@@ -54,43 +81,72 @@ const DECKS: Look = {
   motes: { colors: [0x9fb8e0, 0x9fb8e0, 0xffc890], rate: 30, vx: [-14, 14], vy: [-4, 22], grav: -70, life: 3.2, size: 0.55, alpha: 0.35 },
 };
 
-/** Outside, on the hull, at night: cold blue steel under white lamps, mostly open to the well, with grit on the wind. */
-const GANTRIES: Look = {
-  id: 'gantries',
-  wash: '#222e48', washAmt: 0.88, tone: '#ffffff',
-  walls: [0.1, 0.5, 0.4, 0, 0], lattice: 0.62,
-  bays: { obs: 0.24, ports: 0.06, port: 0.08, open: 0.5, deep: 0.04, cooling: 0, shaft: 0.08 }, bayRate: 1.1,
-  strip: [0.78, 0.9, 1.0], caged: [1.0, 0.9, 0.74], cagedShare: 0.3,
-  farLight: [0.5, 0.62, 0.95], sky: [0.36, 0.44, 0.66], ambient: [0.3, 0.34, 0.42],
-  far: 'far', scenes: ['crane-well', 'transfer-span'], backWash: '#1c2a50', backAmt: 0.82, backTone: '#e8ecff',
-  fog: [0x8098c8, 0xb0c0e0], fogAlpha: 0.6,
-  motes: { colors: [0xdfe8ff, 0xbcd0ff, 0xffffff], rate: 60, vx: [120, 260], vy: [10, 60], grav: 20, life: 1.6, size: 0.5, alpha: 0.5 },
+/** A station look's fields, for places that are not the station and use none of them. */
+const NO_KIT = {
+  wash: '#000000', washAmt: 0, tone: '#ffffff',
+  walls: [1, 0, 0, 0, 0] as [number, number, number, number, number], lattice: 0,
+  bays: { obs: 0, ports: 0, port: 0, open: 0, deep: 0, cooling: 0, shaft: 0 }, bayRate: 0,
+  far: 'far' as const, scenes: [] as string[], backWash: '#000000', backAmt: 0, backTone: '#ffffff',
 };
 
-/** Under everything: rust and scale, sodium lamps, no window anywhere, heat coming up through the floor. */
-const UNDERWORKS: Look = {
-  id: 'underworks',
-  wash: '#4c2614', washAmt: 0.9, tone: '#ffffff',
-  walls: [0.3, 0.08, 0.36, 0, 0.26], lattice: 0,
-  bays: { obs: 0, ports: 0, port: 0.05, open: 0, deep: 0.45, cooling: 0.28, shaft: 0.22 }, bayRate: 1.25,
-  strip: [1.0, 0.74, 0.42], caged: [1.0, 0.44, 0.2], cagedShare: 0.45,
-  farLight: [1.0, 0.56, 0.28], sky: [0.5, 0.3, 0.18], ambient: [0.66, 0.48, 0.39],
-  far: 'amber', scenes: ['pipe-mains', 'tank-farm'], backWash: '#4c2614', backAmt: 0.45, backTone: '#f4dcc8',
-  fog: [0xc07848, 0xe89858], fogAlpha: 0.9,
-  motes: { colors: [0xff8a30, 0xffb060, 0xff5a20], rate: 46, vx: [-18, 18], vy: [-90, -30], grav: -90, life: 2.2, size: 0.7, alpha: 0.7 },
+/** Outside, late in the day: warm stone and turf, broken walls, trees against a low sun, seed-fluff on the wind. */
+const HEATH: Look = {
+  ...NO_KIT, id: 'heath',
+  strip: [1.0, 0.66, 0.32], caged: [1.0, 0.5, 0.22], cagedShare: 0.4,
+  farLight: [1.0, 0.72, 0.46], sky: [0.58, 0.46, 0.38], ambient: [0.5, 0.46, 0.5],
+  fog: [0xe0a070, 0xa080a0], fogAlpha: 0.45,
+  motes: { colors: [0xfff0c8, 0xffe0a0, 0xffffff], rate: 22, vx: [30, 90], vy: [-14, 12], grav: -4, life: 4, size: 0.5, alpha: 0.55 },
+  wild: {
+    rock: ['#4a4038', '#5a4e44', '#6c5e50', '#80705e', '#958470'], warm: ['#6e5a48', '#7a6a50'], ground: 'boulder',
+    back: ['#2e2a34', '#383340', '#423c4a', '#4a4452'], backing: 'blocks',
+    open: 0.78, breaches: 0.9, deep: '#17130f',
+    growth: ['#28402a', '#36582f', '#4a7034', '#66883c', '#869c4a'], cover: 0.86, blades: 14, creep: 0.34, flowers: ['#f2c14e', '#e8e2d0', '#d86a5a'],
+    hang: 'roots', hangRate: 0.26,
+    wood: ['#573f33', '#6f503c', '#8a6348', '#a57854', '#45322a'], deck: 'plank', ladder: 'wood',
+    stain: ['70,110,70', '150,104,70'], rim: '255,224,190', wet: 0, relic: '#3c2e24',
+    flora: [{ kind: 'tree', rate: 5, h: [4.5, 9], sky: true }, { kind: 'bush', rate: 7, h: [1, 1.7] }],
+  },
 };
 
-/** The long halls: violet dusk, rows of ports, magenta strip light, slow motes that never settle. */
-const CONDUITS: Look = {
-  id: 'conduits',
-  wash: '#30224c', washAmt: 0.88, tone: '#ffffff',
-  walls: [0.62, 0.24, 0, 0.14, 0], lattice: 0.08,
-  bays: { obs: 0.1, ports: 0.42, port: 0.3, open: 0.04, deep: 0.1, cooling: 0, shaft: 0.04 }, bayRate: 1.3,
-  strip: [1.0, 0.5, 0.86], caged: [1.0, 0.86, 0.62], cagedShare: 0.26,
-  farLight: [0.7, 0.52, 0.95], sky: [0.44, 0.36, 0.64], ambient: [0.42, 0.36, 0.52],
-  far: 'far', scenes: ['cable-line'], backWash: '#34204e', backAmt: 0.82, backTone: '#f0e4ff',
-  fog: [0x9070c0, 0xc878b0], fogAlpha: 0.75,
-  motes: { colors: [0xd8a0ff, 0xff90e0, 0xb8b0ff], rate: 34, vx: [-10, 10], vy: [-12, 8], grav: -8, life: 4.2, size: 0.65, alpha: 0.5 },
+/** Underground: cold slate in tight caves, teeth of stone overhead, and the only light is what grows there. */
+const HOLLOW: Look = {
+  ...NO_KIT, id: 'hollow',
+  strip: [0.45, 0.95, 1.0], caged: [0.76, 0.52, 1.0], cagedShare: 0.4,
+  farLight: [0.4, 0.8, 0.95], sky: [0.22, 0.42, 0.52], ambient: [0.36, 0.4, 0.52],
+  fog: [0x5080b0, 0x8060c0], fogAlpha: 0.7,
+  motes: { colors: [0x9fe8ff, 0xc8b0ff, 0xffffff], rate: 20, vx: [-8, 8], vy: [-10, 6], grav: -5, life: 4.5, size: 0.5, alpha: 0.5 },
+  wild: {
+    rock: ['#2c3140', '#383f50', '#465064', '#566178', '#6a7690'], warm: ['#4a4458', '#3c4a52'], ground: 'boulder',
+    back: ['#161a24', '#1c2130', '#232a3a', '#2a3244'], backing: 'rock',
+    open: 0.16, breaches: 0.35, deep: '#0a0c12',
+    growth: ['#1c3c40', '#25544f', '#327064', '#4a8c78', '#6aa890'], cover: 0.3, blades: 0, creep: 0.16, flowers: [],
+    hang: 'teeth', hangRate: 0.5,
+    wood: ['#3a3230', '#4a403a', '#5c5046', '#70604f', '#2c2624'], deck: 'slab', ladder: 'wood',
+    stain: ['50,90,110', '90,70,110'], rim: '190,214,240', wet: 0.1, relic: '#262c3c',
+    flora: [
+      { kind: 'crystal', rate: 3.2, h: [0.9, 2], glow: [0.45, 0.95, 1.0] }, { kind: 'shroom', rate: 3, h: [1.2, 3.2], glow: [0.76, 0.52, 1.0] },
+      { kind: 'column', rate: 6, h: [1.4, 3.6] },
+    ],
+  },
+};
+
+/** A marsh at night: black mud under moss, dead trees on stilted roots, hanging weed, mist, and lights that wander. */
+const FEN: Look = {
+  ...NO_KIT, id: 'fen',
+  strip: [0.8, 0.96, 0.6], caged: [1.0, 0.7, 0.32], cagedShare: 0.6,
+  farLight: [0.55, 0.8, 0.7], sky: [0.3, 0.42, 0.4], ambient: [0.38, 0.44, 0.44],
+  fog: [0x70a090, 0xa0b090], fogAlpha: 1.5,
+  motes: { colors: [0xd8ff60, 0xa8ff80, 0xffe880], rate: 14, vx: [-16, 16], vy: [-14, 14], grav: 0, life: 5, size: 0.75, alpha: 0.9 },
+  wild: {
+    rock: ['#2b2a20', '#383626', '#46432c', '#575235', '#6a6440'], warm: ['#4a3a28', '#3a4028'], ground: 'earth',
+    back: ['#141a14', '#1a2218', '#20291c', '#283222'], backing: 'tangle',
+    open: 0.58, breaches: 0.8, deep: '#0c0e0a',
+    growth: ['#1e3018', '#2a4220', '#3a5626', '#4c682c', '#627a36'], cover: 0.8, blades: 17, creep: 0.6, flowers: ['#e8e0a0'],
+    hang: 'vines', hangRate: 0.55,
+    wood: ['#3a3026', '#4a3c2c', '#5e4c36', '#746042', '#2a221a'], deck: 'log', ladder: 'rope',
+    stain: ['60,96,40', '90,70,40'], rim: '196,226,206', wet: 0.75, relic: '#2a3024',
+    flora: [{ kind: 'mangrove', rate: 4.5, h: [4.5, 8.5] }, { kind: 'reeds', rate: 9, h: [1.3, 2.4] }, { kind: 'shroom', rate: 1.2, h: [0.8, 1.5], glow: [0.75, 1.0, 0.45] }],
+  },
 };
 
 /** The boss's pit: everything burnt to ash-grey, lit only by its fires, with ash coming down. */
@@ -109,9 +165,9 @@ const ASH: Look = {
 /** One generator style and one look per depth. After the last the run loops, with harder foes. */
 export const BIOMES: Biome[] = [
   { theme: 'keep', size: 'short', name: 'The Transfer Decks', line: 'Bays, shafts and sealed doors', look: DECKS },
-  { theme: 'ramparts', size: 'short', name: 'The Outer Gantries', line: 'Open steel over the transfer well', look: GANTRIES },
-  { theme: 'warren', size: 'short', name: 'The Underworks', line: 'Tight cells and low hatches, and the heat', look: UNDERWORKS },
-  { theme: 'galleries', size: 'normal', name: 'The Long Conduits', line: 'Halls that do not end, under violet light', look: CONDUITS },
+  { theme: 'ramparts', size: 'short', name: 'The Windward Heath', line: 'Open ground and broken walls under a low sun', look: HEATH },
+  { theme: 'warren', size: 'short', name: 'The Glimmer Hollows', line: 'Tight caves, cold stone, and things that glow', look: HOLLOW },
+  { theme: 'galleries', size: 'normal', name: 'The Drowned Fen', line: 'Mud, mist and hanging moss, and no end to it', look: FEN },
 ];
 export const biomeOf = (depth: number) => BIOMES[depth % BIOMES.length];
 export const BOSS_LOOK = ASH;

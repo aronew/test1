@@ -5,7 +5,7 @@ import { generate as kitGenerate, placeMobs, Rand, KitLevel, KitRoom, KitTemplat
 import roomLibrary from '../data/rooms-keep.json';
 import arenaRooms from '../data/rooms-arena.json';
 import { BOSS, T } from '../config';
-import { biomeOf, BOSS_LOOK, type Biome, type Look } from './districts';
+import { biomeOf, BOSS_LOOK, type Biome, type FloraKind, type Look, type Wild } from './districts';
 import { Rng, fbm, hash2 } from '../core/util';
 import { OPENINGS, TILE, WINDOWS, WindowKind } from '../render/kit';
 
@@ -47,6 +47,8 @@ export type LevelKind = 'level' | 'rest' | 'boss';
 export const REST_PLACE = { name: 'The Still Lock', line: 'A breath between descents' };
 export interface LightDef { x: number; y: number; r: number; color: [number, number, number]; intensity: number; flicker: boolean; kind: string }
 export interface Prop { kind: string; x: number; y: number; variant: number; flip: boolean; len?: number }
+/** Something big growing behind the action in a place that is not the station: where it stands (the floor line), how tall, and the seed it is drawn from. */
+export interface Flora { kind: FloraKind; x: number; y: number; h: number; seed: number; glow?: [number, number, number] }
 /**
  * Something set into the back wall: one of the window frames (`obs`, `ports`, `port`), a whole section left open to the
  * far station (`open`), a machinery recess (`deep`), or one of the tileset's backdrop pieces (`cooling`, `shaft`).
@@ -100,6 +102,9 @@ export class Level {
   markers: Marker[] = [];
   lights: LightDef[] = [];
   props: Prop[] = [];
+  flora: Flora[] = [];
+  /** Where the back of a room is broken through to the open, in a place that is not the station. */
+  private breaches: { x: number; y: number; r: number }[] = [];
   spikes: { x: number; y: number }[] = [];
   start = { x: 0, y: 0 };
   tier: number;
@@ -196,11 +201,11 @@ export class Level {
     if (t !== T.Air) return false;
     return this.solid(x, y + 1) || this.at(x, y + 1) === T.OneWay;
   }
-  /** Whether a cell is out in the open: under the well, or in a gantry room whose only wall is lattice. */
+  /** Whether a cell is out in the open: under the sky, in a room with nothing behind it, or in a gantry room whose only wall is lattice. */
   openAt(x: number, y: number): boolean {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return false;
     const i = y * this.w + x;
-    return this.sky[i] === 1 || this.skin[i] === SKIN.truss;
+    return this.hole[i] === 1 || this.skin[i] === SKIN.truss;
   }
 
   roomOf(x: number, y: number): Room | null {
@@ -459,6 +464,7 @@ export class Level {
     this.hole = new Uint8Array(n);
     this.skin = new Uint8Array(n);
     this.bayAt = new Uint8Array(n);
+    if (this.look.wild) { this.dressWild(rng, this.look.wild); return; }
     const glow = new Float32Array(n);
     const taken = new Uint8Array(n);
     const openCell = (i: number) => this.grid[i] === T.Air || this.grid[i] === T.Ladder || this.grid[i] === T.OneWay;
@@ -551,6 +557,86 @@ export class Level {
     this.spreadGlow(glow);
   }
 
+  /**
+   * A place that is not the station has no wall faces, windows or bays. Most of its ordinary rooms have nothing behind
+   * them but the open; the rest have a back (old masonry, rock, a tangle of roots) with ragged breaches through it.
+   */
+  private dressWild(rng: Rng, wild: Wild) {
+    const W = this.w, n = W * this.h;
+    const glow = new Float32Array(n), taken = new Uint8Array(n);
+    const openCell = (i: number) => this.grid[i] === T.Air || this.grid[i] === T.Ladder || this.grid[i] === T.OneWay;
+    for (const r of this.rooms) {
+      const plain = r.type === 'Combat' || r.type === 'Corridor' || r.type === 'Entrance' || r.type === 'Teleport' || r.type === 'Trap';
+      if (!plain && !r.outside) continue;
+      if (r.outside || (r.type !== 'Entrance' && hash2(r.uid, 29, this.seed & 0xffff) < wild.open)) {
+        for (let y = r.y; y < r.y + r.h; y++) {
+          for (let x = r.x; x < r.x + r.w; x++) {
+            const i = y * W + x;
+            this.hole[i] = 1;
+            if (this.grid[i] !== T.Wall || this.sky[i]) glow[i] = 1;
+          }
+        }
+        continue;
+      }
+      for (let t = Math.floor((r.w * r.h) / 60 * wild.breaches + rng.next()); t > 0; t--) {
+        const rx = rng.range(2, 4.2), ry = rng.range(1.4, 2.8);
+        if (r.w < rx * 2 + 5 || r.h < ry * 2 + 4) continue;
+        const cx = rng.range(r.x + 2 + rx, r.x + r.w - 2 - rx), cy = rng.range(r.y + 1.5 + ry, r.y + r.h - 2 - ry);
+        const cells: number[] = [];
+        let open = 0, bad = false;
+        for (let y = Math.floor(cy - ry) - 1; y <= Math.ceil(cy + ry) && !bad; y++) {
+          for (let x = Math.floor(cx - rx) - 1; x <= Math.ceil(cx + rx); x++) {
+            const i = y * W + x;
+            if (taken[i] || this.sky[i]) { bad = true; break; }
+            const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
+            if (dx * dx + dy * dy > 1 + (hash2(x, y, 53) - 0.5) * 0.5) continue;
+            cells.push(i);
+            if (openCell(i)) open++;
+          }
+        }
+        if (bad || cells.length < 6 || open < cells.length * 0.7) continue;
+        for (const i of cells) {
+          this.hole[i] = 1;
+          if (openCell(i)) glow[i] = 0.85;
+          for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) taken[j] = 1;
+          taken[i] = 1;
+        }
+        this.breaches.push({ x: cx, y: cy, r: rx });
+      }
+    }
+    // only a room has a back: whatever lies between rooms or over them is open
+    for (let i = 0; i < n; i++) {
+      if (!this.sky[i] && this.roomAt[i] >= 0) continue;
+      this.hole[i] = 1;
+      if (this.grid[i] !== T.Wall || this.sky[i]) glow[i] = 1; // rock that is not drawn is sky too
+    }
+    this.spreadGlow(glow);
+  }
+
+  /** The big growth of a place that is not the station: on floors with the headroom for it, each kind as often as the place says. */
+  private placeFlora(wild: Wild, free: (x: number, y: number) => boolean, mark: (x: number, y: number, r: number) => void) {
+    const W = this.w;
+    for (let y = 3; y < this.h - 1; y++) {
+      for (let x = 2; x < W - 2; x++) {
+        if (this.at(x, y) !== T.Air || !this.wall(x, y + 1) || !free(x, y) || !this.roomOf(x, y)) continue;
+        const hv = hash2(x, y, 733);
+        let acc = 0;
+        for (const f of wild.flora) {
+          acc += f.rate / 100;
+          if (hv >= acc) continue;
+          let clear = 0;
+          while (clear < f.h[1] + 1 && this.at(x, y - clear) === T.Air) clear++;
+          const h = Math.min(clear - 0.3, f.h[0] + (f.h[1] - f.h[0]) * hash2(x, y, 734));
+          if (h < f.h[0] || (f.sky && !this.hole[y * W + x])) break;
+          this.flora.push({ kind: f.kind, x: x + 0.5, y: y + 1, h, seed: (hv * 1e9) | 0, glow: f.glow });
+          if (f.glow) this.lights.push({ x: x + 0.5, y: y + 1 - h * 0.75, r: 3.2 + h, color: f.glow, intensity: 0.6, flicker: false, kind: 'flora' });
+          mark(x, y, f.h[1] > 4 ? 2 : 1);
+          break;
+        }
+      }
+    }
+  }
+
   /** Adds the far station's light where it gets in indoors: strongest at the opening, fading over a few cells. */
   private spreadGlow(glow: Float32Array) {
     const W = this.w, n = W * this.h;
@@ -594,7 +680,8 @@ export class Level {
     for (let y = 2; y < this.h - 1; y++) {
       let x0 = -1;
       for (let x = 1; x <= this.w - 1; x++) {
-        const ok = x < this.w - 1 && this.standable(x, y) && this.solid(x, y + 1);
+        // floor that is drawn: an unseen wall under the open sky is not somewhere to stand a crate
+        const ok = x < this.w - 1 && this.standable(x, y) && this.wall(x, y + 1);
         if (ok && x0 < 0) x0 = x;
         if (!ok && x0 >= 0) {
           const len = x - x0;
@@ -620,6 +707,11 @@ export class Level {
       }
     }
 
+    const wild = this.look.wild;
+    if (wild) {
+      this.placeFlora(wild, free, mark);
+      for (const b of this.breaches) this.lights.push({ x: b.x, y: b.y, r: 4 + b.r, color: this.look.farLight, intensity: 0.3, flicker: false, kind: 'moon' });
+    }
     // the far station's glow spilling in through the windows and the open bays
     for (const b of this.bays) {
       if (b.kind === 'deep' || b.kind === 'cooling' || b.kind === 'shaft') continue;
@@ -628,7 +720,7 @@ export class Level {
     // the deck's own service strips: a little cyan wherever the floor art carries one (same rule as the chunk painter)
     const floorShape = (x: number, y: number) =>
       this.wall(x, y) && !this.wall(x, y - 1) && this.wall(x - 1, y) && this.wall(x + 1, y) && this.wall(x, y + 1) && this.wall(x - 1, y + 1) && this.wall(x + 1, y + 1);
-    for (let y = 2; y < this.h - 2; y++) {
+    for (let y = 2; y < this.h - 2 && !wild; y++) {
       for (let x = 3; x < this.w - 3; x += 3) {
         if (!floorShape(x, y) || !floorShape(x + 1, y) || !floorShape(x + 2, y) || !this.roomOf(x, y - 1)) continue;
         const hv = hash2(x, y, 301);

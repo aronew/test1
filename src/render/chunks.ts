@@ -7,6 +7,7 @@ import { CELL, DEPTH, T } from '../config';
 import { Level } from '../level/Level';
 import { hash2 } from '../core/util';
 import { Ctx, ctxOf, makeCanvas } from './paint';
+import { WildPainter } from './wild';
 import {
   CORNER_SIZE, DRESS, Drawable, FILL_CSS, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, TILE, TRAVERSAL, U, WINDOWS,
   cornerKey, kitImage, maskCut, openingFrame, phaseSource, recessFrame, windowGlass,
@@ -42,6 +43,8 @@ export class Chunks {
   /** Where a freshly painted layer is repainted in the district's colours. */
   private scratch: HTMLCanvasElement | null = null;
   private dark = DARK_INT;
+  /** Set in a place that is not the station: it paints the chunks instead of the kit. */
+  private wild: WildPainter | null = null;
   private frame = 0;
   private cw: number;
   private chh: number;
@@ -57,6 +60,10 @@ export class Chunks {
     }
     this.phases = kitImage(scene, PHASES_KEY);
     const look = level.look;
+    if (look.wild) {
+      this.wild = new WildPainter(level, look.wild, look.id, RES, CH, (ctx, X0, Y0, fn) => this.cellOverlay(ctx, X0, Y0, fn));
+      this.dark = parseInt(look.wild.deep.slice(1), 16);
+    }
     if (look.washAmt > 0 || look.tone.toLowerCase() !== '#ffffff') {
       this.scratch = makeCanvas(TEX, TEX);
       this.dark = washedColor(DARK_INT, look.wash, look.washAmt, look.tone);
@@ -253,6 +260,7 @@ export class Chunks {
   }
 
   private paintFront(ctx: Ctx, X0: number, Y0: number) {
+    if (this.wild) { this.wild.paintFront(ctx, X0, Y0); return; }
     const L = this.level, C = CELL, scene = this.scene;
     ctx.save();
     ctx.translate(-X0 * C, -Y0 * C);
@@ -345,6 +353,7 @@ export class Chunks {
   }
 
   private paintBack(ctx: Ctx, X0: number, Y0: number) {
+    if (this.wild) { this.wild.paintBack(ctx, X0, Y0); return; }
     const L = this.level, C = CELL, scene = this.scene;
     ctx.save();
     ctx.translate(-X0 * C, -Y0 * C);

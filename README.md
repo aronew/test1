@@ -108,26 +108,41 @@ shrine price, parry window, block strength), so any of them can be changed or pu
 
 ## The run
 
-Each depth is a district of the station, with its own layout and its own look:
+Each depth is a district: a place of its own, with its own layout:
 
-| Depth | Place | Layout | Look |
+| Depth | Place | Layout | What it is |
 |---|---|---|---|
-| I | The Transfer Decks | mixed: bays, shafts, halls, a few open decks | teal steel, cyan strip lamps and amber cages, the art kit as painted |
-| II | The Outer Gantries | towers and open decks only, tall, mostly open lattice with the well behind | cold blue steel at night, white lamps, grit on the wind |
-| III | The Underworks | tight cells only: small chambers, low hatches, many loops | rust, sodium lamps, no window anywhere, machine recesses and sparks rising |
-| IV | The Long Conduits | long hallways only, wide and flat, with rows of ports | violet dusk, magenta strip light, slow motes |
+| I | The Transfer Decks | mixed: bays, shafts, halls, a few open decks | inside the station: teal steel, cyan strip lamps and amber cages, the art kit as painted |
+| II | The Windward Heath | towers and open ground only, tall | outside, an hour before dark: stone and turf, broken walls, trees, a low sun behind streaked cloud, torches |
+| III | The Glimmer Hollows | tight cells only: small chambers, low passages, many loops | a cave: cold slate, teeth of stone overhead, slab ledges, and light only from crystals and tall mushrooms |
+| IV | The Drowned Fen | long hallways only, wide and flat | a marsh at night: black mud under moss, standing water, reeds, dead trees on arched roots, log walks, rope ladders, jar lanterns, a moon in the mist |
 
 About two thirds of a district's floor area is rooms of its own style; the rest is the service rooms every level
-needs (waystones, shops, vaults, the ways in and out), dressed in the district's colours. The boss's Ash Pit has a look
-of its own, burnt grey under its fires, and a rest stop wears the look of the district that comes next.
+needs (waystones, shops, vaults, the ways in and out). The boss's Ash Pit is the station burnt grey under its fires,
+and a rest stop is in the place that comes next.
 
-A district is one entry in `src/level/districts.ts`: the generator style, and a look. The look repaints the art kit
-(`wash`, `washAmt`: 0 leaves the walls as the kit painted them), and sets which wall faces the rooms are built from,
-what is set into the back walls (windows, open bays, machine recesses), the colours of the lamps and of the light
-that comes through the windows, the light that is everywhere, the backdrop scenes and their colour, the fog, and what
-hangs in the air. Blood, the hero, the foes and the things you use keep their own colours in every district. How pure
-each style is, and how many fight rooms it gets, is `THEMES` in `tools/levelkit/scripts/themes.js` (`npm run levelkit`
-after changing it).
+A district is one entry in `src/level/districts.ts`: the generator style, and a look. There are two kinds of look.
+
+- **The station** is painted from the art kits. Its look can repaint the kit (`wash`, `washAmt`: 0 leaves the walls
+  as the kit painted them) and sets which wall faces the rooms are built from, what is set into the back walls, the
+  backdrop scenes, the lamps, the fog and the air. The Transfer Decks and the Ash Pit are station looks.
+- **A place of its own** has a `wild` block, and nothing in it comes from a kit: `src/render/wild.ts` brushes the
+  ground, what grows on it, the platforms, ladders, the backs of rooms and the big growth (trees, mangroves, reeds,
+  stalagmites, crystals, mushrooms) straight onto the level, and `src/render/wildart.ts` paints its sky and far
+  country in three layers, something in front of the playfield, and its own lamps, hanging things, breakables and
+  spikes. The `wild` block is what to change: the colours of the ground and of what grows, how the ground lies
+  (packed stones, bedded earth, laid blocks), how much of the place is open to the sky (`open`) and how many
+  breaches are broken through the rest, what platforms and ladders are made of, what hangs under ledges, how much
+  floor lies under water (`wet`), and which big growth stands where (`flora`, per 100 cells of floor).
+  The station's own fixtures (doors, chests, the waystone, the fountain) stand in these places too, weathered to the
+  place's colour (`relic`).
+
+These three places are a first pass, painted in code. `docs/prompt-book/places.md` has a brief for each, so a painted
+kit can take its place piece by piece.
+
+Blood, the hero, the foes and the things you pick up keep their own colours everywhere. How pure each layout style
+is, and how many fight rooms it gets, is `THEMES` in `tools/levelkit/scripts/themes.js` (`npm run levelkit` after
+changing it).
 
 After the fourth the run loops with harder foes, and after every third level a boss bars the way. A level holds an entrance, fight rooms, a key chest and the locked gate
 it opens (the sealed exit behind it heals you), ember shrines that sell boons, chests (plain and cursed), a paid door
@@ -137,7 +152,7 @@ travel between, and two ways down.
 ### The boss at the fourth door
 
 After every third level a boss bars the way. A run goes level, rest stop, level, rest stop, level, rest stop, **boss**,
-rest stop, and then on down; the three districts before it are one stretch, and the Long Conduits open the next. The
+rest stop, and then on down; the three districts before it are one stretch, and the Drowned Fen opens the next. The
 rest stop before the boss is an ordinary one (fountain, smith, a knack), so the fight starts whole.
 
 The boss is **the Clinker**, in **the Ash Pit**: one wide, flat room with a few catwalks. It lies banked until the hero
@@ -265,7 +280,7 @@ at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?dep
 | `public/assets/bg` | Relay Zero window kit: a seamless 12 x 7 cell wall base, two window frames and their masks | the main indoor wall; observation windows, triple ports and single portholes cut into any wall |
 | `public/assets/par` | Relay Zero open-deck parallax: one far layer, and a mid and near layer for each of two scenes | the far station, at the kit's scroll factors (0.13, 0.34, 0.61) |
 | `public/assets/dist` | Relay Zero districts and openings: four more wall bases, the gantry lattice, open-bay frames in three sizes with masks, a 9-slice recess frame | one wall per room; gantry rooms; open bays; machinery recesses |
-| `public/assets/exp` | Relay Zero transfer deck expansion, painted edition, with the layered catwalk: catwalk and ladder pieces, lamps, wall fittings, breakables with burst frames, locker, plinth, basin, relay pylon, pressure gate, breakable bulkhead, spikes, the open hatch, three more parallax scenes, an amber far layer and a foreground layer | everything the hero walks on, breaks or uses; five far-station scenes in all; emergency light in district IV; silhouettes in front of the hero on open decks |
+| `public/assets/exp` | Relay Zero transfer deck expansion, painted edition, with the layered catwalk: catwalk and ladder pieces, lamps, wall fittings, breakables with burst frames, locker, plinth, basin, relay pylon, pressure gate, breakable bulkhead, spikes, the open hatch, three more parallax scenes, an amber far layer and a foreground layer | everything the hero walks on, breaks or uses; five far-station scenes in all; the amber far layer behind the Ash Pit; silhouettes in front of the hero on open decks |
 
 `src/render/kit.ts` is the index of all five. The kits are drawn for a 12 x 7 cell camera; the game shows about
 27 x 15.5 cells, so the parallax layers are scaled up to fill the view.
@@ -311,12 +326,13 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 | `src/game/boss.ts` | the Clinker: its blows, its second phase, its fall |
 | `src/game/fx.ts` | blood that lands and stays, sparks, slashes, gibs, shake, hit-stop |
 | `src/game/pickups.ts` | chests, shrines, gates, waystones, shards, breakables |
-| `src/level/districts.ts` | the districts: each one's layout style and its look (colours, walls, lamps, backdrop, air) |
+| `src/level/districts.ts` | the districts: each one's layout style and its look (the station's colours, walls, lamps and backdrop; or a place of its own) |
+| `src/render/wild.ts`, `wildart.ts` | the places that are not the station, painted in code: ground, growth, platforms, big plants; skies and far country, lamps and fittings |
 | `src/render/kit.ts` | index of the art kits: tile shapes, walls, windows and bays, catwalks, props, doorways, parallax |
 | `src/render/chunks.ts` | paints the level into chunk textures: tiles, wall skins, windows, bays, catwalks, ladders, blood |
 | `src/render/paint.ts`, `rig.ts` | brushwork toolkit, effects, jointed characters |
 | `src/render/lighting.ts`, `postfx.ts`, `background.ts` | baked lamp light and far-station light, bloom, paint filter, grade, parallax |
-| `docs/prompt-book` | the briefs for the station art, how each came back, and second-pass prompts |
+| `docs/prompt-book` | the briefs for the station art, how each came back, and second-pass prompts; `places.md`: briefs for the heath, the hollows and the fen |
 | `src/game/audio.ts` | every sound, synthesised |
 | `tools/` | the level kit, the room-library builder and the bundler |
 
