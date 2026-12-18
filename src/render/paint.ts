@@ -608,7 +608,32 @@ function buildProps(tex: TexMap, rng: Rng) {
     tex[key] = c;
   };
 
-  // ---- ranged weapons (pickups and HUD icons) ----
+  // ---- weapons (pickups and HUD icons) ----
+  mk('w_sword', 72, 72, ctx => {
+    // a plain blade, point up and to the right
+    ctx.save(); ctx.translate(36, 36); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = '#0d0e14';
+    ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(7.5, -26); ctx.lineTo(7.5, 13); ctx.lineTo(-7.5, 13); ctx.lineTo(-7.5, -26); ctx.closePath(); ctx.fill();
+    const g = ctx.createLinearGradient(-5, 0, 5, 0);
+    g.addColorStop(0, '#f4f7ff'); g.addColorStop(0.5, '#b8c2d8'); g.addColorStop(0.52, '#8490ac'); g.addColorStop(1, '#5c6884');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0, -31); ctx.lineTo(4.5, -24); ctx.lineTo(4.5, 11); ctx.lineTo(-4.5, 11); ctx.lineTo(-4.5, -24); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0d0e14'; ctx.fillRect(-15, 10, 30, 9); ctx.fillRect(-5.5, 17, 11, 19);
+    ctx.fillStyle = rgbCss(gold); ctx.fillRect(-12.5, 12.5, 25, 4);
+    ctx.fillStyle = rgbCss(WOOD[2]); ctx.fillRect(-3, 18.5, 6, 13);
+    ctx.fillStyle = rgbCss(gold); ctx.beginPath(); ctx.arc(0, 33, 3.4, 0, TAU); ctx.fill();
+    ctx.restore();
+  });
+  mk('w_brand', 72, 72, ctx => {
+    // a branding iron's head, white so the game can tint it: a ring with a falling wedge inside
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [col, lw] of [['#0d0e14', 10], ['#f6f6f6', 5.5]] as [string, number][]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.arc(36, 36, 25, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(22, 26); ctx.lineTo(36, 50); ctx.lineTo(50, 26); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(36, 18); ctx.lineTo(36, 46); ctx.stroke();
+    }
+  });
   mk('w_bow', 72, 72, (ctx, r) => {
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#0d0e14';

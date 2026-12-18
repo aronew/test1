@@ -98,11 +98,13 @@ kbd {
 .slot::after { content: ''; position: absolute; inset: 3px; border: 1px solid rgba(233, 226, 210, 0.09); }
 .slot svg { width: 46px; height: 46px; overflow: visible; }
 .slot kbd { position: absolute; left: -1px; top: -9px; }
-.slot .name { position: absolute; left: 0; right: 0; bottom: -19px; text-align: center; font: 500 10px/1 var(--display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.kit { display: flex; flex-direction: column; gap: 8px; padding: 0 0 4px 4px; font: 500 10px/1 var(--display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); white-space: nowrap; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+.kit div::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 9px; background: var(--c, rgba(233, 226, 210, 0.35)); transform: translateY(-1px) rotate(45deg); }
+.kit div:empty { display: none; }
+.kit .none { color: rgba(233, 226, 210, 0.3); }
 .slot .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(5, 6, 10, 0.72); }
 .slot .ammo { position: absolute; right: 5px; bottom: 3px; font: 700 13px/1 var(--display); color: var(--ember-hot); }
 .slot.empty svg { opacity: 0.2; }
-.slot.empty .name { color: rgba(233, 226, 210, 0.3); }
 .slot.pulse { animation: slotpulse 0.5s ease-out; }
 @keyframes slotpulse { 0% { box-shadow: 0 0 0 0 rgba(255, 176, 84, 0.9), 0 0 40px rgba(255, 176, 84, 0.8); border-color: var(--ember); } 100% { box-shadow: 0 0 0 16px rgba(255, 176, 84, 0), 0 6px 24px rgba(0, 0, 0, 0.55); } }
 

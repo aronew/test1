@@ -2,13 +2,14 @@
 // the husk claws, the archer keeps its distance, the warden hides behind a shield, the moth spits from the air.
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH } from '../config';
+import { CELL, DEPTH, LOADOUT } from '../config';
 import { Level, MobSpawn } from '../level/Level';
 import { approach, clamp, clamp01, lerp, rnd, rndInt, TAU } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { GRAV, DRAG } from './player';
 import { ARCHER_SPEC, HUSK_SPEC, PartSnap, Pose, Rig, RigSpec, WARDEN_SPEC, blendPose, copyPose } from '../render/rig';
 import * as poses from './poses';
+import { EFFECT, EFFECTS, Effect } from './gear';
 import type { Hit, HitResult, World } from './world';
 
 export abstract class Enemy {
@@ -42,6 +43,11 @@ export abstract class Enemy {
   private hpFill: Phaser.GameObjects.Image | null = null;
   private hpShow = 0;
   protected built = false;
+  /** Lasting effects: seconds left, stacks and strength of each. */
+  private ailT: Record<Effect, number> = { bleed: 0, poison: 0, burn: 0 };
+  private ailN: Record<Effect, number> = { bleed: 0, poison: 0, burn: 0 };
+  private ailP: Record<Effect, number> = { bleed: 1, poison: 1, burn: 1 };
+  private ailTick = 0;
 
   constructor(spawn: MobSpawn, w: number, h: number, baseHp: number) {
     this.kind = spawn.kind;
@@ -152,6 +158,53 @@ export abstract class Enemy {
     w.fx.impact(b.x * CELL, (b.y - b.h - 0.4) * CELL, 0, 0.8, 0xffe08a);
   }
 
+  /** Is this lasting effect on the mob right now? */
+  has(kind: Effect): boolean { return this.ailT[kind] > 0; }
+  stacks(kind: Effect): number { return this.ailT[kind] > 0 ? this.ailN[kind] : 0; }
+
+  /** Leaves a lasting effect on the mob. Bleed builds up to its stack limit; the others are topped up. */
+  afflict(kind: Effect, w: World, power = 1) {
+    if (this.dead) return;
+    const E = EFFECT[kind], fresh = this.ailT[kind] <= 0;
+    this.ailT[kind] = E.secs;
+    this.ailN[kind] = fresh ? 1 : Math.min(E.stacks, this.ailN[kind] + 1);
+    this.ailP[kind] = fresh ? power : Math.max(this.ailP[kind], power);
+    this.aware = true;
+    if (fresh) {
+      const b = this.body;
+      w.fx.number(b.x * CELL, (b.y - b.h - 0.75) * CELL, kind, E.css, 0.8);
+      w.fx.glow(b.x * CELL, (b.y - b.h * 0.5) * CELL, 0.9, E.color, 0.25, 0.6);
+    }
+  }
+
+  /** Lasting effects wear the mob down twice a second, guard or no guard. */
+  private ail(dt: number, w: World) {
+    const b = this.body, fx = w.fx;
+    this.ailTick -= dt;
+    const tick = this.ailTick <= 0;
+    if (tick) this.ailTick = 0.5;
+    for (const k of EFFECTS) {
+      if (this.ailT[k] <= 0) continue;
+      this.ailT[k] -= dt;
+      const E = EFFECT[k], px = (b.x + rnd(-b.w, b.w) * 0.5) * CELL, py = (b.y - b.h * rnd(0.15, 0.9)) * CELL;
+      if (k === 'burn') { if (Math.random() < dt * 30) fx.ember(px, py, rnd(-20, 20), -rnd(70, 190), rnd(0.3, 0.55), Math.random() < 0.3 ? 0xffe0a0 : E.color, rnd(1.2, 2)); }
+      else if (k === 'poison') { if (Math.random() < dt * 12) fx.ember(px, py, rnd(-10, 10), -rnd(20, 60), rnd(0.5, 0.9), E.color, rnd(1, 1.6)); }
+      else if (Math.random() < dt * 5 * this.ailN[k]) fx.bleed(px, py, 1, 70);
+      if (tick) {
+        const dmg = Math.max(1, Math.round(E.dps * 0.5 * this.ailN[k] * this.ailP[k]));
+        this.hp -= dmg;
+        this.hpShow = 3;
+        fx.number(b.x * CELL + rnd(-18, 18), (b.y - b.h - 0.3) * CELL, String(dmg), E.css, 0.78);
+        if (k === 'burn') fx.light(b.x * CELL, (b.y - b.h * 0.5) * CELL, 200, E.color, 0.6, 0.2);
+        if (this.hp <= 0) {
+          this.die({ dmg, dirX: -this.facing * 0.4, dirY: -0.4, knock: 3, breach: 0, kind: 'blast', x: b.x, y: b.y - b.h / 2 }, w);
+          return;
+        }
+      }
+      if (this.ailT[k] <= 0) this.ailN[k] = 0;
+    }
+  }
+
   hurt(hit: Hit, w: World): HitResult {
     if (this.dead) return 'miss';
     const b = this.body, fx = w.fx;
@@ -167,7 +220,7 @@ export abstract class Enemy {
     this.hpShow = 3;
     this.flash();
     fx.blood(px, py, hit.dirX, hit.dirY - 0.12, hit.heavy ? 1.6 : 1, hit.kind === 'blast' ? 1.4 : 0.55);
-    fx.number(px, (b.y - b.h - 0.3) * CELL, String(dmg), stunned ? '#ffd24a' : hit.heavy ? '#ffb86a' : '#ffffff', hit.heavy || stunned ? 1.25 : 1);
+    fx.number(px, (b.y - b.h - 0.3) * CELL, String(dmg), hit.crit ? '#e0b8ff' : stunned ? '#ffd24a' : hit.heavy ? '#ffb86a' : '#ffffff', hit.crit ? 1.4 : hit.heavy || stunned ? 1.25 : 1);
     w.sfx.play(hit.heavy ? 'hitHeavy' : 'hit', 1, this.kind === 'moth' ? 1.5 : this.kind === 'warden' ? 0.8 : 1);
     w.sfx.play('squelch', 0.8);
     if (this.hp <= 0) {
@@ -197,6 +250,7 @@ export abstract class Enemy {
     fx.ring(px, py, 120, 0xff8a70, 0.25, 0.6);
     w.sfx.play('kill', 1, this.kind === 'moth' ? 1.4 : 1);
     w.pickups.dropShards(b.x, b.y - b.h / 2, Math.round(this.shardsDrop * rnd(0.8, 1.25) * (this.elite ? 3 : 1)), hit.dirX);
+    if (this.elite && Math.random() < LOADOUT.eliteGearChance) w.pickups.dropLoot(b.x, b.y, 1);
     w.kills++;
     this.dispose();
     this.hpBg?.destroy();
@@ -212,6 +266,10 @@ export abstract class Enemy {
     this.stateT += dt;
     this.cd -= dt;
     this.hpShow -= dt;
+    if (this.ailT.bleed > 0 || this.ailT.poison > 0 || this.ailT.burn > 0) {
+      this.ail(dt, w);
+      if (this.dead) return;
+    }
     if (this.state === 'hurt') {
       b.vx = approach(b.vx, 0, (this.flying ? 14 : 34) * dt);
       if (this.flying) b.vy = approach(b.vy, 0, 14 * dt);

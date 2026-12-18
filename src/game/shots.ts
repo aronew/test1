@@ -4,9 +4,13 @@ import * as Phaser from 'phaser';
 import { CELL, DEPTH } from '../config';
 import { TAU, rnd } from '../core/util';
 import type { Enemy } from './enemies';
+import { EFFECT, Effect } from './gear';
 import type { World } from './world';
 
 export type ShotKind = 'arrow' | 'bullet' | 'orb' | 'earrow' | 'spit';
+
+/** What a shot from a special weapon carries: an effect for whatever it hits, a pool where it bursts, and how strong both are. */
+export interface ShotMod { effect?: Effect; pool?: Effect; power?: number }
 
 interface Shot {
   kind: ShotKind;
@@ -23,6 +27,7 @@ interface Shot {
   power: number;
   trail: number;
   dead: boolean;
+  mod: ShotMod | null;
 }
 
 interface Stuck { img: Phaser.GameObjects.Image; life: number }
@@ -33,7 +38,7 @@ export class Shots {
 
   constructor(private w: World) {}
 
-  spawn(kind: ShotKind, x: number, y: number, vx: number, vy: number, dmg: number, power = 1) {
+  spawn(kind: ShotKind, x: number, y: number, vx: number, vy: number, dmg: number, power = 1, mod: ShotMod | null = null) {
     const scene = this.w.scene;
     const hostile = kind === 'earrow' || kind === 'spit';
     let key = 'arrow', depth = DEPTH.projectiles, add = false, scale = 0.85, tint = 0xffffff, glowTint = 0, glowScale = 0;
@@ -51,10 +56,12 @@ export class Shots {
     } else {
       key = 'bolt'; depth = DEPTH.emissive; add = true; tint = 0xffa050; scale = 0.9; life = 3.2; r = 0.24; glowTint = 0xff6a28; glowScale = 0.8;
     }
+    const mark = mod?.effect ?? mod?.pool;
+    if (mark) { glowTint = EFFECT[mark].color; glowScale = Math.max(glowScale, 0.5); if (kind !== 'arrow') tint = EFFECT[mark].color; }
     const img = scene.add.image(x * CELL, y * CELL, key).setDepth(depth).setScale(scale).setTint(tint).setRotation(Math.atan2(vy, vx));
     if (add) img.setBlendMode(Phaser.BlendModes.ADD);
     const glow = glowScale ? scene.add.image(x * CELL, y * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(glowTint).setScale(glowScale).setAlpha(0.8) : null;
-    this.list.push({ kind, x, y, vx, vy, life, dmg, hostile, img, glow, pierce, grav, r, hit: new Set(), power, trail: 0, dead: false });
+    this.list.push({ kind, x, y, vx, vy, life, dmg, hostile, img, glow, pierce, grav, r, hit: new Set(), power, trail: 0, dead: false, mod });
   }
 
   /** Destroys hostile shots inside a box (cells). Returns how many were cut down. */
@@ -72,7 +79,7 @@ export class Shots {
     return n;
   }
 
-  explode(x: number, y: number, dmg: number, radius = 2.5) {
+  explode(x: number, y: number, dmg: number, radius = 2.5, mod: ShotMod | null = null) {
     const w = this.w, fx = w.fx, px = x * CELL, py = y * CELL;
     for (const e of w.enemies) {
       if (e.dead || !e.awake) continue;
@@ -82,7 +89,9 @@ export class Shots {
       const k = 1 - 0.5 * (d / radius);
       const dir = d > 0.01 ? dx / d : 1;
       e.hurt({ dmg: dmg * k, dirX: dir, dirY: -0.5, knock: 11 * k, breach: 3, kind: 'blast', heavy: true, x: e.body.x, y: e.body.y - e.body.h / 2 }, w);
+      if (mod?.effect) e.afflict(mod.effect, w, mod.power ?? 1);
     }
+    if (mod?.pool) w.pools.spawn(x, y, 2.3, mod.pool, 5, mod.power ?? 1);
     fx.ring(px, py, radius * CELL * 1.15, 0xffc890, 0.34, 0.9);
     fx.ring(px, py, radius * CELL * 0.7, 0xffffff, 0.2, 0.7);
     fx.glow(px, py, 3.4, 0xff9a40, 0.4, 1);
@@ -102,7 +111,7 @@ export class Shots {
     s.dead = true;
     const w = this.w, fx = w.fx, px = s.x * CELL, py = s.y * CELL;
     if (s.kind === 'orb') {
-      this.explode(s.x, s.y, s.dmg);
+      this.explode(s.x, s.y, s.dmg, 2.5, s.mod);
     } else if (s.kind === 'bullet') {
       fx.sparks(px, py, -s.vx, -s.vy, 12, 0xffd9a0);
       fx.impact(px, py, Math.atan2(s.vy, s.vx), 0.9, 0xffe6c0);
@@ -162,6 +171,7 @@ export class Shots {
                 kind: s.kind === 'bullet' ? 'bullet' : 'arrow', heavy: s.kind === 'bullet' || s.power >= 0.98, x: s.x, y: s.y,
               }, w);
               s.hit.add(e);
+              if (s.mod?.effect && (res === 'hit')) e.afflict(s.mod.effect, w, s.mod.power ?? 1);
               if (res !== 'miss') {
                 fx.hitstop(s.kind === 'bullet' ? 0.06 : 0.03 + s.power * 0.03);
                 fx.shake(s.kind === 'bullet' ? 0.3 : 0.1 + s.power * 0.12);

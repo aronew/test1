@@ -1,7 +1,7 @@
 // The interface is plain DOM laid over the canvas: crisp at any resolution and cheap to restyle.
 
 import type { Player } from '../game/player';
-import { RANGED } from '../game/player';
+import { GEAR, gearName } from '../game/gear';
 import { RangedKind } from '../config';
 
 const ICON: Record<string, string> = {
@@ -33,6 +33,8 @@ export class Hud {
   private slot!: HTMLElement;
   private slotIcon!: HTMLElement;
   private slotName!: HTMLElement;
+  private mainName!: HTMLElement;
+  private brandName!: HTMLElement;
   private slotCd!: HTMLElement;
   private slotAmmo!: HTMLElement;
   private promptEl!: HTMLElement;
@@ -45,7 +47,7 @@ export class Hud {
   private depthEl!: HTMLElement;
   private depthLine!: HTMLElement;
   private screen: HTMLElement | null = null;
-  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, ammo: -1, foes: -1, prompt: '', cd: -1 };
+  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
   private toastT = 0;
   private promptWanted = '';
 
@@ -65,8 +67,9 @@ export class Hud {
         <div class="foes" data-foes></div>
       </div>
       <div class="arms">
-        <div class="slot"><kbd>LMB</kbd>${ICON.sword}<div class="name">Wakeblade</div></div>
-        <div class="slot empty" data-slot><kbd>RMB</kbd><span data-icon>${ICON.bow}</span><div class="cd"></div><div class="ammo"></div><div class="name">Empty hand</div></div>
+        <div class="slot"><kbd>LMB</kbd>${ICON.sword}</div>
+        <div class="slot empty" data-slot><kbd>RMB</kbd><span data-icon>${ICON.bow}</span><div class="cd"></div><div class="ammo"></div></div>
+        <div class="kit"><div data-main></div><div data-off></div><div data-brand></div></div>
       </div>
       <div class="prompt"><kbd>E</kbd><span></span></div>
       <div class="banner"><h2></h2><p></p></div>
@@ -93,7 +96,9 @@ export class Hud {
     this.foes = el('[data-foes]', r);
     this.slot = el('[data-slot]', r);
     this.slotIcon = el('[data-icon]', this.slot);
-    this.slotName = el('.name', this.slot);
+    this.slotName = el('[data-off]', r);
+    this.mainName = el('[data-main]', r);
+    this.brandName = el('[data-brand]', r);
     this.slotCd = el('.cd', this.slot);
     this.slotAmmo = el('.ammo', this.slot);
     this.promptEl = el('.prompt', r);
@@ -164,12 +169,25 @@ export class Hud {
       this.foes.textContent = foes > 0 ? `${foes} still walk` : 'The keep is quiet';
       L.foes = foes;
     }
+    // what is carried, by name: blade, off-hand, slam brand
+    const gk = `${p.blade}${p.bladeTier}|${p.off}${p.offTier}|${p.slam}`;
+    if (gk !== L.gear) {
+      const line = (el: HTMLElement, id: string | null, tier: number, none: string) => {
+        el.textContent = id ? gearName(id, tier) : none;
+        el.classList.toggle('none', !id);
+        el.style.setProperty('--c', id && !GEAR[id].base ? '#' + GEAR[id].tint.toString(16).padStart(6, '0') : '');
+      };
+      line(this.mainName, p.blade, p.bladeTier, '');
+      line(this.slotName, p.off, p.offTier, 'Empty hand');
+      line(this.brandName, p.slam, 0, '');
+      if (L.gear) { this.slot.classList.remove('pulse'); void this.slot.offsetWidth; this.slot.classList.add('pulse'); }
+      L.gear = gk;
+    }
     const rk = p.ranged ?? '';
     if (rk !== L.ranged) {
       this.slot.classList.toggle('empty', !p.ranged);
       if (p.ranged) {
         this.slotIcon.innerHTML = ICON[p.ranged];
-        this.slotName.textContent = RANGED[p.ranged].name;
         this.slot.classList.remove('pulse');
         void this.slot.offsetWidth;
         this.slot.classList.add('pulse');
@@ -297,5 +315,4 @@ export class Hud {
 
   clearScreen() { this.setScreen(null); }
 
-  static weaponName(k: RangedKind) { return RANGED[k].name; }
 }

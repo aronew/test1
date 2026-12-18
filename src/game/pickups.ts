@@ -2,9 +2,9 @@
 // and the fixtures the hero can use (weapon pedestals, chests, the fountain, waystones, the way down).
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT, RangedKind } from '../config';
+import { CELL, DEPTH, LOADOUT } from '../config';
 import { TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
-import { RANGED } from './player';
+import { GEAR, gearName, lootIds } from './gear';
 import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway } from '../render/kit';
 import type { Gate } from '../level/Level';
 import type { World } from './world';
@@ -15,7 +15,9 @@ interface Thing {
   x: number; y: number; // centre, floor line (cells)
   used: boolean;
   imgs: Phaser.GameObjects.Image[];
-  weapon: RangedKind | null;
+  /** The piece of gear lying here (an id in GEAR) and its tier. */
+  weapon: string | null;
+  tier: number;
   icon: Phaser.GameObjects.Image | null;
   halo: Phaser.GameObjects.Image | null;
   t: number;
@@ -36,7 +38,10 @@ interface Deco { img: Phaser.GameObjects.Image; x: number; y: number }
 const PS = CELL / U;
 /** What flies off each thing that breaks: chips, dust. */
 const BREAK_TINT: Record<string, [number, number]> = { crate: [0x66704e, 0x7d8468], barrel: [0x4a7f7c, 0x5f8280], urn: [0xc9a45a, 0xb89a60] };
-const ICON_KEY: Record<RangedKind, string> = { bow: 'w_bow', gun: 'w_gun', cast: 'w_cast', shield: 'w_shield' };
+/** A tint halfway to white, so a coloured piece still reads as the thing it is. */
+const lerpTint = (c: number) => ((((c >> 16) & 255) + 255) >> 1) << 16 | ((((c >> 8) & 255) + 255) >> 1) << 8 | (((c & 255) + 255) >> 1);
+/** Pickup picture by the kind of weapon a piece handles like. */
+const ICON_KEY: Record<string, string> = { sword: 'w_sword', bow: 'w_bow', gun: 'w_gun', cast: 'w_cast', shield: 'w_shield', slam: 'w_brand' };
 
 export class Pickups {
   private things: Thing[] = [];
@@ -157,18 +162,63 @@ export class Pickups {
   }
 
   private thing(kind: ThingKind, x: number, y: number, imgs: Phaser.GameObjects.Image[]): Thing {
-    return { kind, x, y, used: false, imgs, weapon: null, icon: null, halo: null, t: Math.random() * 6, price: 0, item: '', gate: null };
+    return { kind, x, y, used: false, imgs, weapon: null, tier: 0, icon: null, halo: null, t: Math.random() * 6, price: 0, item: '', gate: null };
   }
 
-  private addPedestal(x: number, y: number, weapon: RangedKind, bare = false) {
+  private addPedestal(x: number, y: number, weapon: string, bare = false, tier = 0) {
     const scene = this.w.scene;
     const imgs = bare ? [] : [scene.add.image(x * CELL, y * CELL, 'p_pedestal').setOrigin(0.5, 1).setScale(PS).setDepth(DEPTH.interact)];
     const t = this.thing(bare ? 'loot' : 'pedestal', x, y, imgs);
-    t.weapon = weapon;
-    t.icon = scene.add.image(x * CELL, (y - 1.5) * CELL, ICON_KEY[weapon]).setDepth(DEPTH.emissive - 0.5).setScale(0.8);
-    t.halo = scene.add.image(x * CELL, (y - 1.5) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb060).setScale(1.1).setAlpha(0.5);
+    t.icon = scene.add.image(x * CELL, (y - 1.5) * CELL, 'w_bow').setDepth(DEPTH.emissive - 0.5).setScale(0.8);
+    t.halo = scene.add.image(x * CELL, (y - 1.5) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
+    this.show(t, weapon, tier);
     this.things.push(t);
     return t;
+  }
+
+  /** Puts a piece of gear on a pedestal: its picture, tinted by what it does, under a halo that grows with its tier. */
+  private show(t: Thing, id: string, tier: number) {
+    const g = GEAR[id];
+    t.weapon = id;
+    t.tier = tier;
+    t.icon!.setTexture(ICON_KEY[g.kind]).setTint(g.base ? 0xffffff : g.slot === 'slam' ? g.tint : lerpTint(g.tint)).setVisible(true);
+    t.halo!.setTint(g.base ? 0xffb060 : g.tint).setScale(1.1 + tier * 0.35).setVisible(true);
+  }
+
+  /** Rolls the tier of a found piece: deeper levels and better sources roll higher. */
+  private rollTier(bonus = 0): number {
+    const q = LOADOUT.tierChance + LOADOUT.tierPerDepth * this.w.depthIndex;
+    return Math.min(2, bonus + (Math.random() < q ? 1 : 0) + (Math.random() < q ? 1 : 0));
+  }
+
+  /** Drops a piece of gear the hero does not hold, of one of these kinds, on the floor at (x, y). False if there is none to give. */
+  dropGear(x: number, y: number, kinds: string[], bonus = 0, plain = false): boolean {
+    const p = this.w.player;
+    const ids = Object.keys(GEAR).filter(id => kinds.includes(GEAR[id].kind) && (plain || !GEAR[id].base) && id !== p.blade && id !== p.off && id !== p.slam);
+    if (!ids.length) return false;
+    const id = pick(ids);
+    // it lands on the floor below, clear of walls
+    const L = this.w.level;
+    let fy = Math.floor(y - 0.01);
+    if (L.solid(Math.floor(x), fy)) x = Math.floor(x) + (L.solid(Math.floor(x) - 1, fy) ? 1.5 : -0.5);
+    for (let i = 0; i < 14 && !(L.solid(Math.floor(x), fy + 1) || L.oneWayTop(Math.floor(x), fy + 1)); i++) fy++;
+    y = fy + 1;
+    this.addPedestal(x, y, id, true, GEAR[id].slot === 'slam' ? 0 : this.rollTier(bonus));
+    return true;
+  }
+
+  /** A spot on the same floor to one side of a fixture, for what it gives up. */
+  private beside(t: Thing): number {
+    const L = this.w.level, row = Math.round(t.y);
+    const ok = (x: number) => !L.solid(Math.floor(x), row - 1) && (L.solid(Math.floor(x), row) || L.oneWayTop(Math.floor(x), row));
+    const sides = Math.random() < 0.5 ? [t.x - 1.6, t.x + 1.6] : [t.x + 1.6, t.x - 1.6];
+    return sides.find(ok) ?? t.x;
+  }
+
+  /** What a chest or an elite gives when it gives gear: now and then a slam brand, else a blade, bow or shield. */
+  dropLoot(x: number, y: number, bonus = 0): boolean {
+    if (Math.random() < LOADOUT.brandChance && this.dropGear(x, y, ['slam'])) return true;
+    return this.dropGear(x, y, ['sword', 'bow', 'shield'], bonus);
   }
 
   private offers = new Map<Thing, Offer>();
@@ -261,9 +311,11 @@ export class Pickups {
     const px = t.x * CELL, py = (t.y - 1) * CELL;
     if (t.kind === 'pedestal' || t.kind === 'loot') {
       if (!t.weapon) return;
-      const had = p.ranged;
-      p.equip(t.weapon);
-      w.hud.toast(`${RANGED[t.weapon].name}. ${RANGED[t.weapon].blurb}`, 3);
+      const g = GEAR[t.weapon];
+      const had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : p.off;
+      const hadTier = g.slot === 'main' ? p.bladeTier : g.slot === 'slam' ? 0 : p.offTier;
+      p.equip(t.weapon, t.tier);
+      w.hud.toast(`${gearName(t.weapon, t.tier)}. ${g.blurb}`, 3.4);
       fx.ring(px, py - 20, 120, 0xffd9a0, 0.35, 0.8);
       fx.glow(px, py - 20, 2, 0xffb060, 0.4, 0.9);
       for (let i = 0; i < 14; i++) fx.ember(px + rnd(-20, 20), py + rnd(-40, 10), rnd(-80, 80), -rnd(60, 200), 0.9, 0xffc080, 1.4);
@@ -280,13 +332,13 @@ export class Pickups {
         }
       }
       // whatever was in the hand is left in its place
-      t.weapon = had;
-      if (had) t.icon!.setTexture(ICON_KEY[had]);
+      t.weapon = null;
+      if (had) this.show(t, had, hadTier);
       else { t.icon!.setVisible(false); t.halo!.setVisible(false); t.used = true; }
     } else if (t.kind === 'shop') {
       const o = this.offers.get(t)!;
       if (p.shards < t.price) { this.deny(`${o.name} costs ${t.price} embers.`); return; }
-      const arms = LOADOUT.finds.filter(k => k !== p.ranged);
+      const arms = LOADOUT.finds.filter(k => k !== p.off);
       if (o.item === 'arms' && !arms.length) { this.deny('Nothing here you do not already carry.'); return; }
       p.shards -= t.price;
       t.used = true;
@@ -331,6 +383,7 @@ export class Pickups {
         p.hp = Math.max(1, Math.round(p.hp * 0.65));
         p.hurtFlash = 1;
         p.edge += 0.15;
+        this.dropLoot(this.beside(t), t.y, 1);
         this.dropShards(t.x, t.y - 0.8, rndInt(30, 40));
         fx.blood(px, py - 30, 0, -1, 1.2, 1);
         fx.ring(px, py, 220, 0xc080ff, 0.5, 0.9);
@@ -346,10 +399,12 @@ export class Pickups {
       fx.shake(0.16);
       w.sfx.play('chest');
       // the gun and the sigil are finds: always in a secret room's chest or a paid strongbox, now and then in a plain one
-      const finds = LOADOUT.finds.filter(k => k !== p.ranged);
+      // then, in a plain chest, more often than not a blade, bow, shield or slam brand
       const sure = t.item === 'paid' || t.item === 'secret';
+      const side = this.beside(t);
       if (t.item === 'key' || t.item === 'cursed') { /* nothing more */ }
-      else if (finds.length && (sure || Math.random() < LOADOUT.chestFindChance)) this.addPedestal(t.x + (Math.random() < 0.5 ? -1.6 : 1.6), t.y, pick(finds), true);
+      else if ((sure || Math.random() < LOADOUT.chestFindChance) && this.dropGear(side, t.y, LOADOUT.finds, sure ? 1 : 0, true)) { /* a find */ }
+      else if (Math.random() < LOADOUT.chestGearChance && this.dropLoot(side, t.y)) { /* gear */ }
       else if (p.maxFlasks < 4) { p.maxFlasks++; p.flasks = p.maxFlasks; w.hud.toast('The flask deepens. One more draught.', 2.6); }
       else { p.heal(40); w.hud.toast('Warmth returns.', 2); }
     } else if (t.kind === 'fountain') {
@@ -388,7 +443,11 @@ export class Pickups {
     switch (t.kind) {
       case 'pedestal':
       case 'loot':
-        return t.weapon ? (p.ranged ? `Swap for the ${RANGED[t.weapon].name}` : `Take the ${RANGED[t.weapon].name}`) : '';
+        if (!t.weapon) return '';
+        else {
+          const g = GEAR[t.weapon], had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : p.off;
+          return `${had ? 'Swap for' : 'Take'} the ${gearName(t.weapon, t.tier)}: ${g.blurb}`;
+        }
       case 'chest': return t.item === 'cursed' ? 'Open the cursed chest (it will hurt)' : t.price ? `Open for ${t.price} embers` : 'Open';
       case 'shop': { const o = this.offers.get(t)!; return `${o.name} for ${t.price} embers`; }
       case 'gate': return p.keys > 0 ? 'Unlock' : 'Locked';

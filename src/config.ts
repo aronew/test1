@@ -72,6 +72,15 @@ export const LOADOUT = {
   /** Embers the shrine asks for one of the finds on the first level; it rises with depth. */
   findPrice: 90,
   /** Seconds after the shield comes up in which a blow is turned aside outright. */
+  /** A plain chest that holds no gun or sigil holds a blade, bow, shield or slam brand this often. */
+  chestGearChance: 0.65,
+  /** Share of those that are a slam brand. */
+  brandChance: 0.22,
+  /** An elite foe drops a piece of gear this often. */
+  eliteGearChance: 0.6,
+  /** Each of two rolls that lifts a found piece one tier succeeds this often, plus this much per level down. */
+  tierChance: 0.18,
+  tierPerDepth: 0.14,
   parryWindow: 0.2,
   /** Share of a blocked blow's damage that still gets through the shield. */
   blockChip: 0.2,

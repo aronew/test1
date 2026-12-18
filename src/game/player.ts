@@ -6,6 +6,8 @@ import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, blendPose, copyPose } from '../render/rig';
 import * as poses from './poses';
+import { GEAR, TIER_MULT } from './gear';
+import type { ShotMod } from './shots';
 import type { Enemy } from './enemies';
 import type { World } from './world';
 
@@ -32,6 +34,8 @@ interface Swing {
   lunge: number; stop: number; shake: number; knock: number; breach: number;
   heavy: boolean; flipY: boolean; rot: number;
 }
+/** A sword lunge stops this close to a foe in front (cells) instead of sliding through it. 0 turns that off. */
+const LUNGE_STOP = 0.9;
 const SWINGS: Swing[] = [
   { wind: 0.05, active: 0.08, rec: 0.2, dmg: 24, reach: 2.5, up: 2.5, down: 0.35, lunge: 7.5, stop: 0.05, shake: 0.16, knock: 5, breach: 1, heavy: false, flipY: false, rot: -0.3 },
   { wind: 0.06, active: 0.08, rec: 0.22, dmg: 28, reach: 2.6, up: 2.8, down: 0.3, lunge: 6.5, stop: 0.06, shake: 0.2, knock: 6, breach: 1, heavy: false, flipY: true, rot: 0.3 },
@@ -69,7 +73,14 @@ export class Player {
   keys = 0;
   /** Sword damage multiplier (whetstones raise it). */
   edge = 1;
+  /** How the off-hand handles (bow, gun, sigil, shield), and which piece of gear it is. */
   ranged: RangedKind | null = null;
+  off: string | null = null;
+  offTier = 0;
+  /** The blade in the main hand, and the brand (if any) that changes what a slam leaves behind. */
+  blade = 'sword';
+  bladeTier = 0;
+  slam: string | null = null;
   ammo = 0;
   ammoMax = 0;
   /** 0..1 progress of whatever the off-hand is waiting on (reload, cooldown); 1 when ready. */
@@ -174,8 +185,15 @@ export class Player {
     this.body.vx = this.body.vy = 0;
   }
 
-  equip(kind: RangedKind) {
+  /** Takes up a piece of gear by id: a blade, an off-hand piece or a slam brand. */
+  equip(id: string, tier = 0) {
+    const g = GEAR[id];
+    if (g.slot === 'main') { this.blade = id; this.bladeTier = tier; return; }
+    if (g.slot === 'slam') { this.slam = id; return; }
+    const kind = g.kind as RangedKind;
     this.ranged = kind;
+    this.off = id;
+    this.offTier = tier;
     this.ammoMax = RANGED[kind].ammo;
     this.ammo = this.ammoMax;
     this.reloadT = 0;
@@ -204,6 +222,7 @@ export class Player {
         // turned aside: nothing gets through, and whoever swung is left reeling
         this.guardHit = 'parry';
         src?.parried(w);
+        if (src && this.off && GEAR[this.off].rule === 'thorns') { src.afflict('bleed', w, TIER_MULT[this.offTier]); src.afflict('bleed', w, TIER_MULT[this.offTier]); }
         fx.hitstop(0.12);
         fx.shake(0.32);
         fx.punch(0.02, 0.9);
@@ -333,7 +352,8 @@ export class Player {
 
   private swingHits(w: World, s: Swing) {
     const b = this.body, f = this.facing, fx = w.fx;
-    const x0 = f > 0 ? b.x - 0.35 : b.x - s.reach, x1 = f > 0 ? b.x + s.reach : b.x + 0.35;
+    const g = GEAR[this.blade], tm = TIER_MULT[this.bladeTier], reach = s.reach * this.reachMul();
+    const x0 = f > 0 ? b.x - 0.35 : b.x - reach, x1 = f > 0 ? b.x + reach : b.x + 0.35;
     const y0 = b.y - s.up, y1 = b.y + s.down;
     let landed = false;
     for (const e of w.enemies) {
@@ -341,11 +361,18 @@ export class Player {
       const eb = e.body;
       if (eb.x + eb.w / 2 < x0 || eb.x - eb.w / 2 > x1 || eb.y < y0 || eb.y - eb.h > y1) continue;
       this.atkHit.add(e);
-      const cx = clamp(b.x + f * s.reach * 0.6, eb.x - eb.w / 2, eb.x + eb.w / 2), cy = clamp(b.y - 1.1, eb.y - eb.h, eb.y) - 0.15;
+      const cx = clamp(b.x + f * reach * 0.6, eb.x - eb.w / 2, eb.x + eb.w / 2), cy = clamp(b.y - 1.1, eb.y - eb.h, eb.y) - 0.15;
       const dirY = s.heavy ? 0.5 : s.flipY ? -0.55 : 0.25;
-      const dmg = s.dmg * this.edge * rnd(0.92, 1.08);
-      const res = e.hurt({ dmg, dirX: f, dirY, knock: s.knock, breach: s.breach, kind: 'sword', heavy: s.heavy, x: cx, y: cy }, w);
+      // what the blade in hand adds: a stab in the back, a deeper cut into the poisoned
+      const back = g.rule === 'backstab' && e.facing === f && e.state !== 'stun';
+      const venom = g.rule === 'venom' && e.has('poison');
+      const dmg = s.dmg * this.edge * g.dmg * tm * (back ? 2 / g.dmg : 1) * (venom ? 1.5 : 1) * rnd(0.92, 1.08);
+      const res = e.hurt({ dmg, dirX: f, dirY, knock: s.knock, breach: s.breach, kind: 'sword', heavy: s.heavy, x: cx, y: cy, crit: back || venom }, w);
       if (res === 'miss') continue;
+      if (res === 'hit') {
+        if (g.effect) e.afflict(g.effect, w, tm);
+        if (g.rule === 'slag' && s.heavy) e.afflict('burn', w, tm);
+      }
       landed = true;
       const px = cx * CELL, py = cy * CELL;
       if (res === 'blocked') {
@@ -372,8 +399,8 @@ export class Player {
     if (w.pickups.smash(x0, y0, x1, y1, f)) landed = true;
     if (!landed && !this.wallSpark) {
       // steel on stone
-      const d = w.level.raycast(b.x, b.y - 1.0, f, 0, s.reach - 0.2);
-      if (d < s.reach - 0.25) {
+      const d = w.level.raycast(b.x, b.y - 1.0, f, 0, reach - 0.2);
+      if (d < reach - 0.25) {
         this.wallSpark = true;
         const px = (b.x + f * d) * CELL, py = (b.y - 1.0) * CELL;
         fx.sparks(px, py, -f, -0.6, s.heavy ? 14 : 7, 0xffe0b0, 0.7);
@@ -383,6 +410,20 @@ export class Player {
       }
     }
   }
+
+  /** Is a foe standing within `gap` cells in front of the hero, at the hero's height? */
+  private foeAhead(w: World, gap: number): boolean {
+    if (gap <= 0) return false;
+    const b = this.body, f = this.facing;
+    for (const e of w.enemies) {
+      if (e.dead || !e.awake) continue;
+      const eb = e.body, d = (eb.x - b.x) * f;
+      if (d > -0.2 && d < gap + eb.w / 2 && eb.y > b.y - b.h && eb.y - eb.h < b.y) return true;
+    }
+    return false;
+  }
+
+  private reachMul(): number { return GEAR[this.blade].rule === 'reach' ? 1.33 : 1; }
 
   /** The foe an off-hand shot from (sx, sy) should bend toward: ahead, near level, in plain sight. */
   private assistTarget(w: World, sx: number, sy: number): Enemy | null {
@@ -460,6 +501,9 @@ export class Player {
     const ax = aim.ux, ay = aim.uy;
     this.aimTilt = aim.tilt;
     const mx = sx + ax * 1.15, my = sy + ay * 1.15; // muzzle
+    // what the piece in hand does to the shot
+    const og = GEAR[this.off ?? this.ranged], otm = TIER_MULT[this.offTier], odmg = og.dmg * otm;
+    const mod: ShotMod | null = og.effect ? (og.rule === 'pool' ? { effect: og.effect, pool: og.effect, power: otm } : { effect: og.effect, power: otm }) : null;
 
     if (this.ranged === 'bow') {
       if (this.ammo < this.ammoMax) {
@@ -477,7 +521,13 @@ export class Player {
         this.aimShowT = 0.45;
         if (this.drawT > 0.62 && this.drawT - dt <= 0.62) { fx.glow(mx * CELL, my * CELL, 0.5, 0xffd9a0, 0.2, 0.9); w.sfx.play('ui', 0.6, 1.6); }
         if (!inp.held('shoot')) {
-          w.shots.spawn('arrow', mx, my, aim.vx, aim.vy, lerp(16, 48, power), power);
+          if (og.rule === 'twin') {
+            // two arrows, a hand apart
+            for (const k of [-1, 1]) {
+              const c = Math.cos(k * 0.045), sn = Math.sin(k * 0.045);
+              w.shots.spawn('arrow', mx, my + k * 0.16, aim.vx * c - aim.vy * sn, aim.vx * sn + aim.vy * c, lerp(16, 48, power) * odmg, power, mod);
+            }
+          } else w.shots.spawn('arrow', mx, my, aim.vx, aim.vy, lerp(16, 48, power) * odmg, power, mod);
           this.ammo--;
           this.regenT = 0;
           this.drawing = false;
@@ -497,7 +547,7 @@ export class Player {
       if (this.shootBuf > 0 && this.rangedCd <= 0 && this.ammo > 0) {
         this.shootBuf = 0;
         this.aimShowT = 0.6;
-        w.shots.spawn('bullet', mx, my, aim.vx, aim.vy, 38, 1);
+        w.shots.spawn('bullet', mx, my, aim.vx, aim.vy, 38 * odmg, 1, mod);
         this.ammo--;
         this.rangedCd = 0.26;
         if (this.ammo <= 0) this.reloadT = 1.15;
@@ -536,7 +586,7 @@ export class Player {
         if (this.castT >= 0.34) {
           this.casting = false;
           this.rangedCd = 1.3;
-          w.shots.spawn('orb', mx, my, aim.vx, aim.vy, 46, 1);
+          w.shots.spawn('orb', mx, my, aim.vx, aim.vy, 46 * odmg, 1, mod);
           fx.glow(px, py, 1.5, 0xffa050, 0.2, 1);
           fx.ring(px, py, 70, 0xffc890, 0.2, 0.7);
           fx.kick(-ax * 10, -ay * 10);
@@ -666,7 +716,8 @@ export class Player {
         const s = SWINGS[this.atk], t = this.stateT;
         const end = s.wind + s.active;
         if (b.onGround) {
-          if (t < end) b.vx = approach(b.vx, this.facing * s.lunge, 220 * dt);
+          // the lunge closes the distance; it does not carry the hero through whoever it is aimed at
+          if (t < end) b.vx = approach(b.vx, this.foeAhead(w, LUNGE_STOP) ? 0 : this.facing * s.lunge, 220 * dt);
           else b.vx = approach(b.vx, ax * RUN * 0.2, 70 * dt);
         } else {
           b.vx = approach(b.vx, ax * RUN * 0.75, ACC_A * dt);
@@ -678,7 +729,10 @@ export class Player {
         if (!this.swung && t >= s.wind) {
           this.swung = true;
           const f = this.facing;
-          fx.slash((b.x + f * 0.35) * CELL, (b.y - 1.12) * CELL, f > 0 ? s.rot : -s.rot, s.reach * CELL * 1.02, f < 0, s.flipY, s.heavy);
+          const g = GEAR[this.blade];
+          fx.slash((b.x + f * 0.35) * CELL, (b.y - 1.12) * CELL, f > 0 ? s.rot : -s.rot, s.reach * this.reachMul() * CELL * 1.02, f < 0, s.flipY, s.heavy, g.base ? 0xfff1d6 : g.tint);
+          // the Slagbrand's third stroke leaves the floor burning in front of the hero
+          if (g.rule === 'slag' && s.heavy) w.pools.spawn(b.x + f * 1.7, b.y, 1.7, 'burn', 3.5, TIER_MULT[this.bladeTier]);
           fx.kick(f * (s.heavy ? 10 : 4), 0);
           w.sfx.play(s.heavy ? 'swingHeavy' : 'swing', 1, this.atk === 1 ? 1.12 : 1);
           if (s.heavy && b.onGround) fx.dust((b.x + f * 1.6) * CELL, b.y * CELL, 5, f, 1.3);
@@ -792,6 +846,11 @@ export class Player {
             }
           }
           w.pickups.smash(b.x - 2.4, b.y - 1.5, b.x + 2.4, b.y + 0.3, 0);
+          const brand = this.slam ? GEAR[this.slam].effect : undefined;
+          if (brand) {
+            w.pools.spawn(b.x, b.y, 3, brand, 5);
+            fx.ring(px, py - 6, 230, GEAR[this.slam!].tint, 0.4, 0.8);
+          }
           fx.ring(px, py - 6, 190, 0xffe6c8, 0.32, 0.8);
           fx.dust(px - 30, py, 7, -1, 2);
           fx.dust(px + 30, py, 7, 1, 2);

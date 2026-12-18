@@ -48,8 +48,38 @@ the blow aside: the attacker reels, stunned and open to a counter, and an arrow 
 The **Emberlock** (two loud barrels with recoil) and the **Cinder Sigil** (a coal that bursts) are finds: the chest in
 each level's secret room always holds one, a plain chest does one time in four, and the ember shrine sells one.
 
-These rules live in `LOADOUT` in `src/config.ts` (starting off-hand, the opening choice, what counts as a find, chest
-odds, shrine price, parry window, block strength), so any of them can be changed or put back on its own.
+### Gear, effects and tiers
+
+Beyond the plain piece of each kind there are better ones, each with one rule of its own:
+
+| Piece | Kind | What it does |
+|---|---|---|
+| Gutting Rasp | blade | 80% damage; every cut bleeds, and bleeding stacks three deep |
+| Mire Fang | blade | 90% damage; poisons, and cuts half again as deep into the poisoned |
+| Slagbrand | blade | the third stroke sets foes alight and leaves the floor burning |
+| Longarm | blade | a third more reach, 90% damage |
+| Backbiter | blade | twice the damage in the back, 90% to the face |
+| Bramblebow, Mirebow | bow | 85% damage; arrows leave a bleed, or poison |
+| Twinstring | bow | two arrows at once, each at 62% |
+| Slaglock | gun | 85% damage; what it hits catches fire |
+| Pyre Sigil, Blight Sigil | sigil | a weaker burst that leaves a burning, or poisoned, floor |
+| Thornplate | shield | a parried foe is left bleeding two deep |
+| Pyre Brand, Blight Brand | slam | your slam (S + Space in the air) leaves fire, or poison, on the floor |
+
+**Bleed** does 6 a second for 4 s and stacks to three; **poison** 4 a second for 7 s; **burn** 9 a second for 3 s. They
+tick twice a second, go through a warden's guard, and a new dose tops the timer up. Burning and poisoned floor lasts
+about 5 s, re-applies its effect to foes standing on it, and never hurts you.
+
+A found piece can be plain, **+** (125% damage) or **++** (155%); the tier also strengthens its effect. Tiers come up
+more often on deeper levels, and pieces from secret-room chests, cursed chests and elite foes roll one tier higher.
+Where they come from: the secret-room chest still always holds a gun or sigil (now any of them); a plain chest that
+holds neither holds a blade, bow, shield or slam brand about two times in three; a cursed chest always adds one; an
+elite foe drops one six times in ten. Taking a piece leaves the one you held in its place, so nothing is lost by trying.
+The names of what you carry are listed beside the weapon slots.
+
+The pieces, their numbers and the effects are one table in `src/game/gear.ts`. The rules above them live in `LOADOUT`
+in `src/config.ts` (starting off-hand, the opening choice, what counts as a find, chest and elite odds, tier odds,
+shrine price, parry window, block strength), so any of them can be changed or put back on its own.
 
 ## The run
 
@@ -120,7 +150,8 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 | Path | What |
 |---|---|
 | `src/scenes/GameScene.ts` | the loop: fixed 60 Hz step, hit-stop, slow motion, camera, level changes |
-| `src/game/player.ts`, `body.ts`, `poses.ts` | movement, the sword combo, the three off-hand weapons, the hero's poses |
+| `src/game/player.ts`, `body.ts`, `poses.ts` | movement, the sword combo, the off-hand weapons, the hero's poses |
+| `src/game/gear.ts`, `hazards.ts` | the table of blades, bows, guns, sigils, shields and slam brands; lasting effects; burning and poisoned floor |
 | `src/game/enemies.ts` | the husk, archer, warden and moth |
 | `src/game/fx.ts` | blood that lands and stays, sparks, slashes, gibs, shake, hit-stop |
 | `src/game/pickups.ts` | chests, shrines, gates, waystones, shards, breakables |

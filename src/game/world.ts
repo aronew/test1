@@ -9,6 +9,7 @@ import { Input } from './input';
 import type { Player } from './player';
 import type { Enemy } from './enemies';
 import type { Shots } from './shots';
+import type { Pools } from './hazards';
 import type { Pickups } from './pickups';
 import type { Hud } from '../ui/hud';
 
@@ -23,6 +24,7 @@ export interface World {
   player: Player;
   enemies: Enemy[];
   shots: Shots;
+  pools: Pools;
   pickups: Pickups;
   /** Simulation clock (seconds); stops during hit-stop. */
   time: number;

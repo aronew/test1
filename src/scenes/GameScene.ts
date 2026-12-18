@@ -16,12 +16,13 @@ import { Sfx } from '../game/audio';
 import { Player } from '../game/player';
 import { Enemy, makeEnemy, updateEnemies } from '../game/enemies';
 import { Shots } from '../game/shots';
+import { Pools } from '../game/hazards';
 import { Pickups } from '../game/pickups';
 import { Hud } from '../ui/hud';
 import type { World } from '../game/world';
 
 type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused';
-interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; ranged: RangedKind | null }
+interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null }
 
 const params = new URLSearchParams(location.search);
 /** ?slow=0.25 runs the whole game at quarter speed, for studying animation and effects frame by frame. */
@@ -118,10 +119,13 @@ export class GameScene extends Phaser.Scene {
       w.player.flasks = carry.flasks;
       w.player.maxFlasks = carry.maxFlasks;
       w.player.shards = carry.shards;
-      if (carry.ranged) w.player.equip(carry.ranged);
+      if (carry.off) w.player.equip(carry.off, carry.offTier);
+      w.player.equip(carry.blade, carry.bladeTier);
+      if (carry.slam) w.player.equip(carry.slam);
     } else if (LOADOUT.start) w.player.equip(LOADOUT.start);
     w.enemies = level.mobs.map(makeEnemy);
     w.shots = new Shots(w);
+    w.pools = new Pools(w);
     w.pickups = new Pickups(w);
     w.pickups.onExit = () => this.descend();
     w.pickups.onTeleport = () => { this.snapCamera(); const tv = this.view(); this.chunks.prewarm(tv.x, tv.y, tv.w, tv.h); };
@@ -145,6 +149,7 @@ export class GameScene extends Phaser.Scene {
     const w = this.w;
     w.pickups.destroy();
     w.shots.destroy();
+    w.pools.destroy();
     for (const e of w.enemies) e.destroy();
     w.player.destroy();
     w.fx.destroy();
@@ -238,6 +243,7 @@ export class GameScene extends Phaser.Scene {
     w.player.update(dt, w);
     updateEnemies(w, dt);
     w.shots.update(dt);
+    w.pools.update(dt);
     w.pickups.update(dt);
     w.input.endStep();
   }
@@ -268,7 +274,7 @@ export class GameScene extends Phaser.Scene {
       if (inp.hit('restart') || (this.modeT > 1 && (inp.hit('jump') || inp.hit('interact')))) { w.hud.clearScreen(); this.restart(); return; }
     } else if (this.mode === 'descend') {
       if (this.modeT > 0.55) {
-        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, ranged: p.ranged };
+        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, off: p.off, offTier: p.offTier, blade: p.blade, bladeTier: p.bladeTier, slam: p.slam };
         const depth = w.depthIndex + 1;
         this.teardown();
         this.build(depth, this.seed + depth * 7919, carry);
@@ -303,6 +309,7 @@ export class GameScene extends Phaser.Scene {
     for (const e of w.enemies) if (!e.dead && e.awake) e.render(animDt, alpha, w);
     if (this.mode === 'title') for (const e of w.enemies) if (!e.dead && Math.abs(e.body.x - p.body.x) < 30) e.wake(w);
     w.shots.render();
+    w.pools.render();
     w.pickups.render(animDt);
     const v = this.updateCamera(real);
     // dust hanging in the air
