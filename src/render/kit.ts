@@ -58,6 +58,8 @@ export const PHASES_KEY = 'pt_phases';
 /** The ground tileset of a place that is not the station, if it has one. */
 export const terrainKey = (id: string) => 'place_' + id + '_terrain';
 export const patchKey = (id: string, i: number) => 'place_' + id + '_patch' + i;
+/** The ground kit's tufts and panels, keyed by their file. */
+export const groundKey = (file: string) => 'ground_' + file;
 /** The key a file of a place's art kit is loaded under (`file` is its path in the kit, no extension). */
 export const placeKey = (id: string, file: string) => `pk_${id}_${file}`;
 /** Every file the game takes from a place's art kit. */
@@ -128,6 +130,7 @@ export function preloadKit(scene: Phaser.Scene) {
     const w = b.look.wild;
     if (w?.terrain) scene.load.image(terrainKey(b.look.id), w.terrain);
     (w?.patches ?? []).forEach((file, i) => scene.load.image(patchKey(b.look.id, i), file));
+    for (const file of [...(w?.tufts ?? []), ...(w?.plates ?? []).map(p => p.file)]) scene.load.image(groundKey(file), file);
     if (w?.kit) for (const file of placeKitFiles(w.kit)) scene.load.image(placeKey(b.look.id, file), `${w.kit.dir}/${file}.png`);
   }
   for (const r of Object.values(RUNS)) scene.load.image(r.key, DIR + r.file);

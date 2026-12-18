@@ -1,22 +1,17 @@
-THREE BIOMES — 47-TILE BLOB TILESETS
+SOURCE-PAINTED BIOME TERRAIN
 
-Each biome has 47 base terrain PNGs on the existing 128 x 128 cell
-lattice. The three sets use identical mask order and the same order
-as the previously delivered Lantern Below set. Mask 0 is an isolated
-solid. The last atlas slot is blank. The lookup accepts all 256 raw
-masks and removes unsupported diagonal connections.
+Three 47-tile sets on the 128 px grid. Each has individual RGBA PNGs,
+the standard 8 x 6 atlas and existing mask order, the 256-entry lookup,
+and a 16 x 12 texture-phase atlas. Coverage and grid match the preceding
+cel-shaded terrain release. Each phase uses the same tile silhouette.
 
-The optional 16 x 12 phase atlas repeats all 47 shapes four times
-with different sections of the same art sampled per phase. Use nonnegative
-modulo for coordinates less than zero. Phase choices do not change alpha
-or collision. Gameplay collision uses your existing filled-cell rules.
+Floor, wall and ceiling colour bands are taken from the approved concept
+art. Stepped armour, full-width wall panels and trim indicators have
+optional paint stamps for room dressing. The interiors remain near-black.
+The greenery and panel stamps are visual dressing with no separate
+collision. Clip the multi-cell overlays to the terrain silhouette when
+placing them over stairs, junctions and exposed corners.
 
-Layout previews demonstrate approximately the reference room silhouettes
-on a whole-cell lattice. The preview background, bridges, ladders and
-other props are illustrative compositions. The 47 tiles are terrain.
-
-Unlit centers deliberately use near-black values. Surface materials are
-sampled from the biome repaints and fade inward from the exposed trim.
-Patched edge artwork is baked into the base and texture-phase atlases.
-Three individual decorative patches per biome are included for additional
-hand placement. These decorate the existing terrain and carry no collision.
+For the phase atlas, add 8 * (world X modulo 2) to the base column and
+6 * (world Y modulo 2) to the base row. Use nonnegative modulo.
+The previews use example levels and decor.

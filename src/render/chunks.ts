@@ -9,7 +9,7 @@ import { hash2 } from '../core/util';
 import { Ctx, ctxOf, makeCanvas } from './paint';
 import { WildPainter } from './wild';
 import {
-  CORNER_SIZE, DRESS, Drawable, FILL_CSS, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, patchKey, placeKey, terrainKey, TILE, TRAVERSAL, U, WINDOWS,
+  CORNER_SIZE, DRESS, Drawable, FILL_CSS, groundKey, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, patchKey, placeKey, terrainKey, TILE, TRAVERSAL, U, WINDOWS,
   cornerKey, kitImage, maskCut, openingFrame, phaseSource, recessFrame, windowGlass,
 } from './kit';
 
@@ -65,7 +65,11 @@ export class Chunks {
       const def = look.wild.kit;
       const kit = def ? { def, art: (file: string) => kitImage(scene, placeKey(look.id, file)), cut: (file: string) => maskCut(scene, placeKey(look.id, file)) } : null;
       const patches = tiles ? (look.wild.patches ?? []).map((_, i) => kitImage(scene, patchKey(look.id, i))) : [];
-      this.wild = new WildPainter(level, look.wild, look.id, RES, CH, (ctx, X0, Y0, fn) => this.cellOverlay(ctx, X0, Y0, fn), tiles, (x, y) => this.shape(x, y), patches, kit);
+      const ground = {
+        tufts: tiles ? (look.wild.tufts ?? []).map(f => kitImage(scene, groundKey(f))) : [],
+        plates: tiles ? (look.wild.plates ?? []).map(p => kitImage(scene, groundKey(p.file))) : [],
+      };
+      this.wild = new WildPainter(level, look.wild, look.id, RES, CH, (ctx, X0, Y0, fn) => this.cellOverlay(ctx, X0, Y0, fn), tiles, (x, y) => this.shape(x, y), patches, kit, ground);
       this.dark = parseInt(look.wild.deep.slice(1), 16);
     }
     if (look.washAmt > 0 || look.tone.toLowerCase() !== '#ffffff') {
@@ -193,7 +197,12 @@ export class Chunks {
     for (let y = Y0 - 2; y <= Y0 + CH + 1; y++) {
       for (let x = X0 - 2; x <= X0 + CH + 1; x++) {
         const inner = x >= X0 - 1 && x <= X0 + CH && y >= Y0 - 1 && y <= Y0 + CH;
-        if (L.wall(x, y)) { if (inner) anyWall = true; continue; }
+        if (L.wall(x, y)) {
+          if (inner) anyWall = true;
+          // a ground-kit panel reaching deep into the rock needs the chunk painted too
+          if (inner && x >= 0 && y >= 0 && x < L.w && y < L.h && L.plated[y * L.w + x]) nearOpen = true;
+          continue;
+        }
         nearOpen = true;
         if (inner) {
           anyOpen = true;

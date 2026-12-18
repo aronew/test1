@@ -127,12 +127,17 @@ A district is one entry in `src/level/districts.ts`: the generator style, and a 
   as the kit painted them) and sets which wall faces the rooms are built from, what is set into the back walls, the
   backdrop scenes, the lamps, the fog and the air. The Transfer Decks and the Ash Pit are station looks.
 - **A place of its own** has a `wild` block. Its ground is its own 47-shape tileset (`terrain`, under
-  `public/assets/places`), laid by the same lookup as the station's, with the kit's surface patches scattered along
-  its top edges (`patches`, and `patchRate` for how many floor cells get one). The rest comes from the place's art
+  `public/assets/places`, the source-painted release: near-black inside, the colour in bands along floors, walls and
+  ceilings), laid by the same lookup as the station's. Tufts of the ground kit's growth stand along the floor's edge
+  (`tufts`, and `tuftRate` for how many floor cells get one; with tufts no grass is brushed on in code), and its steel
+  panels are stamped into the rock and cut to its outline (`plates`: each lies flush with the top of a floor, the
+  underside of a ledge or ceiling, or a wall's face, with a `rate`; `placePlates` in `src/level/Level.ts` decides where).
+  The older surface patches laid over the ground's top edge are still supported (`patches`, `patchRate`) but no place
+  uses them now. The rest comes from the place's art
   kit (`kit`, under `public/assets/places/<id>/kit`): the view in four layers, the wall behind a room and the framed
   breaches through it, platforms, ladders, spikes, lights, breakables, hanging growth, the big growth (trees,
-  mangroves, reeds, stalagmites, crystals, mushrooms) and old machinery left standing. Only the grass on the ground
-  and what hangs under ledges are still brushed on in code. Take a place's `kit` line out and all of that is painted
+  mangroves, reeds, stalagmites, crystals, mushrooms) and old machinery left standing. Only what hangs under ledges
+  is still brushed on in code. Take a place's `kit` line out and all of that is painted
   in code instead:
   `src/render/wild.ts` paints the platforms, ladders, the backs of rooms and the big growth straight onto
   the level, and `src/render/wildart.ts` paints its sky and far
@@ -285,7 +290,7 @@ at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?dep
 | Folder | Kit | Used for |
 |---|---|---|
 | `public/assets/pt` | Pressure Transfer: a 47-shape blob tileset (128 px tiles, four finishes), surface runs, corner inserts, backdrop pieces | all terrain; the exit hatch, airlock, cooling bays and shafts |
-| `public/assets/places` | Three Biomes: a 47-shape blob tileset in four finishes for each of the heath, the hollows and the fen, and three surface patches for each | the ground of districts II to IV; the patches lie along its top edges |
+| `public/assets/places` | Three Biomes, source-painted: a 47-shape blob tileset in four finishes for each of the heath, the hollows and the fen (`terrain.png`), three growth tufts (`patches/`) and four steel panels (`plates/`) for each | the ground of districts II to IV; the tufts stand on its floors, the panels are set into it |
 | `public/assets/places/<id>/kit` | Futuristic industrial kit for each of the three places: four parallax layers, a seamless room wall, breach frames in three sizes with masks, platform and ladder pieces, spikes, four lights and a cord, breakables with burst frames, three hanging strips, nine growth sprites, a machine, a pipe stump and a broken railing | everything in districts II to IV except the ground |
 | `public/assets/bg` | Relay Zero window kit: a seamless 12 x 7 cell wall base, two window frames and their masks | the main indoor wall; observation windows, triple ports and single portholes cut into any wall |
 | `public/assets/par` | Relay Zero open-deck parallax: one far layer, and a mid and near layer for each of two scenes | the far station, at the kit's scroll factors (0.13, 0.34, 0.61) |
@@ -297,7 +302,8 @@ at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?dep
 
 The game's copies differ from the kits as delivered in a few places (a repaired wall edge, a completed tank, supports
 added under background structures that stood in mid-air, a colour grade on the framework). Each folder's
-`GAME-NOTES.txt` lists them. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
+`GAME-NOTES.txt` lists them. The heath's three growth tufts came with the sky painted in behind the grass; the
+game's copies have that sky cut away (the grass and its orange glints are kept). `docs/prompt-book` holds the briefs the last two kits were made from, how each page
 turned out, and prompts for a second pass.
 
 Still drawn in code: the hero, the enemies, the two figures at the rest stop, the weapon icons and every effect.

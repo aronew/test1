@@ -56,6 +56,8 @@ export interface Flora { kind: FloraKind; x: number; y: number; h: number; seed:
  */
 export type BayKind = WindowKind | 'open' | 'deep' | 'cooling' | 'shaft';
 export interface Bay { x: number; y: number; w: number; h: number; kind: BayKind }
+/** A ground-kit panel set into the rock: which of the place's plates, where the top-left of its art lies and its size (cells), and whether it is mirrored. */
+export interface PlateAt { i: number; x: number; y: number; w: number; h: number; flip: boolean }
 /** Wall skins, in the order the renderer keeps them. A cell's `skin` is the index + 1. */
 const SKIN = { hull: 1, green: 2, brace: 3, deep: 4, service: 5, truss: 6 };
 
@@ -85,6 +87,9 @@ export class Level {
   /** Which wall skin stands behind each cell (index + 1; 0 = default). */
   skin: Uint8Array;
   bays: Bay[] = [];
+  /** The ground kit's panels, and 1 on every cell one of them covers (so the chunk there is painted, not left flat). */
+  plates: PlateAt[] = [];
+  plated: Uint8Array = new Uint8Array(0);
   /** 1 where a bay covers the back wall, so nothing is hung there. */
   bayAt: Uint8Array;
   /** 1 where nothing is drawn at all: the open sky above the keep, and the air of open-air rooms. */
@@ -464,6 +469,7 @@ export class Level {
     this.hole = new Uint8Array(n);
     this.skin = new Uint8Array(n);
     this.bayAt = new Uint8Array(n);
+    this.plated = new Uint8Array(n);
     if (this.look.wild) { this.dressWild(rng, this.look.wild); return; }
     const glow = new Float32Array(n);
     const taken = new Uint8Array(n);
@@ -639,6 +645,64 @@ export class Level {
   }
 
   /** The big growth of a place that is not the station: on floors with the headroom for it, each kind as often as the place says. */
+  /**
+   * The ground kit's panels, each flush with the edge of the rock it is made for: the top of a floor, the underside of a
+   * ledge or ceiling, or a wall's face. A panel needs rock behind most of it (the painter cuts it to the rock's outline),
+   * a straight edge as long as it is, and two cells' room from the others. Decided by the cells alone, so a seed always gets the same.
+   */
+  private placePlates(wild: Wild) {
+    const plates = wild.plates;
+    if (!wild.terrain || !plates?.length) return;
+    const W = this.w, H = this.h, S = this.seed & 0xffff, used = new Uint8Array(W * H);
+    const rock = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && this.wall(x, y);
+    const air = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && !this.wall(x, y);
+    const fits = (x0: number, y0: number, w: number, h: number) => {
+      if (x0 < 1 || y0 < 1 || x0 + w > W - 1 || y0 + h > H - 1) return false;
+      let n = 0;
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (rock(x, y)) n++;
+      if (n < 0.8 * w * h) return false;
+      for (let y = y0 - 2; y <= y0 + h + 1; y++) for (let x = x0 - 2; x <= x0 + w + 1; x++) if (y >= 0 && x >= 0 && y < H && x < W && used[y * W + x]) return false;
+      return true;
+    };
+    const every = (n: number, f: (k: number) => boolean) => { for (let k = 0; k < n; k++) if (!f(k)) return false; return true; };
+    plates.forEach((p, i) => {
+      const pw = p.size[0] / TILE, ph = p.size[1] / TILE, inset = p.inset ?? 0;
+      const cw = Math.max(1, Math.ceil(pw - 0.15)), ch = Math.max(1, Math.ceil(ph - 0.15));
+      for (let y = 1; y < H - 1; y++) {
+        for (let x = 1; x < W - 1; x++) {
+          let box: [number, number] | null = null, at: [number, number] = [0, 0], flip = hash2(x, y, S + 523 + i) < 0.5;
+          if (p.at === 'top') {
+            if (!every(cw, k => rock(x + k, y) && air(x + k, y - 1))) continue;
+            const leftEnd = air(x - 1, y), rightEnd = air(x + cw, y);
+            if (p.open && !leftEnd && !rightEnd) continue;
+            box = [x, y];
+            if (p.open) {
+              // a corner piece: its open side to the end of the floor it sits on
+              flip = p.open === 'left' ? !leftEnd : leftEnd;
+              at = [(p.open === 'left') !== flip ? x : x + cw - pw, y + inset];
+            } else at = [x + (cw - pw) / 2, y + inset];
+          } else if (p.at === 'under') {
+            if (!every(cw, k => rock(x + k, y) && air(x + k, y + 1))) continue;
+            box = [x, y - ch + 1];
+            at = [x + (cw - pw) / 2, y + 1 - ph - inset];
+          } else {
+            const right = every(ch, j => rock(x, y + j) && air(x + 1, y + j)), left = !right && every(ch, j => rock(x, y + j) && air(x - 1, y + j));
+            if (!right && !left) continue;
+            box = right ? [x - cw + 1, y] : [x, y];
+            if (p.open) flip = (p.open === 'right') !== right;
+            at = [right ? x + 1 - pw - inset : x + inset, y + (ch - ph) / 2];
+          }
+          if (!fits(box[0], box[1], cw, ch) || hash2(x, y, S + 519 + i) >= p.rate) continue;
+          this.plates.push({ i, x: at[0], y: at[1], w: pw, h: ph, flip });
+          for (let yy = box[1]; yy < box[1] + ch; yy++) for (let xx = box[0]; xx < box[0] + cw; xx++) used[yy * W + xx] = 1;
+          for (let yy = Math.floor(at[1]); yy < at[1] + ph; yy++) {
+            for (let xx = Math.floor(at[0]); xx < at[0] + pw; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) this.plated[yy * W + xx] = 1;
+          }
+        }
+      }
+    });
+  }
+
   private placeFlora(wild: Wild, free: (x: number, y: number) => boolean, mark: (x: number, y: number, r: number) => void) {
     const W = this.w;
     for (let y = 3; y < this.h - 1; y++) {
@@ -739,6 +803,7 @@ export class Level {
     const wild = this.look.wild;
     if (wild) {
       this.placeFlora(wild, free, mark);
+      this.placePlates(wild);
       for (const b of this.breaches) this.lights.push({ x: b.x, y: b.y, r: 4 + b.r, color: this.look.farLight, intensity: 0.3, flicker: false, kind: 'moon' });
     }
     // the far station's glow spilling in through the windows and the open bays

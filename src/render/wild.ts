@@ -197,7 +197,7 @@ export class WildPainter {
   constructor(
     private level: Level, private w: Wild, id: string, res: number, private ch: number, private overlay: Overlay,
     private tiles: Drawable | null = null, private shape: (x: number, y: number) => number = () => -1, private patches: Drawable[] = [],
-    private kit: KitArt | null = null,
+    private kit: KitArt | null = null, private gk: { tufts: Drawable[]; plates: Drawable[] } = { tufts: [], plates: [] },
   ) {
     let m = macros.get(id);
     if (!m) macros.set(id, (m = { ground: groundMacro(w, res, 7101), back: backMacro(w, res, 7102), wood: woodMacro(w, res, 7103) }));
@@ -251,7 +251,54 @@ export class WildPainter {
         ctx.drawImage(img, sx, sy, TILE, TILE, x * C, y * C, C, C);
       }
     }
+    if (this.gk.plates.length) this.plated(ctx, X0, Y0);
     if (this.patches.length) this.patched(ctx, X0, Y0);
+    if (this.gk.tufts.length) this.tufted(ctx, X0, Y0);
+  }
+
+  /** The ground kit's panels where the level set them, cut to the outline of the ground already painted. */
+  private plated(ctx: Ctx, X0: number, Y0: number) {
+    const CH = this.ch;
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    for (const p of this.level.plates) {
+      if (p.x + p.w < X0 || p.x > X0 + CH || p.y + p.h < Y0 || p.y > Y0 + CH) continue;
+      const img = this.gk.plates[p.i];
+      if (!img) continue;
+      if (!p.flip) { ctx.drawImage(img, p.x * C, p.y * C, p.w * C, p.h * C); continue; }
+      ctx.save();
+      ctx.translate((p.x + p.w) * C, p.y * C);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, 0, 0, p.w * C, p.h * C);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Tufts of the ground kit's growth standing on the floor's edge. Which cell gets one, which, where and which way round
+   * come from the cell, so neighbouring chunks agree; a tuft never hangs past the end of its floor. Rows just below the chunk
+   * are included because their tufts reach up into it.
+   */
+  private tufted(ctx: Ctx, X0: number, Y0: number) {
+    const L = this.level, CH = this.ch, K = C / TILE, rate = this.w.tuftRate ?? 0.4, art = this.gk.tufts;
+    const top = (x: number, y: number) => L.wall(x, y) && !L.wall(x, y - 1) && L.at(x, y - 1) === T.Air;
+    for (let y = Y0; y <= Y0 + CH; y++) {
+      for (let x = X0 - 2; x <= X0 + CH + 1; x++) {
+        if (!top(x, y) || hash2(x, y, 931) >= rate) continue;
+        const img = art[Math.floor(hash2(x, y, 933) * art.length) % art.length];
+        const pw = img.width * K, ph = img.height * K, px = (x + lerp(0.15, 0.85, hash2(x, y, 937))) * C - pw / 2, py = y * C + 3 * K - ph;
+        const x0 = top(x - 1, y) ? px : Math.max(px, x * C), x1 = top(x + 1, y) ? px + pw : Math.min(px + pw, (x + 1) * C);
+        if (x1 <= x0) continue;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x0, py - 2, x1 - x0, ph + 4);
+        ctx.clip();
+        if (hash2(x, y, 939) < 0.5) ctx.drawImage(img, px, py, pw, ph);
+        else { ctx.translate(px + pw, py); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, pw, ph); }
+        ctx.restore();
+      }
+    }
   }
 
   /**
@@ -393,7 +440,7 @@ export class WildPainter {
         const x0 = px - (left ? 3 : 0), x1 = px + C + (right ? 3 : 0);
         if (own) for (let i = Math.round(7 + k * 8); i > 0; i--) dab(ctx, r.range(x0, x1), py + r.range(2, 9), r.range(6, 12), r.range(3, 6), r.range(-0.2, 0.2), shade(G[r.int(0, 2)], r.range(0.75, 1.05)), r.range(0.7, 0.95));
         if (own) for (let i = Math.round(4 + k * 5); i > 0; i--) dab(ctx, r.range(x0, x1), py + r.range(-1, 3), r.range(4, 9), r.range(1.8, 3.4), r.range(-0.15, 0.15), shade(G[r.int(2, 4)], r.range(0.85, 1.15)), r.range(0.7, 0.95));
-        if (above === T.Air && w.blades > 0) {
+        if (above === T.Air && w.blades > 0 && !this.gk.tufts.length) {
           ctx.lineCap = 'round';
           for (let i = Math.round((3 + k * 9) * Math.min(1.4, w.blades / 13)); i > 0; i--) {
             const bx = px + r.range(1, C - 1), bh = r.range(4, w.blades * (0.5 + 0.6 * k)), lean = r.range(-5, 5);

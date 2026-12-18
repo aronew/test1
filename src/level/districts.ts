@@ -27,6 +27,15 @@ export interface PlaceKit {
 }
 
 /** A place that is not the station: what its ground is, what grows on it, and what it is built with. */
+/**
+ * A panel of the ground kit, stamped into the rock and cut to its outline. `size` is its art in pixels (128 to a cell).
+ * `at` is the edge of the rock it lies flush with: the top of a floor, the underside of a ledge or ceiling, or a wall's face.
+ * `open` is the side of the art drawn to face the open (a corner piece, or a face panel); it is mirrored for the other side.
+ * `inset` moves it down into the rock (cells; negative lifts it, for art whose own floor line sits below its top edge).
+ * `rate` is the chance that a place it fits gets one.
+ */
+export interface Plate { file: string; size: [number, number]; at: 'top' | 'under' | 'side'; open?: 'left' | 'right'; inset?: number; rate: number }
+
 export interface Wild {
   /** The ground, dark to light, a second family mixed into it, and how it lies: packed stones, bedded earth, or laid blocks. */
   rock: string[]; warm: string[]; ground: 'boulder' | 'earth' | 'blocks';
@@ -46,6 +55,13 @@ export interface Wild {
    * get one (0 to 1). Each is under a cell wide with a flat top edge, drawn at the tileset's scale. They change nothing but the look.
    */
   patches?: string[]; patchRate?: number;
+  /**
+   * Tufts of the ground kit's growth standing on the floor's edge (bottom-centre on the surface, at the tileset's scale),
+   * and the share of floor cells that get one. With tufts the grass blades are not painted in code.
+   */
+  tufts?: string[]; tuftRate?: number;
+  /** Steel panels from the ground kit, stamped into the rock and cut to its outline. */
+  plates?: Plate[];
   /** The place's art kit. Take the line out and everything but the ground is painted in code again. */
   kit?: PlaceKit;
   /** What grows: its colours (dark to light), how much of the floor it covers, how tall it stands (px), how far it creeps down faces, and the flowers in it. */
@@ -63,6 +79,8 @@ export interface Wild {
   flora: { kind: FloraKind; rate: number; h: [number, number]; sky?: boolean; glow?: RGB; span?: number }[];
 }
 
+const tufts = (id: string) => [1, 2, 3].map(i => `assets/places/${id}/patches/growth-${i}.png`);
+const plate = (id: string, name: string) => `assets/places/${id}/plates/${name}.png`;
 const three = (name: string) => [1, 2, 3].map(i => `growth/${name}-${i}`);
 const placeKit = (id: string, machine: string, lights: PlaceKit['lights'], growth: PlaceKit['growth']): PlaceKit => ({
   dir: `assets/places/${id}/kit`, lights, breaches: [[4, 3], [6, 4], [8, 5]],
@@ -135,8 +153,14 @@ const HEATH: Look = {
   wild: {
     rock: ['#4a4038', '#5a4e44', '#6c5e50', '#80705e', '#958470'], warm: ['#6e5a48', '#7a6a50'], ground: 'boulder',
     back: ['#2e2a34', '#383340', '#423c4a', '#4a4452'], backing: 'blocks',
-    open: 0.78, breaches: 0.9, deep: '#090b12', terrain: 'assets/places/heath/terrain.png',
-    patches: ['hanging-turf', 'turf-and-boulder', 'warm-stone-face'].map(n => `assets/places/heath/patches/${n}.png`), patchRate: 0.6,
+    open: 0.78, breaches: 0.9, deep: '#0b0c12', terrain: 'assets/places/heath/terrain.png',
+    tufts: tufts('heath'), tuftRate: 0.42,
+    plates: [
+      { file: plate('heath', 'raised-deck-face'), size: [595, 219], at: 'top', rate: 0.12 },
+      { file: plate('heath', 'tower-shoulder'), size: [224, 400], at: 'side', open: 'right', rate: 0.2 },
+      { file: plate('heath', 'stepped-panel'), size: [204, 62], at: 'top', inset: 0.3, rate: 0.1 },
+      { file: plate('heath', 'inset-indicator'), size: [105, 29], at: 'under', rate: 0.07 },
+    ],
     growth: ['#28402a', '#36582f', '#4a7034', '#66883c', '#869c4a'], cover: 0.86, blades: 14, creep: 0.34, flowers: ['#f2c14e', '#e8e2d0', '#d86a5a'],
     hang: 'roots', hangRate: 0.26,
     wood: ['#573f33', '#6f503c', '#8a6348', '#a57854', '#45322a'], deck: 'plank', ladder: 'wood',
@@ -156,8 +180,14 @@ const HOLLOW: Look = {
   wild: {
     rock: ['#2c3140', '#383f50', '#465064', '#566178', '#6a7690'], warm: ['#4a4458', '#3c4a52'], ground: 'boulder',
     back: ['#161a24', '#1c2130', '#232a3a', '#2a3244'], backing: 'rock',
-    open: 0.16, breaches: 0.35, deep: '#080a15', terrain: 'assets/places/hollow/terrain.png',
-    patches: ['blue-slate-fracture', 'mossy-slate', 'violet-slab-face'].map(n => `assets/places/hollow/patches/${n}.png`), patchRate: 0.6,
+    open: 0.16, breaches: 0.35, deep: '#04060f', terrain: 'assets/places/hollow/terrain.png',
+    tufts: tufts('hollow'), tuftRate: 0.42,
+    plates: [
+      { file: plate('hollow', 'asymmetric-ceiling-armour'), size: [1920, 517], at: 'under', rate: 0.5 },
+      { file: plate('hollow', 'lower-step-plate'), size: [689, 271], at: 'top', inset: -0.66, rate: 0.12 },
+      { file: plate('hollow', 'stepped-panel'), size: [248, 97], at: 'under', rate: 0.1 },
+      { file: plate('hollow', 'inset-indicator'), size: [106, 27], at: 'under', rate: 0.07 },
+    ],
     growth: ['#1c3c40', '#25544f', '#327064', '#4a8c78', '#6aa890'], cover: 0.3, blades: 0, creep: 0.16, flowers: [],
     hang: 'teeth', hangRate: 0.5,
     wood: ['#3a3230', '#4a403a', '#5c5046', '#70604f', '#2c2624'], deck: 'slab', ladder: 'wood',
@@ -181,8 +211,14 @@ const FEN: Look = {
   wild: {
     rock: ['#2b2a20', '#383626', '#46432c', '#575235', '#6a6440'], warm: ['#4a3a28', '#3a4028'], ground: 'earth',
     back: ['#141a14', '#1a2218', '#20291c', '#283222'], backing: 'tangle',
-    open: 0.58, breaches: 0.8, deep: '#060c0f', terrain: 'assets/places/fen/terrain.png',
-    patches: ['low-turf-and-roots', 'trailing-moss', 'wet-bank-fragment'].map(n => `assets/places/fen/patches/${n}.png`), patchRate: 0.6,
+    open: 0.58, breaches: 0.8, deep: '#050b0d', terrain: 'assets/places/fen/terrain.png',
+    tufts: tufts('fen'), tuftRate: 0.5,
+    plates: [
+      { file: plate('fen', 'pier-recess-panel'), size: [174, 542], at: 'side', rate: 0.3 },
+      { file: plate('fen', 'bank-corner-armour'), size: [346, 224], at: 'top', open: 'left', rate: 0.5 },
+      { file: plate('fen', 'stepped-panel'), size: [104, 172], at: 'under', rate: 0.07 },
+      { file: plate('fen', 'inset-indicator'), size: [97, 45], at: 'under', rate: 0.07 },
+    ],
     growth: ['#1e3018', '#2a4220', '#3a5626', '#4c682c', '#627a36'], cover: 0.8, blades: 17, creep: 0.6, flowers: ['#e8e0a0'],
     hang: 'vines', hangRate: 0.55,
     wood: ['#3a3026', '#4a3c2c', '#5e4c36', '#746042', '#2a221a'], deck: 'log', ladder: 'rope',
