@@ -624,6 +624,25 @@ function buildProps(tex: TexMap, rng: Rng) {
     ctx.fillStyle = rgbCss(gold); ctx.beginPath(); ctx.arc(0, 33, 3.4, 0, TAU); ctx.fill();
     ctx.restore();
   });
+  mk('mark', 72, 88, ctx => {
+    // a Mark: a stamped plate, long as a hand, with three notches cut down its face
+    const plate = (inset: number) => { ctx.beginPath(); ctx.moveTo(36, 4 + inset); ctx.lineTo(62 - inset, 20 + inset * 0.5); ctx.lineTo(62 - inset, 66 - inset * 0.5); ctx.lineTo(36, 84 - inset); ctx.lineTo(10 + inset, 66 - inset * 0.5); ctx.lineTo(10 + inset, 20 + inset * 0.5); ctx.closePath(); ctx.fill(); };
+    ctx.fillStyle = '#0d0e14'; plate(0);
+    const g = ctx.createLinearGradient(10, 4, 62, 84);
+    g.addColorStop(0, '#fff6e0'); g.addColorStop(0.5, '#d9c7a0'); g.addColorStop(1, '#8a7758');
+    ctx.fillStyle = g; plate(4);
+    ctx.fillStyle = 'rgba(20,16,12,0.82)';
+    for (const y of [26, 40, 54]) { ctx.beginPath(); ctx.moveTo(24, y); ctx.lineTo(36, y + 8); ctx.lineTo(48, y); ctx.lineTo(48, y + 4); ctx.lineTo(36, y + 12); ctx.lineTo(24, y + 4); ctx.closePath(); ctx.fill(); }
+  });
+  mk('sliver', 40, 40, ctx => {
+    // a chip broken off a Mark
+    ctx.fillStyle = '#0d0e14';
+    ctx.beginPath(); ctx.moveTo(20, 2); ctx.lineTo(33, 24); ctx.lineTo(15, 38); ctx.lineTo(6, 18); ctx.closePath(); ctx.fill();
+    const g = ctx.createLinearGradient(6, 2, 33, 38);
+    g.addColorStop(0, '#fff6e0'); g.addColorStop(1, '#a89470');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(20, 7); ctx.lineTo(29, 23); ctx.lineTo(16, 33); ctx.lineTo(10, 18); ctx.closePath(); ctx.fill();
+  });
   mk('w_brand', 72, 72, ctx => {
     // a branding iron's head, white so the game can tint it: a ring with a falling wedge inside
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';

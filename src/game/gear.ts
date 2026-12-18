@@ -3,6 +3,7 @@
 // The numbers here are the whole of the tuning: change a line and the piece changes with it.
 
 import type { RangedKind } from '../config';
+import type { Stat } from './stats';
 
 export type Effect = 'bleed' | 'poison' | 'burn';
 
@@ -23,6 +24,8 @@ export type GearRule = 'backstab' | 'reach' | 'venom' | 'slag' | 'twin' | 'pool'
 
 export interface GearDef {
   slot: 'main' | 'off' | 'slam';
+  /** The stats it follows: points in the higher of them multiply its damage. */
+  stats: Stat[];
   /** Which weapon it handles like. */
   kind: RangedKind | 'sword' | 'slam';
   name: string;
@@ -40,30 +43,30 @@ export interface GearDef {
 
 export const GEAR: Record<string, GearDef> = {
   // ---- blades
-  sword: { slot: 'main', kind: 'sword', name: 'Wakeblade', blurb: 'An honest edge.', dmg: 1, tint: 0xffe2a8, base: true },
-  rasp: { slot: 'main', kind: 'sword', name: 'Gutting Rasp', blurb: 'Bites shallow, but every cut bleeds, and the bleeding stacks.', dmg: 0.8, effect: 'bleed', tint: 0xff6a6a },
-  fang: { slot: 'main', kind: 'sword', name: 'Mire Fang', blurb: 'Poisons, and cuts half again as deep into anything already poisoned.', dmg: 0.9, effect: 'poison', rule: 'venom', tint: 0x8dff9a },
-  slag: { slot: 'main', kind: 'sword', name: 'Slagbrand', blurb: 'The third stroke sets foes alight and leaves the floor burning.', dmg: 1, rule: 'slag', tint: 0xffb060 },
-  pike: { slot: 'main', kind: 'sword', name: 'Longarm', blurb: 'Reaches a third further. Hits a little softer.', dmg: 0.9, rule: 'reach', tint: 0xcfe4ff },
-  shiv: { slot: 'main', kind: 'sword', name: 'Backbiter', blurb: 'Twice the damage in the back. A little less to the face.', dmg: 0.9, rule: 'backstab', tint: 0xd8b0ff },
+  sword: { slot: 'main', kind: 'sword', stats: ['ire'], name: 'Wakeblade', blurb: 'An honest edge.', dmg: 1, tint: 0xffe2a8, base: true },
+  rasp: { slot: 'main', kind: 'sword', stats: ['ire'], name: 'Gutting Rasp', blurb: 'Bites shallow, but every cut bleeds, and the bleeding stacks.', dmg: 0.8, effect: 'bleed', tint: 0xff6a6a },
+  fang: { slot: 'main', kind: 'sword', stats: ['ire', 'guile'], name: 'Mire Fang', blurb: 'Poisons, and cuts half again as deep into anything already poisoned.', dmg: 0.9, effect: 'poison', rule: 'venom', tint: 0x8dff9a },
+  slag: { slot: 'main', kind: 'sword', stats: ['ire'], name: 'Slagbrand', blurb: 'The third stroke sets foes alight and leaves the floor burning.', dmg: 1, rule: 'slag', tint: 0xffb060 },
+  pike: { slot: 'main', kind: 'sword', stats: ['ire', 'grit'], name: 'Longarm', blurb: 'Reaches a third further. Hits a little softer.', dmg: 0.9, rule: 'reach', tint: 0xcfe4ff },
+  shiv: { slot: 'main', kind: 'sword', stats: ['guile'], name: 'Backbiter', blurb: 'Twice the damage in the back. A little less to the face.', dmg: 0.9, rule: 'backstab', tint: 0xd8b0ff },
   // ---- bows
-  bow: { slot: 'off', kind: 'bow', name: 'Thornbow', blurb: 'Hold to draw. A full draw pierces.', dmg: 1, tint: 0xffe2a8, base: true },
-  barb: { slot: 'off', kind: 'bow', name: 'Bramblebow', blurb: 'Barbed heads. Whatever they hit bleeds.', dmg: 0.85, effect: 'bleed', tint: 0xff6a6a },
-  mirebow: { slot: 'off', kind: 'bow', name: 'Mirebow', blurb: 'Arrows dipped in something green.', dmg: 0.85, effect: 'poison', tint: 0x8dff9a },
-  twin: { slot: 'off', kind: 'bow', name: 'Twinstring', blurb: 'Looses two arrows at once, each a little weaker.', dmg: 0.62, rule: 'twin', tint: 0xcfe4ff },
+  bow: { slot: 'off', kind: 'bow', stats: ['guile'], name: 'Thornbow', blurb: 'Hold to draw. A full draw pierces.', dmg: 1, tint: 0xffe2a8, base: true },
+  barb: { slot: 'off', kind: 'bow', stats: ['guile', 'ire'], name: 'Bramblebow', blurb: 'Barbed heads. Whatever they hit bleeds.', dmg: 0.85, effect: 'bleed', tint: 0xff6a6a },
+  mirebow: { slot: 'off', kind: 'bow', stats: ['guile'], name: 'Mirebow', blurb: 'Arrows dipped in something green.', dmg: 0.85, effect: 'poison', tint: 0x8dff9a },
+  twin: { slot: 'off', kind: 'bow', stats: ['guile'], name: 'Twinstring', blurb: 'Looses two arrows at once, each a little weaker.', dmg: 0.62, rule: 'twin', tint: 0xcfe4ff },
   // ---- guns
-  gun: { slot: 'off', kind: 'gun', name: 'Emberlock', blurb: 'Two barrels. Loud. Kicks like a mule.', dmg: 1, tint: 0xffe2a8, base: true },
-  slaglock: { slot: 'off', kind: 'gun', name: 'Slaglock', blurb: 'Hot shot. What it hits catches fire.', dmg: 0.85, effect: 'burn', tint: 0xffb060 },
+  gun: { slot: 'off', kind: 'gun', stats: ['guile'], name: 'Emberlock', blurb: 'Two barrels. Loud. Kicks like a mule.', dmg: 1, tint: 0xffe2a8, base: true },
+  slaglock: { slot: 'off', kind: 'gun', stats: ['guile', 'ire'], name: 'Slaglock', blurb: 'Hot shot. What it hits catches fire.', dmg: 0.85, effect: 'burn', tint: 0xffb060 },
   // ---- sigils
-  cast: { slot: 'off', kind: 'cast', name: 'Cinder Sigil', blurb: 'Throws a coal that bursts.', dmg: 1, tint: 0xffe2a8, base: true },
-  pyre: { slot: 'off', kind: 'cast', name: 'Pyre Sigil', blurb: 'The coal bursts and the floor keeps burning.', dmg: 0.8, effect: 'burn', rule: 'pool', tint: 0xffb060 },
-  blight: { slot: 'off', kind: 'cast', name: 'Blight Sigil', blurb: 'Bursts into a pool of poison.', dmg: 0.7, effect: 'poison', rule: 'pool', tint: 0x8dff9a },
+  cast: { slot: 'off', kind: 'cast', stats: ['guile'], name: 'Cinder Sigil', blurb: 'Throws a coal that bursts.', dmg: 1, tint: 0xffe2a8, base: true },
+  pyre: { slot: 'off', kind: 'cast', stats: ['guile', 'ire'], name: 'Pyre Sigil', blurb: 'The coal bursts and the floor keeps burning.', dmg: 0.8, effect: 'burn', rule: 'pool', tint: 0xffb060 },
+  blight: { slot: 'off', kind: 'cast', stats: ['guile', 'grit'], name: 'Blight Sigil', blurb: 'Bursts into a pool of poison.', dmg: 0.7, effect: 'poison', rule: 'pool', tint: 0x8dff9a },
   // ---- shields
-  shield: { slot: 'off', kind: 'shield', name: 'Hatchplate', blurb: 'Hold to guard your front. Raise it just as a blow lands to turn it aside.', dmg: 1, tint: 0xffe2a8, base: true },
-  thorn: { slot: 'off', kind: 'shield', name: 'Thornplate', blurb: 'A shield with teeth: a parried foe is cut open and left bleeding.', dmg: 1, effect: 'bleed', rule: 'thorns', tint: 0xff6a6a },
+  shield: { slot: 'off', kind: 'shield', stats: ['grit'], name: 'Hatchplate', blurb: 'Hold to guard your front. Raise it just as a blow lands to turn it aside.', dmg: 1, tint: 0xffe2a8, base: true },
+  thorn: { slot: 'off', kind: 'shield', stats: ['grit', 'ire'], name: 'Thornplate', blurb: 'A shield with teeth: a parried foe is cut open and left bleeding.', dmg: 1, effect: 'bleed', rule: 'thorns', tint: 0xff6a6a },
   // ---- slam brands
-  slam_fire: { slot: 'slam', kind: 'slam', name: 'Pyre Brand', blurb: 'Your slam leaves the floor burning.', dmg: 1, effect: 'burn', tint: 0xffb060 },
-  slam_poison: { slot: 'slam', kind: 'slam', name: 'Blight Brand', blurb: 'Your slam leaves a pool of poison.', dmg: 1, effect: 'poison', tint: 0x8dff9a },
+  slam_fire: { slot: 'slam', kind: 'slam', stats: ['grit'], name: 'Pyre Brand', blurb: 'Your slam leaves the floor burning.', dmg: 1, effect: 'burn', tint: 0xffb060 },
+  slam_poison: { slot: 'slam', kind: 'slam', stats: ['grit'], name: 'Blight Brand', blurb: 'Your slam leaves a pool of poison.', dmg: 1, effect: 'poison', tint: 0x8dff9a },
 };
 
 export const gearName = (id: string, tier = 0) => GEAR[id].name + (TIER_MARK[tier] ? ' ' + TIER_MARK[tier] : '');

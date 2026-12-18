@@ -2,7 +2,8 @@
 
 import type { Player } from '../game/player';
 import { GEAR, gearName } from '../game/gear';
-import { RangedKind } from '../config';
+import { STAT, STATS, Stat, hpGain, statMul } from '../game/stats';
+import { MARKS } from '../config';
 
 const ICON: Record<string, string> = {
   sword: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6 16 30l-3-3L37 5z" fill="rgba(255,226,168,.25)"/><path d="m10 26 10 10M15 31 7 39M5 41l2-2"/></g></svg>',
@@ -26,6 +27,7 @@ export class Hud {
   private hpText!: HTMLElement;
   private hpBar!: HTMLElement;
   private flasks!: HTMLElement;
+  private statsEl!: HTMLElement;
   private shards!: HTMLElement;
   private keysEl!: HTMLElement;
   private placeEl!: HTMLElement;
@@ -47,7 +49,7 @@ export class Hud {
   private depthEl!: HTMLElement;
   private depthLine!: HTMLElement;
   private screen: HTMLElement | null = null;
-  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
+  private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', stats: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
   private toastT = 0;
   private promptWanted = '';
 
@@ -58,6 +60,7 @@ export class Hud {
         <div class="bars">
           <div class="bar" data-hp><i class="lag"></i><i class="rally"></i><i class="fill"></i><i class="gloss"></i><b></b></div>
           <div class="flasks" data-flasks></div>
+          <div class="stats" data-stats></div>
         </div>
       </div>
       <div class="place">
@@ -90,6 +93,7 @@ export class Hud {
     this.hpRally = el('.rally', this.hpBar);
     this.hpText = el('b', this.hpBar);
     this.flasks = el('[data-flasks]', r);
+    this.statsEl = el('[data-stats]', r);
     this.shards = el('[data-shards]', r);
     this.keysEl = el('[data-keys]', r);
     this.placeEl = el('[data-place]', r);
@@ -169,18 +173,29 @@ export class Hud {
       this.foes.textContent = foes > 0 ? `${foes} still walk` : 'The keep is quiet';
       L.foes = foes;
     }
-    // what is carried, by name: blade, off-hand, slam brand
-    const gk = `${p.blade}${p.bladeTier}|${p.off}${p.offTier}|${p.slam}`;
+    // the three stats, and slivers toward the next Mark
+    const sk = `${p.stats.ire}|${p.stats.guile}|${p.stats.grit}|${p.slivers}`;
+    if (sk !== L.stats) {
+      this.statsEl.innerHTML = STATS.map(s => `<span style="--c:${STAT[s].css}" title="${STAT[s].name}"><i></i>${STAT[s].name} <b>${p.stats[s]}</b></span>`).join('')
+        + (p.slivers > 0 ? `<span class="sl">Slivers <b>${p.slivers}/${MARKS.sliversPerMark}</b></span>` : '');
+      if (L.stats) { this.statsEl.classList.remove('bump'); void this.statsEl.offsetWidth; this.statsEl.classList.add('bump'); }
+    }
+    // what is carried, by name: blade, off-hand, slam brand, each with the stats it follows and what they multiply it by
+    const gk = `${p.blade}${p.bladeTier}|${p.off}${p.offTier}|${p.slam}|${sk}`;
+    L.stats = sk;
     if (gk !== L.gear) {
       const line = (el: HTMLElement, id: string | null, tier: number, none: string) => {
         el.textContent = id ? gearName(id, tier) : none;
         el.classList.toggle('none', !id);
         el.style.setProperty('--c', id && !GEAR[id].base ? '#' + GEAR[id].tint.toString(16).padStart(6, '0') : '');
+        if (!id) return;
+        const mul = p.gearMul(id);
+        el.insertAdjacentHTML('beforeend', GEAR[id].stats.map(s => `<i style="background:${STAT[s].css}"></i>`).join('') + (mul > 1.001 ? `<em>&times;${mul.toFixed(2)}</em>` : ''));
       };
       line(this.mainName, p.blade, p.bladeTier, '');
       line(this.slotName, p.off, p.offTier, 'Empty hand');
       line(this.brandName, p.slam, 0, '');
-      if (L.gear) { this.slot.classList.remove('pulse'); void this.slot.offsetWidth; this.slot.classList.add('pulse'); }
+      if (L.gear && L.gear.split('|').slice(0, 3).join('|') !== gk.split('|').slice(0, 3).join('|')) { this.slot.classList.remove('pulse'); void this.slot.offsetWidth; this.slot.classList.add('pulse'); }
       L.gear = gk;
     }
     const rk = p.ranged ?? '';
@@ -263,6 +278,7 @@ export class Hud {
     if (this.screen) {
       const old = this.screen;
       old.classList.remove('on');
+      old.style.pointerEvents = 'none';
       setTimeout(() => old.remove(), 700);
       this.screen = null;
     }
@@ -313,6 +329,61 @@ export class Hud {
     </div>`, 'pause');
   }
 
-  clearScreen() { this.setScreen(null); }
+  clearScreen() { this.setScreen(null); this.choiceN = 0; }
+
+  // ---- choosing a stat ----------------------------------------------------------------------------------------------------
+
+  private choiceN = 0;
+  private choiceAt = 0;
+  private choicePicked: ((i: number) => void) | null = null;
+
+  /** A Mark is in hand: one card for each stat it offers, saying what a point in it would do for this hero. */
+  choice(p: Player, offer: Stat[], onPick: (i: number) => void) {
+    const pct = Math.round((MARKS.dmgPerPoint - 1) * 100);
+    const cards = offer.map((s, i) => {
+      const n = p.stats[s], hp = hpGain(s, n);
+      // what this point would do to each piece carried: it only counts where this stat becomes (or stays) the piece's highest
+      const rows = [p.blade, p.off, p.slam].filter((id): id is string => !!id && GEAR[id].stats.includes(s)).map(id => {
+        const now = p.gearMul(id), then = Math.max(now, statMul(n + 1));
+        return `<li>${GEAR[id].name}<b>${then > now + 0.001 ? `&times;${now.toFixed(2)} &rarr; &times;${then.toFixed(2)}` : 'no change, its other stat is higher'}</b></li>`;
+      });
+      if (s === 'grit') rows.push(`<li>Your slam<b>&times;${statMul(n).toFixed(2)} &rarr; &times;${statMul(n + 1).toFixed(2)}</b></li>`);
+      if (!rows.length) rows.push('<li class="none">Nothing you carry follows it yet</li>');
+      return `<button class="card" data-ui data-i="${i}" style="--c:${STAT[s].css}">
+        <kbd>${i + 1}</kbd><h4>${STAT[s].name}</h4><div class="pts">${n} &rarr; <b>${n + 1}</b></div>
+        <p>${STAT[s].blurb}</p>
+        <div class="what">+${pct}% damage with</div><ul>${rows.join('')}</ul>
+        <div class="life">+${hp} life <span>${p.maxHp} &rarr; ${p.maxHp + hp}</span></div>
+      </button>`;
+    }).join('');
+    this.setScreen(`<div>
+      <h2>${offer.length > 2 ? 'A Mark' : 'A Split Mark'}</h2>
+      <p class="sub">Choose what it strengthens. Points in one stat multiply each other; life from it shrinks each time.</p>
+      <div class="cards">${cards}</div>
+      <p class="go"><kbd>A</kbd><kbd>D</kbd> choose &nbsp; <kbd>E</kbd> take &nbsp; <kbd>Esc</kbd> leave it for now</p>
+    </div>`, 'choice');
+    this.choiceN = offer.length;
+    this.choiceAt = 0;
+    this.choicePicked = onPick;
+    this.screen!.querySelectorAll<HTMLElement>('.card').forEach((c, i) => {
+      c.addEventListener('click', () => this.choicePick(i));
+      c.addEventListener('mouseenter', () => { this.choiceAt = i; this.choiceMove(0); });
+    });
+    this.choiceMove(0);
+  }
+
+  choiceMove(d: number) {
+    if (!this.choiceN || !this.screen) return;
+    this.choiceAt = (this.choiceAt + d + this.choiceN) % this.choiceN;
+    this.screen.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('sel', i === this.choiceAt));
+  }
+
+  choicePick(i = this.choiceAt) {
+    if (!this.choiceN || i < 0 || i >= this.choiceN) return;
+    const f = this.choicePicked;
+    this.choicePicked = null;
+    this.choiceN = 0;
+    f?.(i);
+  }
 
 }

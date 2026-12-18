@@ -17,12 +17,13 @@ import { Player } from '../game/player';
 import { Enemy, makeEnemy, updateEnemies } from '../game/enemies';
 import { Shots } from '../game/shots';
 import { Pools } from '../game/hazards';
+import type { Stat } from '../game/stats';
 import { Pickups } from '../game/pickups';
 import { Hud } from '../ui/hud';
 import type { World } from '../game/world';
 
-type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused';
-interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null }
+type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused' | 'choose';
+interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null; stats: Record<Stat, number>; slivers: number }
 
 const params = new URLSearchParams(location.search);
 /** ?slow=0.25 runs the whole game at quarter speed, for studying animation and effects frame by frame. */
@@ -77,6 +78,10 @@ export class GameScene extends Phaser.Scene {
 
     window.addEventListener('keydown', e => {
       if (e.code === 'KeyM') { sfx.setMuted(!sfx.muted); this.refreshPause(); }
+      if (this.mode === 'choose' && this.modeT > 0.12) {
+        if (/^Digit[1-3]$/.test(e.code)) this.w.hud.choicePick(+e.code.slice(5) - 1);
+        if (e.code === 'Enter') this.w.hud.choicePick();
+      }
       if (this.mode !== 'paused') return;
       if (e.code === 'KeyO' && this.post) { this.post.setPainterly(!this.post.painterly); this.refreshPause(); }
       if (e.code === 'KeyB' && this.post) { this.post.setBloom(!this.post.bloomOn); this.refreshPause(); }
@@ -122,12 +127,25 @@ export class GameScene extends Phaser.Scene {
       if (carry.off) w.player.equip(carry.off, carry.offTier);
       w.player.equip(carry.blade, carry.bladeTier);
       if (carry.slam) w.player.equip(carry.slam);
+      w.player.stats = { ...carry.stats };
+      w.player.slivers = carry.slivers;
     } else if (LOADOUT.start) w.player.equip(LOADOUT.start);
-    w.enemies = level.mobs.map(makeEnemy);
+    w.enemies = level.mobs.map(m => makeEnemy(m, depth));
     w.shots = new Shots(w);
     w.pools = new Pools(w);
     w.pickups = new Pickups(w);
     w.pickups.onExit = () => this.descend();
+    // a Mark stops the world while the hero chooses which stat it goes into; Esc leaves it lying there
+    w.pickups.onMark = (offer, taken) => {
+      if (this.mode !== 'play') return;
+      this.mode = 'choose';
+      this.modeT = 0;
+      w.hud.choice(w.player, offer, i => {
+        this.mode = 'play';
+        w.hud.clearScreen();
+        taken(offer[i], w.player.gain(offer[i]));
+      });
+    };
     w.pickups.onTeleport = () => { this.snapCamera(); const tv = this.view(); this.chunks.prewarm(tv.x, tv.y, tv.w, tv.h); };
 
     // shafts of light through the viewports
@@ -270,11 +288,17 @@ export class GameScene extends Phaser.Scene {
       if (inp.hit('pause')) { this.mode = 'play'; w.hud.pause(false, false, false, false); }
       else if (inp.hit('restart')) { w.hud.pause(false, false, false, false); this.restart(); return; }
       inp.endStep();
+    } else if (this.mode === 'choose') {
+      if (inp.hit('left')) w.hud.choiceMove(-1);
+      if (inp.hit('right')) w.hud.choiceMove(1);
+      if (this.modeT > 0.12 && (inp.hit('interact') || inp.hit('jump'))) w.hud.choicePick();
+      else if (inp.hit('pause')) { this.mode = 'play'; w.hud.clearScreen(); }
+      inp.endStep();
     } else if (this.mode === 'dead') {
       if (inp.hit('restart') || (this.modeT > 1 && (inp.hit('jump') || inp.hit('interact')))) { w.hud.clearScreen(); this.restart(); return; }
     } else if (this.mode === 'descend') {
       if (this.modeT > 0.55) {
-        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, off: p.off, offTier: p.offTier, blade: p.blade, bladeTier: p.bladeTier, slam: p.slam };
+        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, off: p.off, offTier: p.offTier, blade: p.blade, bladeTier: p.bladeTier, slam: p.slam, stats: { ...p.stats }, slivers: p.slivers };
         const depth = w.depthIndex + 1;
         this.teardown();
         this.build(depth, this.seed + depth * 7919, carry);
@@ -302,7 +326,9 @@ export class GameScene extends Phaser.Scene {
       w.time += real;
     }
     const alpha = running ? clamp(this.acc / STEP, 0, 1) : 1;
-    const animDt = this.mode === 'paused' ? 0 : fx.freeze > 0 ? 0 : real * (running ? simScale || 1 : 1);
+    // the pause screen and the choice of a stat both hold the picture still
+    const frozen = this.mode === 'paused' || this.mode === 'choose';
+    const animDt = frozen ? 0 : fx.freeze > 0 ? 0 : real * (running ? simScale || 1 : 1);
 
     // ---- presentation
     p.render(animDt, alpha, w);
@@ -313,10 +339,10 @@ export class GameScene extends Phaser.Scene {
     w.pickups.render(animDt);
     const v = this.updateCamera(real);
     // dust hanging in the air
-    if (this.mode !== 'paused' && Math.random() < 0.5) {
+    if (!frozen && Math.random() < 0.5) {
       fx.ember(v.x + Math.random() * v.w, v.y + Math.random() * v.h, rnd(-14, 14), rnd(-4, 22), 3.2, Math.random() < 0.3 ? 0xffc890 : 0x9fb8e0, 0.55).a0 = 0.35;
     }
-    fx.update(this.mode === 'paused' ? 0 : fx.freeze > 0 ? real * 0.12 : real * (running ? simScale || 1 : 1));
+    fx.update(frozen ? 0 : fx.freeze > 0 ? real * 0.12 : real * (running ? simScale || 1 : 1));
     const m = 56;
     // masonry is painted a little ahead of the camera, nearest first, so nothing pops in at a run
     const pre = 340;

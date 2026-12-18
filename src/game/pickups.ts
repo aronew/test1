@@ -2,14 +2,15 @@
 // and the fixtures the hero can use (weapon pedestals, chests, the fountain, waystones, the way down).
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT } from '../config';
-import { TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
+import { CELL, DEPTH, LOADOUT, MARKS } from '../config';
+import { Rng, TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
+import { STAT, STATS, Stat } from './stats';
 import { GEAR, gearName, lootIds } from './gear';
 import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway } from '../render/kit';
 import type { Gate } from '../level/Level';
 import type { World } from './world';
 
-type ThingKind = 'pedestal' | 'chest' | 'fountain' | 'tele' | 'door' | 'loot' | 'shop' | 'gate';
+type ThingKind = 'pedestal' | 'chest' | 'fountain' | 'tele' | 'door' | 'loot' | 'shop' | 'gate' | 'mark' | 'sliver';
 interface Thing {
   kind: ThingKind;
   x: number; y: number; // centre, floor line (cells)
@@ -26,6 +27,8 @@ interface Thing {
   /** What a chest holds ('key', 'paid', 'cursed'), what a shrine sells ('flask', 'vigor', 'edge'), or 'sealed' for the better exit. */
   item: string;
   gate: Gate | null;
+  /** The stats a Mark offers. */
+  offer: Stat[];
 }
 interface Offer { item: string; name: string; blurb: string; price: number; tint: number }
 interface Shard { img: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; t: number; rest: boolean }
@@ -56,6 +59,8 @@ export class Pickups {
   private denyT = 0;
   onExit: (() => void) | null = null;
   onTeleport: (() => void) | null = null;
+  /** The hero reached for a Mark: the scene asks which of the offered stats to raise, then calls `taken` with the answer. */
+  onMark: ((offer: Stat[], taken: (s: Stat, hp: number) => void) => void) | null = null;
 
   constructor(private w: World) {
     const scene = w.scene, L = w.level;
@@ -145,6 +150,40 @@ export class Pickups {
         this.things.push(t);
       } else this.secrets.push({ gate: g, img: gi });
     }
+    // Marks and slivers lie at the loot loots the level kit leaves in its fight rooms: the full Mark in the deepest room,
+    // the rest spread over as many other rooms as there are
+    const rng = new Rng((L.seed ^ 0x5bd1e995) >>> 0);
+    const loots = L.markers.filter(m => m.type === 'RandomLoot' && !L.spikes.some(s => s.x === m.x && s.y === m.y))
+      .map(m => ({ m, depth: L.roomByUid.get(m.room)?.depth ?? 0, r: rng.next() }));
+    loots.sort((a, b) => b.depth - a.depth || a.r - b.r);
+    const order: typeof loots = [];
+    if (loots.length) order.push(loots.shift()!);
+    loots.sort((a, b) => a.r - b.r);
+    for (const pass of [0, 1]) for (const s of loots) {
+      const fresh = !order.some(o => o.m.room === s.m.room);
+      if (!order.includes(s) && (pass === 1 || fresh)) order.push(s);
+    }
+    // a level short of loot spots still gets its Marks: a clear patch of floor in some other fight room will do
+    const need = MARKS.perLevel + MARKS.splitPerLevel;
+    if (order.length < need) {
+      const rooms = L.rooms.filter(r => !r.hidden && r.type === 'Combat' && !order.some(o => o.m.room === r.uid)).map(r => ({ r, k: rng.next() })).sort((a, b) => a.k - b.k);
+      for (const { r } of rooms) {
+        if (order.length >= need) break;
+        for (let i = 0; i < 60; i++) {
+          const cx = r.x + 2 + Math.floor(rng.next() * Math.max(1, r.w - 4)), cy = r.y + 1 + Math.floor(rng.next() * Math.max(1, r.h - 2));
+          if (L.roomOf(cx, cy) !== r || !L.standable(cx, cy) || !L.solid(cx, cy + 1) || L.at(cx, cy - 1) !== 0 || L.at(cx, cy - 2) !== 0) continue;
+          if (L.spikes.some(sp => Math.abs(sp.x - cx) < 2 && sp.y === cy) || L.markers.some(m => Math.abs(m.x - cx) < 3 && Math.abs(m.y - cy) < 3)) continue;
+          order.push({ m: { type: 'RandomLoot', x: cx, y: cy, room: r.uid }, depth: r.depth, r: 0 });
+          break;
+        }
+      }
+    }
+    const pairs: Stat[][] = [['ire', 'guile'], ['ire', 'grit'], ['guile', 'grit']];
+    let pairAt = rng.int(0, 2), oi = 0;
+    for (let i = 0; i < MARKS.perLevel && oi < order.length; i++, oi++) this.addMark(order[oi].m.x + 0.5, order[oi].m.y + 1, STATS);
+    for (let i = 0; i < MARKS.splitPerLevel && oi < order.length; i++, oi++) this.addMark(order[oi].m.x + 0.5, order[oi].m.y + 1, pairs[pairAt++ % 3]);
+    for (let i = 0; i < MARKS.sliversPerLevel && oi < order.length; i++, oi++) this.addSliver(order[oi].m.x + 0.5, order[oi].m.y + 1);
+
     // the first level's entrance offers the opening choice of off-hand; after that, weapons are found, not handed out
     if (w.depthIndex > 0 || !LOADOUT.firstChoice.length) return;
     const sy = Math.round(L.start.y) - 1, sx = Math.floor(L.start.x);
@@ -162,7 +201,7 @@ export class Pickups {
   }
 
   private thing(kind: ThingKind, x: number, y: number, imgs: Phaser.GameObjects.Image[]): Thing {
-    return { kind, x, y, used: false, imgs, weapon: null, tier: 0, icon: null, halo: null, t: Math.random() * 6, price: 0, item: '', gate: null };
+    return { kind, x, y, used: false, imgs, weapon: null, tier: 0, icon: null, halo: null, t: Math.random() * 6, price: 0, item: '', gate: null, offer: [] };
   }
 
   private addPedestal(x: number, y: number, weapon: string, bare = false, tier = 0) {
@@ -174,6 +213,44 @@ export class Pickups {
     this.show(t, weapon, tier);
     this.things.push(t);
     return t;
+  }
+
+  /** A Mark: a plate that hangs in the air, ringed by a light for each stat it offers. */
+  private addMark(x: number, y: number, offer: Stat[]) {
+    const scene = this.w.scene;
+    const imgs = [scene.add.image(x * CELL, (y - 1.4) * CELL, 'mark').setDepth(DEPTH.emissive - 0.5).setScale(offer.length > 2 ? 0.8 : 0.66)];
+    for (const s of offer) imgs.push(scene.add.image(x * CELL, (y - 1.4) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(STAT[s].color).setScale(0.26).setAlpha(0));
+    const t = this.thing('mark', x, y, imgs);
+    t.offer = offer.slice();
+    this.things.push(t);
+    return t;
+  }
+
+  /** A sliver of a Mark, picked up by walking over it. */
+  private addSliver(x: number, y: number) {
+    const scene = this.w.scene;
+    const t = this.thing('sliver', x, y, [
+      scene.add.image(x * CELL, (y - 0.8) * CELL, 'sliver').setDepth(DEPTH.emissive - 0.5).setScale(0.7),
+      scene.add.image(x * CELL, (y - 0.8) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setScale(0.5).setAlpha(0.6),
+    ]);
+    this.things.push(t);
+  }
+
+  /** Slivers shaken loose at (x, y): they come to rest on the floor below, a step apart. */
+  dropSlivers(x: number, y: number, n: number) {
+    for (let i = 0; i < n; i++) {
+      const at = this.floorAt(x + (i - (n - 1) / 2) * 1.1, y);
+      this.addSliver(at.x, at.y);
+    }
+  }
+
+  /** Where something dropped at (x, y) comes to rest: on the floor below, clear of walls. */
+  private floorAt(x: number, y: number): { x: number; y: number } {
+    const L = this.w.level;
+    let fy = Math.floor(y - 0.01);
+    if (L.solid(Math.floor(x), fy)) x = Math.floor(x) + (L.solid(Math.floor(x) - 1, fy) ? 1.5 : -0.5);
+    for (let i = 0; i < 14 && !(L.solid(Math.floor(x), fy + 1) || L.oneWayTop(Math.floor(x), fy + 1)); i++) fy++;
+    return { x, y: fy + 1 };
   }
 
   /** Puts a piece of gear on a pedestal: its picture, tinted by what it does, under a halo that grows with its tier. */
@@ -197,13 +274,8 @@ export class Pickups {
     const ids = Object.keys(GEAR).filter(id => kinds.includes(GEAR[id].kind) && (plain || !GEAR[id].base) && id !== p.blade && id !== p.off && id !== p.slam);
     if (!ids.length) return false;
     const id = pick(ids);
-    // it lands on the floor below, clear of walls
-    const L = this.w.level;
-    let fy = Math.floor(y - 0.01);
-    if (L.solid(Math.floor(x), fy)) x = Math.floor(x) + (L.solid(Math.floor(x) - 1, fy) ? 1.5 : -0.5);
-    for (let i = 0; i < 14 && !(L.solid(Math.floor(x), fy + 1) || L.oneWayTop(Math.floor(x), fy + 1)); i++) fy++;
-    y = fy + 1;
-    this.addPedestal(x, y, id, true, GEAR[id].slot === 'slam' ? 0 : this.rollTier(bonus));
+    const at = this.floorAt(x, y);
+    this.addPedestal(at.x, at.y, id, true, GEAR[id].slot === 'slam' ? 0 : this.rollTier(bonus));
     return true;
   }
 
@@ -309,7 +381,20 @@ export class Pickups {
   private use(t: Thing) {
     const w = this.w, p = w.player, fx = w.fx;
     const px = t.x * CELL, py = (t.y - 1) * CELL;
-    if (t.kind === 'pedestal' || t.kind === 'loot') {
+    if (t.kind === 'mark') {
+      this.onMark?.(t.offer, (s, hp) => {
+        t.used = true;
+        for (const i of t.imgs) i.destroy();
+        t.imgs.length = 0;
+        const c = STAT[s].color;
+        fx.ring(px, py - 20, 170, c, 0.5, 0.9);
+        fx.glow(px, py - 20, 2.6, c, 0.5, 1);
+        for (let i = 0; i < 22; i++) fx.ember(px + rnd(-26, 26), py + rnd(-50, 10), rnd(-90, 90), -rnd(60, 240), 1.1, c, 1.6);
+        fx.light(px, py, 480, c, 1.2, 0.5);
+        w.sfx.play('pickup', 1, 0.8);
+        w.hud.toast(`${STAT[s].name} ${p.stats[s]}. Gear that follows it hits harder, and you have ${hp} more life.`, 3.4);
+      });
+    } else if (t.kind === 'pedestal' || t.kind === 'loot') {
       if (!t.weapon) return;
       const g = GEAR[t.weapon];
       const had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : p.off;
@@ -384,6 +469,7 @@ export class Pickups {
         p.hurtFlash = 1;
         p.edge += 0.15;
         this.dropLoot(this.beside(t), t.y, 1);
+        this.dropSlivers(t.x, t.y, MARKS.cursedSlivers);
         this.dropShards(t.x, t.y - 0.8, rndInt(30, 40));
         fx.blood(px, py - 30, 0, -1, 1.2, 1);
         fx.ring(px, py, 220, 0xc080ff, 0.5, 0.9);
@@ -438,6 +524,25 @@ export class Pickups {
     }
   }
 
+  private takeSliver(t: Thing) {
+    const w = this.w, p = w.player, fx = w.fx, px = t.x * CELL, py = (t.y - 0.8) * CELL;
+    t.used = true;
+    for (const i of t.imgs) i.destroy();
+    t.imgs.length = 0;
+    p.slivers++;
+    fx.ring(px, py, 70, 0xfff0d0, 0.3, 0.8);
+    for (const s of STATS) for (let i = 0; i < 4; i++) fx.ember(px + rnd(-10, 10), py + rnd(-10, 10), rnd(-70, 70), -rnd(40, 160), 0.8, STAT[s].color, 1.3);
+    w.sfx.play('pickup', 0.7, 1.5);
+    if (p.slivers >= MARKS.sliversPerMark) {
+      // enough of them knit into a Mark where the last one lay
+      p.slivers -= MARKS.sliversPerMark;
+      this.addMark(t.x, t.y, STATS);
+      fx.glow(px, py - 20, 2.2, 0xfff0d0, 0.5, 0.9);
+      fx.light(px, py, 420, 0xfff0d0, 1.1, 0.5);
+      w.hud.toast('The slivers knit into a Mark.', 2.6);
+    } else w.hud.toast(`A sliver of a Mark: ${p.slivers} of ${MARKS.sliversPerMark}.`, 2.2);
+  }
+
   private label(t: Thing): string {
     const p = this.w.player;
     switch (t.kind) {
@@ -446,7 +551,7 @@ export class Pickups {
         if (!t.weapon) return '';
         else {
           const g = GEAR[t.weapon], had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : p.off;
-          return `${had ? 'Swap for' : 'Take'} the ${gearName(t.weapon, t.tier)}: ${g.blurb}`;
+          return `${had ? 'Swap for' : 'Take'} the ${gearName(t.weapon, t.tier)} (${g.stats.map(s => STAT[s].name).join(' or ')}): ${g.blurb}`;
         }
       case 'chest': return t.item === 'cursed' ? 'Open the cursed chest (it will hurt)' : t.price ? `Open for ${t.price} embers` : 'Open';
       case 'shop': { const o = this.offers.get(t)!; return `${o.name} for ${t.price} embers`; }
@@ -454,6 +559,8 @@ export class Pickups {
       case 'fountain': return 'Drink';
       case 'tele': return this.teles.length > 1 ? 'Step through the waystone' : '';
       case 'door': return t.item === 'sealed' ? 'Descend by the sealed way' : 'Descend';
+      case 'mark': return `Take the Mark: ${t.offer.map(s => STAT[s].name).join(t.offer.length > 2 ? ', ' : ' or ')}`;
+      case 'sliver': return '';
     }
   }
 
@@ -500,6 +607,10 @@ export class Pickups {
     let best: Thing | null = null, bestD = 1.7;
     for (const t of this.things) {
       if (t.used || p.dead) continue;
+      if (t.kind === 'sliver') {
+        if (Math.abs(t.x - b.x) < 0.9 && Math.abs(t.y - b.y) < 1.4) this.takeSliver(t);
+        continue;
+      }
       const d = Math.abs(t.x - b.x) + Math.abs(t.y - b.y) * 0.6;
       if (d < bestD && Math.abs(t.y - b.y) < 1.6) { bestD = d; best = t; }
     }
@@ -534,6 +645,21 @@ export class Pickups {
         t.icon.setPosition(t.x * CELL, (t.y - 1.55 + bob) * CELL).setRotation(Math.sin(t.t * 1.1) * 0.12);
         t.halo!.setPosition(t.x * CELL, (t.y - 1.55 + bob) * CELL).setAlpha(0.4 + 0.15 * Math.sin(t.t * 3));
         if (near) w.lighting.add(t.x * CELL, (t.y - 1.5) * CELL, 220, 0xffc080, 0.26);
+      }
+      if (t.kind === 'mark' && !t.used && near) {
+        // the plate turns slowly; a light for each stat it offers circles it
+        const cx = t.x * CELL, cy = (t.y - 1.4 + Math.sin(t.t * 1.8) * 0.09) * CELL, n = t.offer.length;
+        t.imgs[0].setPosition(cx, cy).setRotation(Math.sin(t.t * 0.9) * 0.1);
+        for (let i = 0; i < n; i++) {
+          const a = t.t * 1.7 + (i / n) * TAU;
+          t.imgs[i + 1].setPosition(cx + Math.cos(a) * 40, cy + Math.sin(a) * 17).setAlpha(0.8 + 0.2 * Math.sin(a)).setScale(0.24 + 0.07 * Math.sin(a));
+          if (Math.random() < 0.1) fx.ember(cx + Math.cos(a) * 40, cy + Math.sin(a) * 17, 0, -30, 0.7, STAT[t.offer[i]].color, 1.1);
+        }
+        w.lighting.add(cx, cy, 230, n > 2 ? 0xffe8c8 : STAT[t.offer[Math.floor(t.t * 0.8) % n]].color, 0.3);
+      } else if (t.kind === 'sliver' && !t.used && near) {
+        const cx = t.x * CELL, cy = (t.y - 0.8 + Math.sin(t.t * 2.6) * 0.08) * CELL, c = STAT[STATS[Math.floor(t.t * 1.5) % 3]].color;
+        t.imgs[0].setPosition(cx, cy).setRotation(t.t * 1.2);
+        t.imgs[1].setPosition(cx, cy).setTint(c).setAlpha(0.45 + 0.2 * Math.sin(t.t * 4));
       }
       if (t.kind === 'door' && near) {
         // the hatch stands open while the hero is at it

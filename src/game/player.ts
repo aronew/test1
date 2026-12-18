@@ -7,6 +7,7 @@ import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, blendPose, copyPose } from '../render/rig';
 import * as poses from './poses';
 import { GEAR, TIER_MULT } from './gear';
+import { Stat, hpGain, statMul } from './stats';
 import type { ShotMod } from './shots';
 import type { Enemy } from './enemies';
 import type { World } from './world';
@@ -81,6 +82,9 @@ export class Player {
   blade = 'sword';
   bladeTier = 0;
   slam: string | null = null;
+  /** Points in each stat, and loose slivers of a Mark. */
+  stats: Record<Stat, number> = { ire: 0, guile: 0, grit: 0 };
+  slivers = 0;
   ammo = 0;
   ammoMax = 0;
   /** 0..1 progress of whatever the off-hand is waiting on (reload, cooldown); 1 when ready. */
@@ -185,6 +189,23 @@ export class Player {
     this.body.vx = this.body.vy = 0;
   }
 
+  /** What the hero's stats multiply a piece's damage by: the highest of the stats it follows counts. */
+  gearMul(id: string | null): number {
+    if (!id) return 1;
+    let n = 0;
+    for (const s of GEAR[id].stats) n = Math.max(n, this.stats[s]);
+    return statMul(n);
+  }
+
+  /** A point in a stat: more damage from what follows it, and more life. Returns the life gained. */
+  gain(s: Stat): number {
+    const hp = hpGain(s, this.stats[s]);
+    this.stats[s]++;
+    this.maxHp += hp;
+    this.hp = Math.min(this.maxHp, this.hp + hp);
+    return hp;
+  }
+
   /** Takes up a piece of gear by id: a blade, an off-hand piece or a slam brand. */
   equip(id: string, tier = 0) {
     const g = GEAR[id];
@@ -222,7 +243,7 @@ export class Player {
         // turned aside: nothing gets through, and whoever swung is left reeling
         this.guardHit = 'parry';
         src?.parried(w);
-        if (src && this.off && GEAR[this.off].rule === 'thorns') { src.afflict('bleed', w, TIER_MULT[this.offTier]); src.afflict('bleed', w, TIER_MULT[this.offTier]); }
+        if (src && this.off && GEAR[this.off].rule === 'thorns') { const pw = TIER_MULT[this.offTier] * this.gearMul(this.off); src.afflict('bleed', w, pw); src.afflict('bleed', w, pw); }
         fx.hitstop(0.12);
         fx.shake(0.32);
         fx.punch(0.02, 0.9);
@@ -352,7 +373,8 @@ export class Player {
 
   private swingHits(w: World, s: Swing) {
     const b = this.body, f = this.facing, fx = w.fx;
-    const g = GEAR[this.blade], tm = TIER_MULT[this.bladeTier], reach = s.reach * this.reachMul();
+    // tier and the stat the blade follows both scale its damage and whatever it leaves on a foe
+    const g = GEAR[this.blade], tm = TIER_MULT[this.bladeTier] * this.gearMul(this.blade), reach = s.reach * this.reachMul();
     const x0 = f > 0 ? b.x - 0.35 : b.x - reach, x1 = f > 0 ? b.x + reach : b.x + 0.35;
     const y0 = b.y - s.up, y1 = b.y + s.down;
     let landed = false;
@@ -502,7 +524,7 @@ export class Player {
     this.aimTilt = aim.tilt;
     const mx = sx + ax * 1.15, my = sy + ay * 1.15; // muzzle
     // what the piece in hand does to the shot
-    const og = GEAR[this.off ?? this.ranged], otm = TIER_MULT[this.offTier], odmg = og.dmg * otm;
+    const og = GEAR[this.off ?? this.ranged], otm = TIER_MULT[this.offTier] * this.gearMul(this.off ?? this.ranged), odmg = og.dmg * otm;
     const mod: ShotMod | null = og.effect ? (og.rule === 'pool' ? { effect: og.effect, pool: og.effect, power: otm } : { effect: og.effect, power: otm }) : null;
 
     if (this.ranged === 'bow') {
@@ -732,7 +754,7 @@ export class Player {
           const g = GEAR[this.blade];
           fx.slash((b.x + f * 0.35) * CELL, (b.y - 1.12) * CELL, f > 0 ? s.rot : -s.rot, s.reach * this.reachMul() * CELL * 1.02, f < 0, s.flipY, s.heavy, g.base ? 0xfff1d6 : g.tint);
           // the Slagbrand's third stroke leaves the floor burning in front of the hero
-          if (g.rule === 'slag' && s.heavy) w.pools.spawn(b.x + f * 1.7, b.y, 1.7, 'burn', 3.5, TIER_MULT[this.bladeTier]);
+          if (g.rule === 'slag' && s.heavy) w.pools.spawn(b.x + f * 1.7, b.y, 1.7, 'burn', 3.5, TIER_MULT[this.bladeTier] * this.gearMul(this.blade));
           fx.kick(f * (s.heavy ? 10 : 4), 0);
           w.sfx.play(s.heavy ? 'swingHeavy' : 'swing', 1, this.atk === 1 ? 1.12 : 1);
           if (s.heavy && b.onGround) fx.dust((b.x + f * 1.6) * CELL, b.y * CELL, 5, f, 1.3);
@@ -838,17 +860,19 @@ export class Player {
         if (this.trailT <= 0) { this.trailT = 0.02; fx.trail('spark', b.x * CELL + rnd(-12, 12), (b.y - 1.2) * CELL, Math.PI / 2, 1.6, 0.8, 0xffd9a8, 0.18, 0.6); }
         if (b.onGround) {
           const px = b.x * CELL, py = b.y * CELL;
+          // the slam, and what a brand makes it leave, follow Grit
+          const grit = statMul(this.stats.grit);
           for (const e of w.enemies) {
             if (e.dead || !e.awake) continue;
             const dx = e.body.x - b.x;
             if (Math.abs(dx) < 2.7 && Math.abs(e.body.y - b.y) < 1.6) {
-              e.hurt({ dmg: 32, dirX: Math.sign(dx) || 1, dirY: -1, knock: 10, breach: 3, kind: 'slam', heavy: true, x: e.body.x, y: e.body.y - 0.4 }, w);
+              e.hurt({ dmg: 32 * grit, dirX: Math.sign(dx) || 1, dirY: -1, knock: 10, breach: 3, kind: 'slam', heavy: true, x: e.body.x, y: e.body.y - 0.4 }, w);
             }
           }
           w.pickups.smash(b.x - 2.4, b.y - 1.5, b.x + 2.4, b.y + 0.3, 0);
           const brand = this.slam ? GEAR[this.slam].effect : undefined;
           if (brand) {
-            w.pools.spawn(b.x, b.y, 3, brand, 5);
+            w.pools.spawn(b.x, b.y, 3, brand, 5, grit);
             fx.ring(px, py - 6, 230, GEAR[this.slam!].tint, 0.4, 0.8);
           }
           fx.ring(px, py - 6, 190, 0xffe6c8, 0.32, 0.8);

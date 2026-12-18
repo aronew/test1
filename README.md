@@ -77,6 +77,31 @@ holds neither holds a blade, bow, shield or slam brand about two times in three;
 elite foe drops one six times in ten. Taking a piece leaves the one you held in its place, so nothing is lost by trying.
 The names of what you carry are listed beside the weapon slots.
 
+### Stats and Marks
+
+The hero has three stats, shown under the life bar:
+
+| Stat | Colour | Gear that follows it | Life from the first point |
+|---|---|---|---|
+| **Ire** | red | Wakeblade, Gutting Rasp, Slagbrand; also Mire Fang, Longarm, Bramblebow, Slaglock, Pyre Sigil, Thornplate | 22 |
+| **Guile** | purple | Backbiter, every bow, gun and sigil; also Mire Fang | 14 |
+| **Grit** | green | both shields, the slam and both slam brands; also Longarm, Blight Sigil | 34 |
+
+Every point in a stat multiplies the damage of the gear that follows it by 1.13, and the points multiply each other:
+five points is 1.84 times, ten is 3.39 times. A piece that follows two stats uses the higher. The same multiplier
+strengthens the bleed, poison or burn the piece leaves. Each point also adds life, but 15% less each time within the
+same stat (Grit: 34, 29, 25, 21...), so one stat stacked high hits hardest and three stats spread wide live longest.
+
+Points come from **Marks**. Each level holds one Mark that offers all three stats and two **Split Marks** that offer
+two; they lie in fight rooms, the full one in the deepest. Taking one stops the world and shows a card for each stat on
+offer, with what a point would do to the gear in hand and how much life it gives (A/D and E, the number keys, or the
+mouse; Esc leaves the Mark where it is). Loose **slivers** lie in levels, drop from every elite foe and come two at a
+time from a cursed chest; four of them knit into a full Mark.
+
+So that a hero who gathers Marks is still tested, foes have 1.3 times the life for every level down, on top of the
+tier scaling that was already there. All of these numbers are in `MARKS` in `src/config.ts`; which stats a piece follows
+is in the gear table.
+
 The pieces, their numbers and the effects are one table in `src/game/gear.ts`. The rules above them live in `LOADOUT`
 in `src/config.ts` (starting off-hand, the opening choice, what counts as a find, chest and elite odds, tier odds,
 shrine price, parry window, block strength), so any of them can be changed or put back on its own.
@@ -151,6 +176,7 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 |---|---|
 | `src/scenes/GameScene.ts` | the loop: fixed 60 Hz step, hit-stop, slow motion, camera, level changes |
 | `src/game/player.ts`, `body.ts`, `poses.ts` | movement, the sword combo, the off-hand weapons, the hero's poses |
+| `src/game/stats.ts` | the three stats: names, colours, damage per point, life per point |
 | `src/game/gear.ts`, `hazards.ts` | the table of blades, bows, guns, sigils, shields and slam brands; lasting effects; burning and poisoned floor |
 | `src/game/enemies.ts` | the husk, archer, warden and moth |
 | `src/game/fx.ts` | blood that lands and stays, sparks, slashes, gibs, shake, hit-stop |

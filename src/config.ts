@@ -85,3 +85,26 @@ export const LOADOUT = {
   /** Share of a blocked blow's damage that still gets through the shield. */
   blockChip: 0.2,
 };
+
+/**
+ * Step 3: the three stats (Ire, Guile, Grit) and the Marks that raise them. Change a number here and the rule changes
+ * with it; setting dmgPerPoint and foeHpPerDepth to 1 and the three per-level counts to 0 takes the system out.
+ */
+export const MARKS = {
+  /** Damage of gear that follows a stat is multiplied by this for every point in it. */
+  dmgPerPoint: 1.13,
+  /** Life the first point in each stat gives. Each further point in the same stat gives hpFalloff times the last, never under hpMin. */
+  hp: { ire: 22, guile: 14, grit: 34 },
+  hpFalloff: 0.85,
+  hpMin: 4,
+  /** Per level: Marks that offer all three stats, Marks that offer two of them, and loose slivers. */
+  perLevel: 1,
+  splitPerLevel: 2,
+  sliversPerLevel: 2,
+  /** This many slivers knit into a Mark. An elite foe and a cursed chest give slivers too. */
+  sliversPerMark: 4,
+  eliteSlivers: 1,
+  cursedSlivers: 2,
+  /** Foes' life is multiplied by this for every level down, to keep pace with a hero who gathers Marks. */
+  foeHpPerDepth: 1.3,
+};

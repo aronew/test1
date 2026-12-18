@@ -2,7 +2,7 @@
 // the husk claws, the archer keeps its distance, the warden hides behind a shield, the moth spits from the air.
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT } from '../config';
+import { CELL, DEPTH, LOADOUT, MARKS } from '../config';
 import { Level, MobSpawn } from '../level/Level';
 import { approach, clamp, clamp01, lerp, rnd, rndInt, TAU } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
@@ -251,6 +251,7 @@ export abstract class Enemy {
     w.sfx.play('kill', 1, this.kind === 'moth' ? 1.4 : 1);
     w.pickups.dropShards(b.x, b.y - b.h / 2, Math.round(this.shardsDrop * rnd(0.8, 1.25) * (this.elite ? 3 : 1)), hit.dirX);
     if (this.elite && Math.random() < LOADOUT.eliteGearChance) w.pickups.dropLoot(b.x, b.y, 1);
+    if (this.elite) w.pickups.dropSlivers(b.x, b.y, MARKS.eliteSlivers);
     w.kills++;
     this.dispose();
     this.hpBg?.destroy();
@@ -808,16 +809,13 @@ class Moth extends Enemy {
   protected show(v: boolean) { for (const o of [this.img, this.wingA, this.wingB, this.glow]) o.setVisible(v); }
 }
 
-export function makeEnemy(s: MobSpawn): Enemy {
-  switch (s.kind) {
-    case 'archer': return new Archer(s);
-    case 'warden': return new Warden(s);
-    case 'moth': return new Moth(s);
-    default: return new Husk(s);
-  }
+/** Builds a mob. Foes on deeper levels have more life, to keep pace with a hero who has gathered Marks. */
+export function makeEnemy(s: MobSpawn, depth = 0): Enemy {
+  const e = s.kind === 'archer' ? new Archer(s) : s.kind === 'warden' ? new Warden(s) : s.kind === 'moth' ? new Moth(s) : new Husk(s);
+  e.maxHp = e.hp = Math.round(e.maxHp * Math.pow(MARKS.foeHpPerDepth, depth));
+  return e;
 }
 
-/** Steps every mob near the hero; the rest sleep. */
 export function updateEnemies(w: World, dt: number) {
   const p = w.player.body, list = w.enemies;
   for (let i = 0; i < list.length; i++) {
