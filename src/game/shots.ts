@@ -140,6 +140,15 @@ export class Shots {
           const b = pl.body;
           if (!pl.dead && Math.abs(s.x - b.x) < b.w / 2 + s.r && s.y > b.y - b.h - s.r && s.y < b.y + s.r) {
             if (pl.damage(s.dmg, s.x - s.vx * 0.1, w)) this.end(s, false);
+            else if (pl.guardHit === 'parry') {
+              // sent straight back, harder than it came
+              s.hostile = false;
+              s.vx *= -1.5; s.vy *= -1.5;
+              s.dmg *= 3;
+              s.life = 2;
+              s.img.setTint(0xfff0c8);
+              break;
+            } else if (pl.guardHit === 'block') { s.dead = true; fx.sparks(s.x * CELL, s.y * CELL, -s.vx, -s.vy, 6, 0xffd9a0, 0.6); }
           }
         } else {
           for (const e of w.enemies) {

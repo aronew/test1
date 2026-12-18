@@ -2,7 +2,7 @@
 // and the fixtures the hero can use (weapon pedestals, chests, the fountain, waystones, the way down).
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, RangedKind } from '../config';
+import { CELL, DEPTH, LOADOUT, RangedKind } from '../config';
 import { TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
 import { RANGED } from './player';
 import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway } from '../render/kit';
@@ -32,12 +32,11 @@ interface Flame { halo: Phaser.GameObjects.Image; x: number; y: number; s: numbe
 interface Breakable { img: Phaser.GameObjects.Image; x: number; y: number; w: number; h: number; kind: string }
 interface Deco { img: Phaser.GameObjects.Image; x: number; y: number }
 
-const ALL_RANGED: RangedKind[] = ['bow', 'gun', 'cast'];
 /** The prop sprites hold U art pixels per cell. */
 const PS = CELL / U;
 /** What flies off each thing that breaks: chips, dust. */
 const BREAK_TINT: Record<string, [number, number]> = { crate: [0x66704e, 0x7d8468], barrel: [0x4a7f7c, 0x5f8280], urn: [0xc9a45a, 0xb89a60] };
-const ICON_KEY: Record<RangedKind, string> = { bow: 'w_bow', gun: 'w_gun', cast: 'w_cast' };
+const ICON_KEY: Record<RangedKind, string> = { bow: 'w_bow', gun: 'w_gun', cast: 'w_cast', shield: 'w_shield' };
 
 export class Pickups {
   private things: Thing[] = [];
@@ -87,7 +86,7 @@ export class Pickups {
       const x = m.x + 0.5, y = m.y + 1;
       if (m.type === 'Chest' || m.type === 'KeyChest' || m.type === 'PaidChest' || m.type === 'CursedChest') {
         const t = this.thing('chest', x, y, [prop('p_chest', x, y, DEPTH.interact)]);
-        t.item = m.type === 'KeyChest' ? 'key' : m.type === 'PaidChest' ? 'paid' : m.type === 'CursedChest' ? 'cursed' : '';
+        t.item = m.type === 'KeyChest' ? 'key' : m.type === 'PaidChest' ? 'paid' : m.type === 'CursedChest' ? 'cursed' : L.roomByUid.get(m.room)?.hidden ? 'secret' : '';
         if (t.item === 'paid') t.price = 30 + w.depthIndex * 10;
         if (t.item === 'cursed') t.imgs[0].setTint(0xc8a0ff);
         if (t.item === 'key') t.imgs.push(img('glow', x, y - 0.75, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd27a).setScale(1.5).setAlpha(0.22));
@@ -120,9 +119,10 @@ export class Pickups {
           { item: 'flask', name: 'A deeper flask', blurb: 'One more draught, and the flask is filled.', price: 45 + d * 15, tint: 0x7dffb0 },
           { item: 'vigor', name: 'Vigor', blurb: 'More life to lose.', price: 40 + d * 15, tint: 0xff6a5a },
           { item: 'edge', name: 'A whetstone', blurb: 'The Wakeblade bites deeper.', price: 55 + d * 15, tint: 0xcfe4ff },
+          { item: 'arms', name: 'Salvaged arms', blurb: 'Something that shoots, pulled from the wreck.', price: LOADOUT.findPrice + d * 20, tint: 0xffb060 },
         ];
         offers.forEach((o, i) => {
-          const ox = m.x + (i - 1) * 2;
+          const ox = m.x + (i - 1) * 2; // the fourth stands past the third, where there is room
           if (L.standable(ox, m.y) && L.solid(ox, m.y + 1)) this.addOffer(ox + 0.5, y, o);
         });
       }
@@ -140,7 +140,8 @@ export class Pickups {
         this.things.push(t);
       } else this.secrets.push({ gate: g, img: gi });
     }
-    // the armoury by the entrance: one of each off-hand weapon to choose from
+    // the first level's entrance offers the opening choice of off-hand; after that, weapons are found, not handed out
+    if (w.depthIndex > 0 || !LOADOUT.firstChoice.length) return;
     const sy = Math.round(L.start.y) - 1, sx = Math.floor(L.start.x);
     const spots: number[] = [];
     for (const off of [3, 5, 7, -3, -5, -7, 9, -9, 2, -2, 4, -4]) {
@@ -149,10 +150,10 @@ export class Pickups {
       if (spots.some(s => Math.abs(s - cx) < 2)) continue;
       if (L.roomOf(cx, sy) !== L.roomOf(sx, sy)) continue;
       spots.push(cx);
-      if (spots.length === 3) break;
+      if (spots.length === LOADOUT.firstChoice.length) break;
     }
     spots.sort((a, b) => a - b);
-    spots.forEach((cx, i) => this.addPedestal(cx + 0.5, sy + 1, ALL_RANGED[i]));
+    spots.forEach((cx, i) => { this.addPedestal(cx + 0.5, sy + 1, LOADOUT.firstChoice[i]).item = 'choice'; });
   }
 
   private thing(kind: ThingKind, x: number, y: number, imgs: Phaser.GameObjects.Image[]): Thing {
@@ -268,6 +269,16 @@ export class Pickups {
       for (let i = 0; i < 14; i++) fx.ember(px + rnd(-20, 20), py + rnd(-40, 10), rnd(-80, 80), -rnd(60, 200), 0.9, 0xffc080, 1.4);
       fx.light(px, py, 380, 0xffc080, 1, 0.4);
       w.sfx.play('pickup');
+      // an opening choice is one or the other: what was not taken goes dark
+      if (t.item === 'choice') {
+        for (const o of this.things) {
+          if (o.item !== 'choice') continue;
+          o.item = '';
+          if (o === t || !o.weapon) continue;
+          o.weapon = null; o.used = true; o.icon!.setVisible(false); o.halo!.setVisible(false);
+          fx.dust(o.x * CELL, (o.y - 1.5) * CELL, 6, 0, 1, 0x6a7a80);
+        }
+      }
       // whatever was in the hand is left in its place
       t.weapon = had;
       if (had) t.icon!.setTexture(ICON_KEY[had]);
@@ -275,9 +286,12 @@ export class Pickups {
     } else if (t.kind === 'shop') {
       const o = this.offers.get(t)!;
       if (p.shards < t.price) { this.deny(`${o.name} costs ${t.price} embers.`); return; }
+      const arms = LOADOUT.finds.filter(k => k !== p.ranged);
+      if (o.item === 'arms' && !arms.length) { this.deny('Nothing here you do not already carry.'); return; }
       p.shards -= t.price;
       t.used = true;
-      if (o.item === 'flask') { p.maxFlasks = Math.min(6, p.maxFlasks + 1); p.flasks = p.maxFlasks; }
+      if (o.item === 'arms') this.addPedestal(t.x, t.y - 0.02, pick(arms), true);
+      else if (o.item === 'flask') { p.maxFlasks = Math.min(6, p.maxFlasks + 1); p.flasks = p.maxFlasks; }
       else if (o.item === 'vigor') { p.maxHp += 20; p.heal(20); }
       else p.edge += 0.15;
       w.hud.toast(`${o.name}. ${o.blurb}`, 3);
@@ -331,9 +345,11 @@ export class Pickups {
       fx.light(px, py, 460, 0xffc880, 1.2, 0.5);
       fx.shake(0.16);
       w.sfx.play('chest');
-      const others = ALL_RANGED.filter(k => k !== p.ranged);
+      // the gun and the sigil are finds: always in a secret room's chest or a paid strongbox, now and then in a plain one
+      const finds = LOADOUT.finds.filter(k => k !== p.ranged);
+      const sure = t.item === 'paid' || t.item === 'secret';
       if (t.item === 'key' || t.item === 'cursed') { /* nothing more */ }
-      else if (!p.ranged || Math.random() < 0.5) this.addPedestal(t.x + (Math.random() < 0.5 ? -1.6 : 1.6), t.y, pick(others), true);
+      else if (finds.length && (sure || Math.random() < LOADOUT.chestFindChance)) this.addPedestal(t.x + (Math.random() < 0.5 ? -1.6 : 1.6), t.y, pick(finds), true);
       else if (p.maxFlasks < 4) { p.maxFlasks++; p.flasks = p.maxFlasks; w.hud.toast('The flask deepens. One more draught.', 2.6); }
       else { p.heal(40); w.hud.toast('Warmth returns.', 2); }
     } else if (t.kind === 'fountain') {

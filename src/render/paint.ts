@@ -640,6 +640,20 @@ function buildProps(tex: TexMap, rng: Rng) {
     ctx.strokeStyle = rgbCss(gold); ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(45, 44, 6, 0.2, Math.PI); ctx.stroke();
   });
+  mk('w_shield', 72, 72, ctx => {
+    // a hatch cover with a brace across it
+    const plate = (inset: number) => { ctx.beginPath(); ctx.roundRect(14 + inset, 8 + inset, 44 - inset * 2, 56 - inset * 2, 12 - inset); ctx.fill(); };
+    ctx.fillStyle = '#0d0e14'; plate(0);
+    const g = ctx.createLinearGradient(14, 8, 58, 64);
+    g.addColorStop(0, '#9cc8bc'); g.addColorStop(0.45, '#4a726c'); g.addColorStop(1, '#22383a');
+    ctx.fillStyle = g; plate(3.5);
+    ctx.fillStyle = '#16262a';
+    ctx.fillRect(18, 24, 36, 4); ctx.fillRect(18, 44, 36, 4);
+    ctx.fillStyle = '#ffbe60';
+    ctx.fillRect(32, 30, 8, 12);
+    ctx.fillStyle = '#d6f0e4';
+    for (const [x, y] of [[21, 15], [51, 15], [21, 57], [51, 57]]) { ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill(); }
+  });
   mk('w_cast', 72, 72, (ctx, r) => {
     // a focus: a claw of roots cradling a coal
     ctx.lineCap = 'round';

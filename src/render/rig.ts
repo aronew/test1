@@ -446,6 +446,24 @@ function buildHero(tex: TexMap, rng: Rng) {
     ctx.fillRect(31, 3.6, 3, 7.2);
     ctx.fillRect(10, 3.4, 3, 8);
   });
+  // the shield: a hatch cover on a grip, seen nearly edge-on. Drawn upright, its face toward +x.
+  part(tex, 'hero_shield', 18, 44, 6, 22, ctx => {
+    ctx.fillStyle = 'rgb(10,14,18)';
+    roundRectFill(ctx, 3, 1, 13, 42, 5);
+    const g = ctx.createLinearGradient(4, 0, 15, 0);
+    g.addColorStop(0, 'rgb(38,62,64)'); g.addColorStop(0.55, 'rgb(74,112,108)'); g.addColorStop(1, 'rgb(150,196,184)');
+    ctx.fillStyle = g;
+    roundRectFill(ctx, 4.6, 2.6, 9.8, 38.8, 4);
+    ctx.fillStyle = 'rgb(22,34,38)';
+    ctx.fillRect(5, 13, 9, 2); ctx.fillRect(5, 29, 9, 2);
+    ctx.fillStyle = 'rgb(255,190,96)';
+    ctx.fillRect(12.4, 18, 1.6, 8);
+    ctx.fillStyle = 'rgb(214,240,228)';
+    ctx.fillRect(13.2, 5, 1, 7); ctx.fillRect(13.2, 33, 1, 5);
+    // the grip behind it
+    ctx.fillStyle = 'rgb(10,14,18)';
+    ctx.fillRect(0, 19, 5, 6);
+  });
   part(tex, 'hero_focus', 26, 26, 8, 13, ctx => {
     ctx.lineCap = 'round';
     for (const dy of [-7, 0, 7]) {

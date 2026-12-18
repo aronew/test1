@@ -137,10 +137,20 @@ export abstract class Enemy {
     const p = w.player, b = this.body, pb = p.body;
     const x0 = this.facing > 0 ? b.x - 0.2 : b.x - reach, x1 = this.facing > 0 ? b.x + reach : b.x + 0.2;
     if (pb.x + pb.w / 2 < x0 || pb.x - pb.w / 2 > x1 || pb.y < b.y - up || pb.y - pb.h > b.y + down) return false;
-    return p.damage(Math.round(dmg * this.dmgMul), b.x, w, knock);
+    return p.damage(Math.round(dmg * this.dmgMul), b.x, w, knock, this);
   }
 
   // ---- being hit ---------------------------------------------------------------------------------------------------------
+
+  /** The hero's shield turned this mob's blow aside: it reels, open to a counter. */
+  parried(w: World) {
+    if (this.dead) return;
+    const b = this.body;
+    b.vx = -this.facing * (this.flying ? 9 : 5) * this.kbRes;
+    this.cd = Math.max(this.cd, 1);
+    this.set('stun');
+    w.fx.impact(b.x * CELL, (b.y - b.h - 0.4) * CELL, 0, 0.8, 0xffe08a);
+  }
 
   hurt(hit: Hit, w: World): HitResult {
     if (this.dead) return 'miss';

@@ -1,7 +1,7 @@
 // The wanderer: movement, the three-stroke sword, the ranged off-hand, and the puppet that shows it all.
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, RangedKind } from '../config';
+import { CELL, DEPTH, LOADOUT, RangedKind } from '../config';
 import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, blendPose, copyPose } from '../render/rig';
@@ -42,6 +42,7 @@ export const RANGED: Record<RangedKind, { name: string; blurb: string; ammo: num
   bow: { name: 'Thornbow', blurb: 'Hold to draw. A full draw pierces.', ammo: 6, part: 'hero_bow' },
   gun: { name: 'Emberlock', blurb: 'Two barrels. Loud. Kicks like a mule.', ammo: 2, part: 'hero_gun' },
   cast: { name: 'Cinder Sigil', blurb: 'Throws a coal that bursts.', ammo: 0, part: 'hero_focus' },
+  shield: { name: 'Hatchplate', blurb: 'Hold to guard your front. Raise it just as a blow lands to turn it aside.', ammo: 0, part: 'hero_shield' },
 };
 
 /** Where on a foe a shot from height `sy` should land: as near its own height as the body allows, so a foe already in the line of fire bends nothing. */
@@ -79,6 +80,14 @@ export class Player {
   private shootBuf = 0;
   drawing = false;
   drawT = 0;
+  /** The shield is up. */
+  guarding = false;
+  private guardT = 0;
+  private guardDownT = 9;
+  private parryArmed = false;
+  private guardInv = 0;
+  /** What the shield did with the last blow offered to `damage`: nothing, soaked it, or turned it aside. */
+  guardHit: '' | 'block' | 'parry' = '';
   casting = false;
   private castT = 0;
   private aimShowT = 0;
@@ -182,10 +191,39 @@ export class Player {
   }
 
   /** Something hit the hero. Returns false if it was dodged. */
-  damage(amount: number, fromX: number, w: World, knock = 8): boolean {
-    if (this.dead || this.invuln > 0) return false;
+  /** A blow from `fromX`. True when it wounds; a raised shield may soak it or turn it aside instead (see guardHit). */
+  damage(amount: number, fromX: number, w: World, knock = 8, src: Enemy | null = null): boolean {
+    this.guardHit = '';
+    if (this.dead || this.invuln > 0 || this.guardInv > 0) return false;
     if (this.state === 'roll' && this.stateT < this.rollLen * 0.85) return false;
     const b = this.body;
+    if (this.guarding && (fromX - b.x) * this.facing > 0) {
+      const f = this.facing, gx = (b.x + f * 0.65) * CELL, gy = (b.y - 1.1) * CELL, fx = w.fx;
+      this.guardInv = 0.25;
+      if (this.parryArmed && this.guardT <= LOADOUT.parryWindow) {
+        // turned aside: nothing gets through, and whoever swung is left reeling
+        this.guardHit = 'parry';
+        src?.parried(w);
+        fx.hitstop(0.12);
+        fx.shake(0.32);
+        fx.punch(0.02, 0.9);
+        fx.ring(gx, gy, 110, 0xfff0c8, 0.22, 0.9);
+        fx.sparks(gx, gy, f, -0.4, 16, 0xffe9b0, 1.1);
+        fx.light(gx, gy, 420, 0xfff0d0, 1.3, 0.2);
+        w.sfx.play('clang', 1, 1.7);
+        return false;
+      }
+      // soaked: most of it stops on the plate, the rest shoves the hero back
+      this.guardHit = 'block';
+      this.hp = Math.max(1, this.hp - Math.round(amount * LOADOUT.blockChip));
+      b.vx = -f * Math.min(7, knock * 0.7);
+      fx.hitstop(0.04);
+      fx.shake(0.2);
+      fx.sparks(gx, gy, f, -0.3, 7, 0xffd9a0, 0.7);
+      fx.light(gx, gy, 200, 0xffd9a0, 0.6, 0.12);
+      w.sfx.play('clang', 0.6, 0.9);
+      return false;
+    }
     this.hp -= amount;
     this.rally = Math.min(this.maxHp - Math.max(0, this.hp), this.rally + amount * 0.65);
     this.rallyT = 2.4;
@@ -200,7 +238,7 @@ export class Player {
     w.fx.punch(0.02, 1.2);
     w.fx.light(px, py, 300, 0xff4040, 0.9, 0.2);
     this.rig.flash(0.09);
-    this.drawing = this.casting = false;
+    this.drawing = this.casting = this.guarding = false;
     if (this.hp <= 0) {
       this.hp = 0;
       this.dead = true;
@@ -384,6 +422,23 @@ export class Player {
     return { ux, uy, vx: ux * speed, vy: uy * speed, tilt };
   }
 
+  /** The shield: up while the off-hand button is held, and for a moment after it comes up it turns blows aside. */
+  private guard(w: World, dt: number) {
+    const up = this.state === 'normal' && w.input.held('shoot') && !this.dead;
+    this.shootBuf = 0;
+    if (up && !this.guarding) {
+      this.guardT = 0;
+      // lowering and raising it at once is not a second parry
+      this.parryArmed = this.guardDownT >= 0.3;
+      w.sfx.play('draw', 0.5, 0.7);
+    }
+    if (!up && this.guarding) this.guardDownT = 0;
+    this.guarding = up;
+    if (up) { this.guardT += dt; this.aimShowT = 0.2; } else this.guardDownT += dt;
+    this.aimTilt = 0;
+    this.rangedReady = 1;
+  }
+
   private fireRanged(w: World, dt: number) {
     const b = this.body, inp = w.input, fx = w.fx;
     if (inp.hit('shoot')) this.shootBuf = 0.18;
@@ -391,6 +446,8 @@ export class Player {
       if (this.shootBuf > 0) { this.shootBuf = 0; w.hud.toast('No off-hand weapon yet'); w.sfx.play('deny'); }
       return;
     }
+    if (this.ranged === 'shield') { this.guard(w, dt); return; }
+    this.guarding = false;
     const sx = b.x, sy = b.y - 1.28;
     const busy = this.state !== 'normal';
     // how fast and how heavy the shot in hand is, for the aim
@@ -508,6 +565,7 @@ export class Player {
     this.coyote -= dt;
     this.jumpT += dt;
     this.aimShowT -= dt;
+    this.guardInv -= dt;
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.2);
     if (this.rally > 0) {
       this.rallyT -= dt;
@@ -532,7 +590,7 @@ export class Player {
 
     switch (this.state) {
       case 'normal': {
-        const aiming = this.drawing || this.casting;
+        const aiming = this.drawing || this.casting || this.guarding;
         const slow = aiming ? 0.5 : 1;
         b.vx = approach(b.vx, ax * RUN * slow, (b.onGround ? (ax ? ACC_G : DEC_G) : ax ? ACC_A : DEC_A) * dt);
         if (ax) this.facing = ax;
@@ -883,7 +941,7 @@ export class Player {
     rig.pose.spin = st === 'roll' ? pose.spin : 0;
 
     // off-hand aim
-    const aiming = (this.drawing || this.casting || this.aimShowT > 0) && this.ranged && st === 'normal' && !this.dead;
+    const aiming = (this.drawing || this.casting || this.guarding || this.aimShowT > 0) && this.ranged && st === 'normal' && !this.dead;
     rig.hideOffhand = !aiming;
     if (aiming) {
       const la = this.aimTiltS = damp(this.aimTiltS, this.aimTilt, 22, dt); // aim in the puppet's own frame
@@ -897,6 +955,10 @@ export class Player {
         rig.ikF = { x: shx + ux * (reach - 9 - pull * 15), y: shy + uy * (reach - 9 - pull * 15) };
         rig.offhandAbs = la;
         rig.hideWeapon = true;
+      } else if (this.ranged === 'shield') {
+        // held out in front, upright, a little below the shoulder
+        rig.ikB = { x: shx + reach * 0.62, y: shy + 7 };
+        rig.offhandAbs = 0;
       } else if (this.ranged === 'gun') {
         const kickBack = clamp01((this.rangedCd - 0.1) / 0.16);
         rig.ikB = { x: shx + ux * (reach - kickBack * 10), y: shy + uy * (reach - kickBack * 10) - kickBack * 7 };

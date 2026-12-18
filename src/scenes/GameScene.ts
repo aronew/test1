@@ -1,7 +1,7 @@
 // The run: builds a level, steps the simulation at a fixed rate, and drives the camera, lighting and interface.
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, RangedKind, STEP, VIEW_CELLS_H } from '../config';
+import { CELL, DEPTH, LOADOUT, RangedKind, STEP, VIEW_CELLS_H } from '../config';
 import { clamp, damp, hash2, rnd } from '../core/util';
 import { Level } from '../level/Level';
 import { Chunks } from '../render/chunks';
@@ -119,7 +119,7 @@ export class GameScene extends Phaser.Scene {
       w.player.maxFlasks = carry.maxFlasks;
       w.player.shards = carry.shards;
       if (carry.ranged) w.player.equip(carry.ranged);
-    }
+    } else if (LOADOUT.start) w.player.equip(LOADOUT.start);
     w.enemies = level.mobs.map(makeEnemy);
     w.shots = new Shots(w);
     w.pickups = new Pickups(w);

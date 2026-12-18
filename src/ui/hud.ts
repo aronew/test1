@@ -8,6 +8,7 @@ const ICON: Record<string, string> = {
   sword: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6 16 30l-3-3L37 5z" fill="rgba(255,226,168,.25)"/><path d="m10 26 10 10M15 31 7 39M5 41l2-2"/></g></svg>',
   bow: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6c20 4 28 16 28 32"/><path d="M10 6 38 38" stroke-width="1.2"/><path d="M8 40 30 18M30 18l-6 1M30 18l-1 6"/></g></svg>',
   gun: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16h34v7H20l-3 5h-6" fill="rgba(255,226,168,.25)"/><path d="M11 23c0 8-2 12-5 16h8c2-4 4-8 4-11"/><path d="M40 14v11"/></g></svg>',
+  shield: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="6" width="26" height="36" rx="8" fill="rgba(255,226,168,.25)"/><path d="M11 18h26M11 30h26"/><path d="M24 21v6" stroke-width="3.4"/></g></svg>',
   cast: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8" fill="rgba(255,176,84,.45)"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>',
 };
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];

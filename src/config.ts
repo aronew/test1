@@ -56,4 +56,23 @@ export const PAL = {
   sky: ['#04080b', '#07131a', '#0b2227', '#113538', '#1b4f4b'],
 };
 
-export type RangedKind = 'bow' | 'gun' | 'cast';
+/** What the off-hand can hold. Three of them shoot; the shield guards. */
+export type RangedKind = 'bow' | 'gun' | 'cast' | 'shield';
+
+/** Loadout rules, kept in one place so each can be changed or put back on its own. */
+export const LOADOUT = {
+  /** Off-hand the hero wakes with; null is the sword alone. */
+  start: null as RangedKind | null,
+  /** Offered side by side at the first level's entrance; taking one takes the others away. Empty for no offer. */
+  firstChoice: ['bow', 'shield'] as RangedKind[],
+  /** Found in the level, never at the entrance. */
+  finds: ['gun', 'cast'] as RangedKind[],
+  /** Chance that a plain chest holds one of the finds. Chests in secret rooms and paid strongboxes always do. */
+  chestFindChance: 0.25,
+  /** Embers the shrine asks for one of the finds on the first level; it rises with depth. */
+  findPrice: 90,
+  /** Seconds after the shield comes up in which a blow is turned aside outright. */
+  parryWindow: 0.2,
+  /** Share of a blocked blow's damage that still gets through the shield. */
+  blockChip: 0.2,
+};

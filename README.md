@@ -41,8 +41,15 @@ Off-hand shots leave the same way and bend toward the nearest foe ahead, up to a
 15 cells out, as long as it is in plain sight; they lead a moving foe and allow for the arrow's or coal's fall. A foe
 straight ahead is preferred to one above or below, and with nobody in that cone the shot flies level.
 
-Off-hand weapons: the **Thornbow** (hold to draw, a full draw pierces), the **Emberlock** (two loud barrels with
-recoil) and the **Cinder Sigil** (a coal that bursts). One of each waits by the entrance; chests and shrines offer more.
+You wake with the sword alone. By the first level's entrance wait the **Thornbow** (hold to draw, a full draw pierces)
+and the **Hatchplate**, a shield: take one and the other goes dark. Hold the off-hand button to raise the shield. It
+soaks most of a blow from the front (a fifth still gets through), and raised just as a blow lands (within 0.2 s) it turns
+the blow aside: the attacker reels, stunned and open to a counter, and an arrow or spit is sent back harder than it came.
+The **Emberlock** (two loud barrels with recoil) and the **Cinder Sigil** (a coal that bursts) are finds: the chest in
+each level's secret room always holds one, a plain chest does one time in four, and the ember shrine sells one.
+
+These rules live in `LOADOUT` in `src/config.ts` (starting off-hand, the opening choice, what counts as a find, chest
+odds, shrine price, parry window, block strength), so any of them can be changed or put back on its own.
 
 ## The run
 
