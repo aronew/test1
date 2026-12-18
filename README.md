@@ -52,7 +52,8 @@ Each depth is one style of the generator:
 
 After the fourth the run loops with harder foes. A level holds an entrance, fight rooms, a key chest and the locked gate
 it opens (the sealed exit behind it heals you), ember shrines that sell boons, chests (plain, paid and cursed), a
-fountain, trap rooms, an elite, a walled-up doorway to break through, waystones to travel between, and two ways down.
+fountain, trap rooms with spike pits cut into the floor, an elite, a walled-up doorway to break through, waystones to
+travel between, and two ways down.
 
 Behind the rooms the station shows in three ways: through window frames cut into the wall, past open bays where a
 section of wall is gone, and in gantry rooms that have no wall at all, only framework. Open decks stand right out in it.
@@ -71,7 +72,7 @@ skips the title, `?slow=0.25` runs at quarter speed, `?nopost=1` turns post-proc
 | `public/assets/bg` | Relay Zero window kit: a seamless 12 x 7 cell wall base, two window frames and their masks | the main indoor wall; observation windows, triple ports and single portholes cut into any wall |
 | `public/assets/par` | Relay Zero open-deck parallax: one far layer, and a mid and near layer for each of two scenes | the far station, at the kit's scroll factors (0.13, 0.34, 0.61) |
 | `public/assets/dist` | Relay Zero districts and openings: four more wall bases, the gantry lattice, open-bay frames in three sizes with masks, a 9-slice recess frame | one wall per room; gantry rooms; open bays; machinery recesses |
-| `public/assets/exp` | Relay Zero transfer deck expansion: catwalk and ladder pieces, lamps, wall fittings, breakables with burst frames, locker, plinth, basin, relay pylon, pressure gate, breakable bulkhead, spikes, the open hatch, three more parallax scenes, an amber far layer and a foreground layer | everything the hero walks on, breaks or uses; five far-station scenes in all; emergency light in district IV; silhouettes in front of the hero on open decks |
+| `public/assets/exp` | Relay Zero transfer deck expansion, painted edition: catwalk and ladder pieces, lamps, wall fittings, breakables with burst frames, locker, plinth, basin, relay pylon, pressure gate, breakable bulkhead, spikes, the open hatch, three more parallax scenes, an amber far layer and a foreground layer | everything the hero walks on, breaks or uses; five far-station scenes in all; emergency light in district IV; silhouettes in front of the hero on open decks |
 
 `src/render/kit.ts` is the index of all five. The kits are drawn for a 12 x 7 cell camera; the game shows about
 27 x 15.5 cells, so the parallax layers are scaled up to fill the view.

@@ -6,7 +6,8 @@ window kit and the open-deck parallax kit).
 Each page has a reference image (rendered from the drawing code the game used to have), a spec, and a prompt to paste.
 The specs follow the conventions of the existing kits, so a finished kit drops into the loader without rework.
 
-**All ten pages have been delivered and are in the game.** The pages stay here as the record of what was asked.
+**All ten pages have been delivered and are in the game**, pages 4 to 9 in their second, painted edition. The pages
+stay here as the record of what was asked.
 [What came back](#what-came-back) lists how each page turned out, and [Second pass](#second-pass) has the prompts
 for the pieces worth redoing.
 
@@ -281,20 +282,21 @@ Checked against each page's spec (sizes, alpha, wraps, anchors, masks, stacking)
 | 1 Wall bases | `public/assets/dist/*.png` | Right content, right lattice, a good match for the service-deck wall. The outer 35 px of each wall had been cross-faded into the service-deck wall, which showed as a faint grid when tiled. Repaired in the game's copies. |
 | 2 Gantry lattice | `dist/open-lattice.png` | Spacing and alpha right. Paler, bluer and flatter than the window frames; the game darkens it at load. |
 | 3 Bay frames | `dist/opening-*.png`, `dist/recess/` | Sizes, masks and 9-slice right. Same colour drift as the lattice, same fix. |
-| 4 Catwalk, ladder | `exp/traversal/` | Tile cleanly. Clean flat shapes, less painted than the tileset. |
-| 5 Lamps | `exp/lighting/` | Good. The cable hank was taken back out of the rooms: as a hanging bundle it did not read well. |
-| 6 Wall fittings | `exp/wall-fittings/` | Good shapes; flatter and lighter than the walls behind them. |
-| 7 Breakables | `exp/floor-props/` | Good, burst frames work. Same flat finish. |
-| 8 Things the hero uses | `exp/interactives/` | Good. The pylon's light overlay lines up exactly. |
-| 9 Doorways, hazard, hatch | `exp/doorway-tiles/` | Stack to any height without a seam. The open hatch's inside is a flat blue panel. |
-| 10 Scenes | `exp/parallax/` | Painted, and a close match for the first parallax kit. Two faults, repaired in the game's copies: the mid-layer structures of all three scenes stood in empty air, and the near tank of the tank farm was cut off by a straight vertical line. |
+| 4 Catwalk, ladder | `exp/traversal/` | The first edition tiled cleanly but was flat, vector-like art. The painted edition (same canvases) has the tileset's cream edge, cyan deck lights, rust and bolts, and still tiles without a seam. |
+| 5 Lamps | `exp/lighting/` | Painted edition in use. The cable hank is left out in both editions: hanging wire bundles did not read well, and cables now hang only where they carry a work lamp. |
+| 6 Wall fittings | `exp/wall-fittings/` | Painted edition in use: worn and bolted like the walls. The placard's cream label bars are the brightest thing on a back wall. |
+| 7 Breakables | `exp/floor-props/` | Painted edition in use; burst frames work. |
+| 8 Things the hero uses | `exp/interactives/` | Painted edition in use. The pylon's light overlay follows the new slot exactly; the basin's hollow changed shape, so the game's fill was redrawn to fit. |
+| 9 Doorways, hazard, hatch | `exp/doorway-tiles/` | Painted edition in use; the tiles still stack to any height without a seam. The spikes stand in pits the game cuts one cell deep into the floor, not on top of it. The hatch pair is unchanged: the open hatch's inside is a flat blue panel. |
+| 10 Scenes | `exp/parallax/` | Painted, and a close match for the first parallax kit (the painted edition ships the same files). Two faults, repaired in the game's copies: the mid-layer structures of all three scenes stood in empty air, and the near tank of the tank farm was cut off by a straight vertical line. |
 
 `GAME-NOTES.txt` in `public/assets/dist` and `public/assets/exp` lists exactly what the game's copies change.
 
 ## Second pass
 
-Prompts for redoing the pieces above so the repairs are no longer needed. Paste the style lock first, and attach
-the tileset preview and one window frame as anchors.
+Prompts for redoing the remaining pieces so the repairs are no longer needed. Paste the style lock first, and
+attach the tileset preview and one window frame as anchors. (The props have had their second pass: that is the
+painted edition.)
 
 ```text
 Wall bases, second pass. Same four walls, same content and size. Each wall must wrap only with itself: the left
@@ -307,13 +309,6 @@ Gantry lattice, open-bay frames and recess frame, second pass. Same geometry, si
 the metal to match the attached window frames exactly: dark green-teal gunmetal (about #213a34 on average, not
 blue-grey), ink outlines and deepest shadows at #070d10, rust starting at bolts and running down, worn edges,
 painted grain. The current versions are too pale, too blue and too clean.
-```
-
-```text
-Props, second pass (catwalk, ladder, lamps, wall fittings, breakables, locker, plinth, basin, pylon, gate,
-bulkhead, spikes). Keep every silhouette, canvas size and anchor exactly as delivered. Repaint the surfaces in
-the tileset's finish: painted grain, one gentle top-to-bottom shade, chipped paint at edges, rust from bolts and
-seams, grime in the corners. Wall fittings as dark as the wall bases. No flat vector fills.
 ```
 
 ```text
@@ -345,6 +340,10 @@ How the pieces sit together in the game today.
 | Catwalk, ladder and props | Emergency light (district IV) |
 |---|---|
 | ![catwalk and ladder](ref/shot-catwalk.jpg) | ![emergency light](ref/shot-amber.jpg) |
+
+| Spike pits |
+|---|
+| ![spike pits](ref/shot-spike-pit.jpg) |
 
 ## Where each kit plugs in
 

@@ -130,6 +130,7 @@ export class Level {
       roster: ROSTER, density: Math.min(1.05, 0.7 + depthIndex * 0.07), tier: this.tier, extraTiers: 2, eliteWanderChance: depthIndex > 0 ? 0.5 : 0, minTotal: 20,
     });
     this.mobs = M.mobs.map(m => ({ kind: m.kind, x: m.x, y: m.y, room: m.room, tier: m.tier, elite: m.elite }));
+    this.sinkSpikes(L.loot);
     this.markSky(L);
     this.cleanGrid();
     this.computeDistances();
@@ -349,19 +350,32 @@ export class Level {
     return best;
   }
 
+  /**
+   * Spikes stand in a pit one cell deep, cut into the floor, so they read as a gap to jump and not as something lying
+   * on the deck. A pit needs a floor at least two cells thick; where it is thinner there are no spikes at all.
+   * Runs before anything is derived from the grid, so the sky, the wall skins and the light all see the pits.
+   */
+  private sinkSpikes(raw: { type: string; x: number; y: number }[]) {
+    const seen = new Set<number>();
+    for (const m of raw) {
+      if (m.type !== 'Spikes') continue;
+      const w = 2 + (hash2(m.x, m.y, 5) * 3 | 0);
+      for (let i = 0; i < w; i++) {
+        const x = m.x + i, pit = (m.y + 1) * this.w + x;
+        if (seen.has(pit) || !this.standable(x, m.y) || this.at(x, m.y + 1) !== T.Wall || this.at(x, m.y + 2) !== T.Wall) continue;
+        seen.add(pit);
+        this.spikes.push({ x, y: m.y + 1 });
+      }
+    }
+    for (const s of this.spikes) this.grid[s.y * this.w + s.x] = T.Air;
+  }
+
   private placeMarkers(raw: { type: string; x: number; y: number; room: number }[], rng: Rng) {
     const BIG = new Set(['ExitDoor', 'Chest', 'PaidChest', 'CursedChest', 'Teleporter', 'HealFountain', 'Start', 'Merchant']);
     for (const m of raw) {
       if (m.type === 'BreakableFloor') continue;
       const room = this.roomByUid.get(m.room);
-      if (m.type === 'Spikes') {
-        const w = 2 + (hash2(m.x, m.y, 5) * 3 | 0);
-        for (let i = 0; i < w; i++) {
-          const x = m.x + i;
-          if (this.standable(x, m.y) && this.solid(x, m.y + 1)) this.spikes.push({ x, y: m.y });
-        }
-        continue;
-      }
+      if (m.type === 'Spikes') continue;
       if (m.type === 'LockedDoor' || m.type === 'BreakableWall') {
         // a column across the passage, floor to ceiling
         const p = this.fixSpot(m.x, m.y);
@@ -386,8 +400,8 @@ export class Level {
       this.markers.push({ type, x: p.x, y: p.y, room: m.room });
       if (m.type === 'Start') this.start = { x: p.x + 0.5, y: p.y + 1 };
     }
-    // nothing spawns on top of the spikes or right at the entrance
-    const spikeKey = new Set(this.spikes.map(s => s.x + ',' + s.y));
+    // nothing spawns over a spike pit or right at the entrance
+    const spikeKey = new Set(this.spikes.map(s => s.x + ',' + (s.y - 1)));
     this.mobs = this.mobs.filter(m => !spikeKey.has(m.x + ',' + m.y) && Math.hypot(m.x - this.start.x, m.y - this.start.y) > 12);
   }
 
@@ -538,7 +552,7 @@ export class Level {
       }
     }
 
-    // ceilings: a cable here and there, some ending in a work lamp
+    // ceilings: a work lamp on its cable here and there (never a bare cable: loose wires read as clutter)
     for (let y = 2; y < this.h - 3; y++) {
       for (let x = 2; x < this.w - 2; x++) {
         if (!this.wall(x, y) || this.at(x, y + 1) !== T.Air) continue;
@@ -546,7 +560,7 @@ export class Level {
         const h = hash2(x, y, 91);
         let clear = 0;
         while (clear < 7 && this.at(x, y + 1 + clear) === T.Air) clear++;
-        if (clear >= 4 && h < 0.035 && free(x, y + 1) && free(x, y + 2)) {
+        if (clear >= 4 && h < 0.014 && free(x, y + 1) && free(x, y + 2)) {
           this.props.push({ kind: 'chain', x: x + 0.5, y: y + 1, variant: (h * 1000) | 0, flip: false, len: Math.min(clear - 2, 2 + ((h * 977) % 3 | 0)) });
           mark(x, y + 1, 1);
         }

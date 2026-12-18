@@ -5,7 +5,7 @@ import * as Phaser from 'phaser';
 import { CELL, DEPTH, RangedKind } from '../config';
 import { TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
 import { RANGED } from './player';
-import { ANCHOR, DRESS, HATCH_OPEN, U, doorway } from '../render/kit';
+import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway } from '../render/kit';
 import type { Gate } from '../level/Level';
 import type { World } from './world';
 
@@ -36,7 +36,7 @@ const ALL_RANGED: RangedKind[] = ['bow', 'gun', 'cast'];
 /** The prop sprites hold U art pixels per cell. */
 const PS = CELL / U;
 /** What flies off each thing that breaks: chips, dust. */
-const BREAK_TINT: Record<string, [number, number]> = { crate: [0x5d7462, 0x6f8478], barrel: [0x4a7f7c, 0x5f8280], urn: [0xc9a45a, 0xb89a60] };
+const BREAK_TINT: Record<string, [number, number]> = { crate: [0x66704e, 0x7d8468], barrel: [0x4a7f7c, 0x5f8280], urn: [0xc9a45a, 0xb89a60] };
 const ICON_KEY: Record<RangedKind, string> = { bow: 'w_bow', gun: 'w_gun', cast: 'w_cast' };
 
 export class Pickups {
@@ -66,10 +66,8 @@ export class Pickups {
       } else if (p.kind === 'chain') {
         const len = p.len ?? 2;
         for (let i = 0; i < len; i++) this.deco.push({ img: prop('p_chain', p.x, p.y + i, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + i });
-        if (p.variant % 3 === 0) {
-          this.deco.push({ img: prop('p_lantern', p.x, p.y + len, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + len });
-          this.addLamp(p.x, p.y + len + ANCHOR.workLampDrop, 0.5, false, true);
-        }
+        this.deco.push({ img: prop('p_lantern', p.x, p.y + len, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + len });
+        this.addLamp(p.x, p.y + len + ANCHOR.workLampDrop, 0.5, false, true);
       } else if (p.kind === 'banner') {
         this.deco.push({ img: prop('p_banner' + (p.variant % 3), p.x, p.y, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y });
       } else if (p.kind === 'candles') {
@@ -96,8 +94,8 @@ export class Pickups {
         this.things.push(t);
       } else if (m.type === 'HealFountain') {
         // the basin is drawn dry; its fill is a sprite of its own, which drains when the hero drinks
-        const hollowY = (224 - (ANCHOR.basin[1] + ANCHOR.basin[3]) / 2) / 128;
-        const water = prop('p_fountainWater', x, y - hollowY, DEPTH.interact + 0.1, 0.5, 0.5);
+        const [bx0, by0, bx1, by1] = basinBox();
+        const water = prop('p_fountainWater', x + ((bx0 + bx1) / 2 - 160) / 128, y - (224 - (by0 + by1) / 2) / 128, DEPTH.interact + 0.1, 0.5, 0.5);
         this.things.push(this.thing('fountain', x, y, [prop('p_fountain', x, y, DEPTH.interact), water]));
       } else if (m.type === 'Teleporter') {
         // the pylon's slot light is a white overlay on the same canvas, tinted and added over it

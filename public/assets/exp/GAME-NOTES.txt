@@ -1,4 +1,7 @@
-Relay Zero transfer deck expansion, as the game uses it
+Relay Zero transfer deck expansion, painted edition, as the game uses it
+
+The sprites are the painted edition (KIT-PAINTED-EDITION.txt): same paths, canvases and anchors as the first
+expansion kit (KIT-README.txt), repainted. The parallax layers and the hatch pair are the same in both.
 
 Where each piece goes is listed in src/render/kit.ts (TRAVERSAL, SPRITES, DOORWAYS, PARALLAX).
 
@@ -12,7 +15,7 @@ Changed from the kit as delivered
 - parallax files are flattened to one folder: <scene>-mid.png, <scene>-near.png, far-amber.png, foreground.png.
 
 Left out
-- lighting/cable-hank.png: the hanging wire bundles were taken out of the rooms.
+- lighting/cable-hank.png: the hanging wire bundles are not used. Cables hang only where they carry a work lamp.
 - doorway-tiles/exit-hatch-shut.png and parallax/shared/far-transfer-well.png: byte-identical to art already in
   assets/pt and assets/par.
 - doorway-assembled/*: the game stacks the top, middle and bottom tiles itself (the result is pixel-identical).

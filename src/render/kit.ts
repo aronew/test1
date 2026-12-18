@@ -176,7 +176,7 @@ export const TRAVERSAL = {
   /** Art pixels: the catwalk image is 48 tall (a 30 px deck and its shadow), a strut is 64 square. */
   catwalkH: 48, deck: 30, strut: 64,
   /** The ladder's two rails (x ranges), a band of it with no rung (y range), and how far the rails stand above its top. */
-  ladderRails: [[23, 38], [90, 105]], ladderPlain: [30, 58], ladderStub: 46,
+  ladderRails: [[23, 35], [94, 106]], ladderPlain: [28, 56], ladderStub: 40,
 };
 /** The exit hatch standing open (the shut one is the tileset's own upper pressure hatch, same footprint). */
 export const HATCH_OPEN = expKey('doorway-tiles/exit-hatch-open');
@@ -197,13 +197,13 @@ export const DOORWAYS = { lock: 'doorway-tiles/pressure-gate', secret: 'doorway-
 /** Where things sit inside the art, as fractions of the image or of a cell. */
 export const ANCHOR = {
   /** The caged lamp's glass sits below the middle of its image. */
-  cagedLampY: 0.576,
+  cagedLampY: 0.59,
   /** The work lamp's light, in cells below the end of its cable. */
-  workLampDrop: 0.56,
+  workLampDrop: 0.59,
   /** The amber lock light on the gate's bottom cell: x and y in cells from that cell's corner. */
   gateLock: [0.744, 0.555] as [number, number],
-  /** The basin's dry hollow, in art pixels of the 320 x 224 image: x0, y0, x1, y1. */
-  basin: [23, 68, 296, 109] as [number, number, number, number],
+  /** What stands in the basin's hollow, as an outline in art pixels of the 320 x 224 image (the hollow tapers to a point at each end). */
+  basinFill: [[48, 83], [272, 83], [274.5, 86], [263, 100.5], [57, 100.5], [45.5, 86]] as [number, number][],
 };
 const EXP_FILES: string[] = [
   'traversal/catwalk-left', 'traversal/catwalk-middle', 'traversal/catwalk-right', 'traversal/wall-strut-left', 'traversal/wall-strut-right', 'traversal/ladder',
@@ -383,6 +383,12 @@ function grounded(src: Drawable): HTMLCanvasElement {
   return c;
 }
 
+/** The box around the basin's fill, in art pixels: x0, y0, x1, y1. */
+export function basinBox(): [number, number, number, number] {
+  const xs = ANCHOR.basinFill.map(p => p[0]), ys = ANCHOR.basinFill.map(p => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
 /**
  * Every prop sprite scaled to `pxPerCell`, keyed as in SPRITES, plus what the game derives from them: the wreck a
  * broken prop leaves behind (its burst frame, grounded) and the fill of the medical basin.
@@ -397,17 +403,15 @@ export function kitSprites(scene: Phaser.Scene, pxPerCell: number): Record<strin
   for (const key in SPRITES) out[key] = scaled(kitImage(scene, expKey(SPRITES[key])));
   for (const kind of ['crate', 'barrel', 'urn']) out[`p_${kind}_wreck`] = scaled(grounded(kitImage(scene, expKey(SPRITES[`p_${kind}_burst`]))));
   // the basin is drawn dry: this is what stands in it until the hero drinks
-  const [bx0, by0, bx1, by1] = ANCHOR.basin, bw = (bx1 - bx0) * k, bh = (by1 - by0) * k;
-  const [water, wctx] = canvasOf(bw, bh);
-  const inset = 5 * k, wr = (bh - inset * 2) / 2;
-  const fill = wctx.createLinearGradient(0, inset, 0, bh - inset);
+  const [bx0, by0, bx1, by1] = basinBox();
+  const [water, wctx] = canvasOf((bx1 - bx0) * k, (by1 - by0) * k);
+  const fill = wctx.createLinearGradient(0, 0, 0, water.height);
   fill.addColorStop(0, 'rgba(150,240,205,0.95)');
   fill.addColorStop(0.22, 'rgba(70,190,155,0.9)');
   fill.addColorStop(1, 'rgba(18,84,74,0.9)');
   wctx.fillStyle = fill;
   wctx.beginPath();
-  wctx.arc(inset + wr, inset + wr, wr, Math.PI / 2, Math.PI * 1.5);
-  wctx.arc(bw - inset - wr, inset + wr, wr, -Math.PI / 2, Math.PI / 2);
+  ANCHOR.basinFill.forEach(([x, y], i) => (i ? wctx.lineTo((x - bx0) * k, (y - by0) * k) : wctx.moveTo((x - bx0) * k, (y - by0) * k)));
   wctx.closePath();
   wctx.fill();
   out.p_fountainWater = water;

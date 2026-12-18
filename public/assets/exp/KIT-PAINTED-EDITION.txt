@@ -1,0 +1,13 @@
+RELAY ZERO — PAINTED TRANSFER DECK EDITION
+
+Drop-in update to the Transfer Deck expansion. Original relative file paths,
+canvas sizes, anchor metadata and parallax PNGs are preserved.
+The original hatch pair is retained. Braces, catwalk, ladder, dressing
+and props are made from new painted sources; the doorway connector
+silhouettes retain the established cap and tile geometry.
+
+The painted boards remain 128 x 48, including a 30 px deck and soft
+underside shadow. The middle repeats and joins the ends. The ladder is
+128 x 128 with three rungs, the upright cable repeats at 48 x 128.
+Lights are painted into small lenses for runtime glow. The pylon light
+overlay follows the painted slot. Refer to the sprite manifest for origins.
