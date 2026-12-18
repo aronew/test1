@@ -171,10 +171,9 @@ const expKey = (file: string) => 'exp_' + file;
 /** Pieces painted straight into the level chunks. A catwalk's walking surface is the top edge of its image. */
 export const TRAVERSAL = {
   catwalkLeft: expKey('traversal/catwalk-left'), catwalkMiddle: expKey('traversal/catwalk-middle'), catwalkRight: expKey('traversal/catwalk-right'),
-  strutLeft: expKey('traversal/wall-strut-left'), strutRight: expKey('traversal/wall-strut-right'),
   ladder: expKey('traversal/ladder'),
-  /** Art pixels: the catwalk image is 48 tall (a 30 px deck and its shadow), a strut is 64 square. */
-  catwalkH: 48, deck: 30, strut: 64,
+  /** Art pixels: the catwalk image is 48 tall (a 40 px deck and its shadow). */
+  catwalkH: 48,
   /** The ladder's two rails (x ranges), a band of it with no rung (y range), and how far the rails stand above its top. */
   ladderRails: [[23, 35], [94, 106]], ladderPlain: [28, 56], ladderStub: 40,
 };
@@ -206,7 +205,7 @@ export const ANCHOR = {
   basinFill: [[48, 83], [272, 83], [274.5, 86], [263, 100.5], [57, 100.5], [45.5, 86]] as [number, number][],
 };
 const EXP_FILES: string[] = [
-  'traversal/catwalk-left', 'traversal/catwalk-middle', 'traversal/catwalk-right', 'traversal/wall-strut-left', 'traversal/wall-strut-right', 'traversal/ladder',
+  'traversal/catwalk-left', 'traversal/catwalk-middle', 'traversal/catwalk-right', 'traversal/ladder',
   'doorway-tiles/exit-hatch-open',
   ...Object.values(SPRITES),
   ...Object.values(DOORWAYS).flatMap(d => [d + '-top', d + '-middle', d + '-bottom']),

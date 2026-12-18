@@ -301,8 +301,8 @@ export class Chunks {
       }
     }
 
-    // 4. catwalks: the kit's deck pieces, capped where an end hangs free, braced where an end meets a wall
-    const deckH = TRAVERSAL.catwalkH * K, strut = TRAVERSAL.strut * K, strutY = (TRAVERSAL.deck - 6) * K;
+    // 4. catwalks: the kit's deck pieces, capped where an end hangs free, flush where an end meets a wall
+    const deckH = TRAVERSAL.catwalkH * K;
     const piece = (key: string) => kitImage(scene, key);
     for (let y = Y0; y < Y0 + CH; y++) {
       for (let x = X0 - 1; x <= X0 + CH; x++) {
@@ -310,8 +310,6 @@ export class Chunks {
         const le = L.at(x - 1, y) !== T.OneWay, re = L.at(x + 1, y) !== T.OneWay;
         const wl = le && L.wall(x - 1, y), wr = re && L.wall(x + 1, y);
         const px = x * C, py = y * C;
-        if (wl) ctx.drawImage(piece(TRAVERSAL.strutLeft), px, py + strutY, strut, strut);
-        if (wr) ctx.drawImage(piece(TRAVERSAL.strutRight), px + C - strut, py + strutY, strut, strut);
         const freeL = le && !wl, freeR = re && !wr;
         if (freeL && freeR) {
           // a deck one cell long: the left half of one end piece and the right half of the other
