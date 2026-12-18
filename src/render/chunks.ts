@@ -9,7 +9,7 @@ import { hash2 } from '../core/util';
 import { Ctx, ctxOf, makeCanvas } from './paint';
 import { WildPainter } from './wild';
 import {
-  CORNER_SIZE, DRESS, Drawable, FILL_CSS, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, TILE, TRAVERSAL, U, WINDOWS,
+  CORNER_SIZE, DRESS, Drawable, FILL_CSS, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, terrainKey, TILE, TRAVERSAL, U, WINDOWS,
   cornerKey, kitImage, maskCut, openingFrame, phaseSource, recessFrame, windowGlass,
 } from './kit';
 
@@ -61,7 +61,8 @@ export class Chunks {
     this.phases = kitImage(scene, PHASES_KEY);
     const look = level.look;
     if (look.wild) {
-      this.wild = new WildPainter(level, look.wild, look.id, RES, CH, (ctx, X0, Y0, fn) => this.cellOverlay(ctx, X0, Y0, fn));
+      const tiles = look.wild.terrain ? kitImage(scene, terrainKey(look.id)) : null;
+      this.wild = new WildPainter(level, look.wild, look.id, RES, CH, (ctx, X0, Y0, fn) => this.cellOverlay(ctx, X0, Y0, fn), tiles, (x, y) => this.shape(x, y));
       this.dark = parseInt(look.wild.deep.slice(1), 16);
     }
     if (look.washAmt > 0 || look.tone.toLowerCase() !== '#ffffff') {

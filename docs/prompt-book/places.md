@@ -1,10 +1,11 @@
 # Emberwake prompt book: the places outside the station
 
-Districts II, III and IV are not the station. They are an open heath at dusk, a cave, and a marsh at night, and
-everything in them is brushed in code for now (`src/render/wild.ts`, `src/render/wildart.ts`). This is the brief for
+Districts II, III and IV are not the station. They are an open heath at dusk, a cave, and a marsh at night. Their
+ground tilesets have come back and are in the game (piece 1 below, `public/assets/places`); everything else in them
+is brushed in code for now (`src/render/wild.ts`, `src/render/wildart.ts`). This is the brief for
 painting each one properly, in the same form as the station pages in [README.md](README.md).
 
-The reference images are screenshots of the game as it stands. They show what goes where and in what colours. The
+The reference images are screenshots of the game before the ground tilesets arrived. They show what goes where and in what colours. The
 finish should be the painted finish of the station kits, not the finish of the screenshots.
 
 Each place is a kit of its own. A kit can arrive one piece at a time: any piece that is missing stays code-painted.
@@ -16,7 +17,7 @@ Sizes follow the station kits, so the loader can take them with little new code:
 
 | # | Piece | Size and form | Notes |
 |---|---|---|---|
-| 1 | Ground tileset | the 47-shape blob sheet, 128 px tiles, laid out like the Pressure Transfer tileset | the top edge carries the growth (turf, lichen, moss); the inside of a deep mass is one flat dark colour |
+| 1 | Ground tileset (**delivered**) | the 47-shape blob sheet, 128 px tiles, laid out like the Pressure Transfer tileset | the top edge carries the growth (turf, lichen, moss); the inside of a deep mass is one flat dark colour |
 | 2 | Back of a room | 1536 x 896, opaque, seamless on both axes | quiet and low in contrast; it is only seen in the rooms that have a back |
 | 3 | Breach edge | a ring of ragged edge pieces, or three whole breaches (4 x 3, 6 x 4, 8 x 5 cells) with alpha masks, like the open-bay frames | where the back of a room is broken through to the view |
 | 4 | Platform | left end, middle, right end, 128 px wide each, about 36 px thick, alpha | one-way: the hero stands on the top edge and drops through |
@@ -108,7 +109,8 @@ cells; small glowing mushrooms.
 
 | Piece | Today | With a kit |
 |---|---|---|
-| Ground, platforms, ladders, backs of rooms, breaches | `WildPainter` in `src/render/wild.ts`, from the district's `wild` block | the station's tile path in `src/render/chunks.ts`, pointed at the place's own sheets |
+| Ground | **the kit**: `tiled()` in `src/render/wild.ts` lays the sheet named by `terrain` in the district's `wild` block | done |
+| Platforms, ladders, backs of rooms, breaches | `WildPainter` in `src/render/wild.ts`, from the district's `wild` block | the station's tile path in `src/render/chunks.ts`, pointed at the place's own sheets |
 | Big growth | `plant()` in `src/render/wild.ts`; placed by `placeFlora` in `src/level/Level.ts` | sprites drawn at the same spots |
 | Lights, hanging growth, breakables, spikes | `wildSprites` in `src/render/wildart.ts` | loaded under the same names (`heath_lamp0`, `n_crate`, ...) |
 | The view | `VIEWS` in `src/render/wildart.ts` | four images per place, as the station's parallax scenes are |

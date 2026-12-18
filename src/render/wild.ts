@@ -7,6 +7,7 @@ import { Flora, Level } from '../level/Level';
 import { Wild } from '../level/districts';
 import { Rng, RGB, TAU, clamp, fbm, hash2, hexToRgb, lerp, mixRgb, rgbCss, shade } from '../core/util';
 import { Ctx, bristle, blobPath, ctxOf, dab, makeCanvas, painted, roundRect } from './paint';
+import { Drawable, phaseSource, SHAPE, TILE } from './kit';
 
 const C = CELL;
 type Pal = RGB[];
@@ -186,8 +187,14 @@ export class WildPainter {
   private deep: RGB;
   private rim: RGB;
 
-  /** `res` is how many texture pixels the chunks keep per world pixel; `ch` how many cells a chunk is across. */
-  constructor(private level: Level, private w: Wild, id: string, res: number, private ch: number, private overlay: Overlay) {
+  /**
+   * `res` is how many texture pixels the chunks keep per world pixel; `ch` how many cells a chunk is across.
+   * `tiles` is the place's ground tileset, if it has one, and `shape` says which of its 47 shapes a cell takes.
+   */
+  constructor(
+    private level: Level, private w: Wild, id: string, res: number, private ch: number, private overlay: Overlay,
+    private tiles: Drawable | null = null, private shape: (x: number, y: number) => number = () => -1,
+  ) {
     let m = macros.get(id);
     if (!m) macros.set(id, (m = { ground: groundMacro(w, res, 7101), back: backMacro(w, res, 7102), wood: woodMacro(w, res, 7103) }));
     const probe = ctxOf(makeCanvas(2, 2)), scale = new DOMMatrix().scale(1 / res);
@@ -210,6 +217,36 @@ export class WildPainter {
     ctx.save();
     ctx.translate(-X0 * C, -Y0 * C);
 
+    if (this.tiles) this.tiled(ctx, X0, Y0);
+    else this.paintedGround(ctx, X0, Y0);
+
+    for (let y = Y0 - 1; y <= Y0 + CH; y++) {
+      for (let x = X0 - 1; x <= X0 + CH; x++) if (L.wall(x, y)) this.edges(ctx, x, y);
+    }
+    for (let y = Y0; y < Y0 + CH; y++) {
+      for (let x = X0 - 1; x <= X0 + CH; x++) if (L.at(x, y) === T.OneWay) this.deck(ctx, x, y);
+    }
+    ctx.restore();
+  }
+
+  /** The ground from the place's own tileset: one of 47 shapes per cell, in one of four finishes by where the cell lies. */
+  private tiled(ctx: Ctx, X0: number, Y0: number) {
+    const CH = this.ch, img = this.tiles!;
+    ctx.fillStyle = this.w.deep;
+    for (let y = Y0; y < Y0 + CH; y++) {
+      for (let x = X0; x < X0 + CH; x++) {
+        const idx = this.shape(x, y);
+        if (idx < 0) continue;
+        if (idx === SHAPE.fill) { ctx.fillRect(x * C, y * C, C, C); continue; }
+        const [sx, sy] = phaseSource(idx, x, y);
+        ctx.drawImage(img, sx, sy, TILE, TILE, x * C, y * C, C, C);
+      }
+    }
+  }
+
+  /** The ground painted in code, for a place with no tileset of its own. */
+  private paintedGround(ctx: Ctx, X0: number, Y0: number) {
+    const L = this.level, CH = this.ch, w = this.w;
     ctx.fillStyle = this.ground;
     for (let y = Y0; y < Y0 + CH; y++) {
       let run = -1;
@@ -244,14 +281,6 @@ export class WildPainter {
       const d = L.dist[y * L.w + x];
       return d >= 2 ? `rgba(${deep},${DK[Math.min(9, d)]})` : null;
     });
-
-    for (let y = Y0 - 1; y <= Y0 + CH; y++) {
-      for (let x = X0 - 1; x <= X0 + CH; x++) if (L.wall(x, y)) this.edges(ctx, x, y);
-    }
-    for (let y = Y0; y < Y0 + CH; y++) {
-      for (let x = X0 - 1; x <= X0 + CH; x++) if (L.at(x, y) === T.OneWay) this.deck(ctx, x, y);
-    }
-    ctx.restore();
   }
 
   private edges(ctx: Ctx, x: number, y: number) {
@@ -261,13 +290,15 @@ export class WildPainter {
     const open = (ax: number, ay: number) => !L.wall(ax, ay);
     const up = open(x, y - 1), down = open(x, y + 1), left = open(x - 1, y), right = open(x + 1, y);
     if (!up && !down && !left && !right) return;
+    // a tileset brings its own rims, shade and moss: only what stands up from the ground or hangs under it is added
+    const own = !this.tiles;
 
     ctx.save();
     ctx.beginPath();
     ctx.rect(px - 12, py - 30, C + 24, C + 78);
     ctx.clip();
 
-    if (left) {
+    if (left && own) {
       const g = ctx.createLinearGradient(px, 0, px + 12, 0);
       g.addColorStop(0, `rgba(${w.rim},0.22)`);
       g.addColorStop(1, `rgba(${w.rim},0)`);
@@ -276,7 +307,7 @@ export class WildPainter {
       ctx.fillStyle = 'rgba(5,6,10,0.55)';
       ctx.fillRect(px - 1, py, 2, C);
     }
-    if (right) {
+    if (right && own) {
       const g = ctx.createLinearGradient(px + C - 16, 0, px + C, 0);
       g.addColorStop(0, 'rgba(5,7,12,0)');
       g.addColorStop(1, 'rgba(5,7,12,0.5)');
@@ -286,24 +317,26 @@ export class WildPainter {
       ctx.fillRect(px + C - 1, py, 2, C);
     }
     // growth creeping down a face from the top of it
-    if (w.creep > 0 && (left || right) && fbm(x * 0.3, y * 0.21, 2, 31) < w.creep) {
+    if (own && w.creep > 0 && (left || right) && fbm(x * 0.3, y * 0.21, 2, 31) < w.creep) {
       for (const [on, ex] of [[left, px + 2], [right, px + C - 2]] as [boolean, number][]) {
         if (!on) continue;
         for (let i = r.int(2, 5); i > 0; i--) dab(ctx, ex + r.range(-3, 3), py + r.range(0, C), r.range(3, 7), r.range(4, 9), r.range(-0.3, 0.3), shade(r.pick(G), r.range(0.7, 1.05)), r.range(0.55, 0.9));
       }
     }
     if (down) {
-      const g = ctx.createLinearGradient(0, py + C - 20, 0, py + C);
-      g.addColorStop(0, 'rgba(4,5,8,0)');
-      g.addColorStop(1, 'rgba(4,5,8,0.66)');
-      ctx.fillStyle = g;
-      ctx.fillRect(px, py + C - 20, C, 20);
+      if (own) {
+        const g = ctx.createLinearGradient(0, py + C - 20, 0, py + C);
+        g.addColorStop(0, 'rgba(4,5,8,0)');
+        g.addColorStop(1, 'rgba(4,5,8,0.66)');
+        ctx.fillStyle = g;
+        ctx.fillRect(px, py + C - 20, C, 20);
+      }
       if (L.at(x, y + 1) === T.Air && r.chance(w.hangRate)) this.hanger(ctx, px, py + C - 1, r);
     }
     if (up) {
       const above = L.at(x, y - 1);
       const m = fbm(x * 0.16, y * 0.3, 3, 11), k = clamp((m - lerp(0.78, 0.2, w.cover)) * 5, 0, 1);
-      if (this.pooled(x, y)) {
+      if (own && this.pooled(x, y)) {
         // standing water over the floor, ankle deep: a dark sheet with the light lying broken along its top
         const x0 = px + (this.pooled(x - 1, y) ? 0 : 6), x1 = px + C - (this.pooled(x + 1, y) ? 0 : 6);
         for (let i = 0; i < 5; i++) dab(ctx, r.range(px, px + C), py + r.range(2, 8), r.range(6, 12), r.range(3, 5), 0, shade(G[0], 0.7), 0.8);
@@ -320,8 +353,8 @@ export class WildPainter {
       } else if (k > 0 && above !== T.RollGap) {
         // a mat of growth over the lip: dark underneath, lit on top, a little of it hanging over a free corner
         const x0 = px - (left ? 3 : 0), x1 = px + C + (right ? 3 : 0);
-        for (let i = Math.round(7 + k * 8); i > 0; i--) dab(ctx, r.range(x0, x1), py + r.range(2, 9), r.range(6, 12), r.range(3, 6), r.range(-0.2, 0.2), shade(G[r.int(0, 2)], r.range(0.75, 1.05)), r.range(0.7, 0.95));
-        for (let i = Math.round(4 + k * 5); i > 0; i--) dab(ctx, r.range(x0, x1), py + r.range(-1, 3), r.range(4, 9), r.range(1.8, 3.4), r.range(-0.15, 0.15), shade(G[r.int(2, 4)], r.range(0.85, 1.15)), r.range(0.7, 0.95));
+        if (own) for (let i = Math.round(7 + k * 8); i > 0; i--) dab(ctx, r.range(x0, x1), py + r.range(2, 9), r.range(6, 12), r.range(3, 6), r.range(-0.2, 0.2), shade(G[r.int(0, 2)], r.range(0.75, 1.05)), r.range(0.7, 0.95));
+        if (own) for (let i = Math.round(4 + k * 5); i > 0; i--) dab(ctx, r.range(x0, x1), py + r.range(-1, 3), r.range(4, 9), r.range(1.8, 3.4), r.range(-0.15, 0.15), shade(G[r.int(2, 4)], r.range(0.85, 1.15)), r.range(0.7, 0.95));
         if (above === T.Air && w.blades > 0) {
           ctx.lineCap = 'round';
           for (let i = Math.round((3 + k * 9) * Math.min(1.4, w.blades / 13)); i > 0; i--) {
@@ -341,7 +374,7 @@ export class WildPainter {
             }
           }
         }
-      } else {
+      } else if (own) {
         // bare: a worn cap, a bright broken lip, grit
         ctx.fillStyle = `rgba(${w.rim},0.12)`;
         ctx.fillRect(px, py, C, 10);

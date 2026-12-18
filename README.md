@@ -126,19 +126,21 @@ A district is one entry in `src/level/districts.ts`: the generator style, and a 
 - **The station** is painted from the art kits. Its look can repaint the kit (`wash`, `washAmt`: 0 leaves the walls
   as the kit painted them) and sets which wall faces the rooms are built from, what is set into the back walls, the
   backdrop scenes, the lamps, the fog and the air. The Transfer Decks and the Ash Pit are station looks.
-- **A place of its own** has a `wild` block, and nothing in it comes from a kit: `src/render/wild.ts` brushes the
-  ground, what grows on it, the platforms, ladders, the backs of rooms and the big growth (trees, mangroves, reeds,
-  stalagmites, crystals, mushrooms) straight onto the level, and `src/render/wildart.ts` paints its sky and far
+- **A place of its own** has a `wild` block. Its ground is its own 47-shape tileset (`terrain`, under
+  `public/assets/places`), laid by the same lookup as the station's. Everything else is brushed in code:
+  `src/render/wild.ts` paints the grass that stands on the ground and what hangs under it, the platforms, ladders,
+  the backs of rooms and the big growth (trees, mangroves, reeds, stalagmites, crystals, mushrooms) straight onto
+  the level, and `src/render/wildart.ts` paints its sky and far
   country in three layers, something in front of the playfield, and its own lamps, hanging things, breakables and
-  spikes. The `wild` block is what to change: the colours of the ground and of what grows, how the ground lies
-  (packed stones, bedded earth, laid blocks), how much of the place is open to the sky (`open`) and how many
+  spikes. The `wild` block is what to change: the ground tileset (take the `terrain` line out and the ground is
+  painted in code instead, from `rock`, `warm` and `ground`), the colours of what grows, how much of the place is open to the sky (`open`) and how many
   breaches are broken through the rest, what platforms and ladders are made of, what hangs under ledges, how much
-  floor lies under water (`wet`), and which big growth stands where (`flora`, per 100 cells of floor).
+  floor lies under water (`wet`, code-painted ground only), and which big growth stands where (`flora`, per 100 cells of floor).
   The station's own fixtures (doors, chests, the waystone, the fountain) stand in these places too, weathered to the
   place's colour (`relic`).
 
-These three places are a first pass, painted in code. `docs/prompt-book/places.md` has a brief for each, so a painted
-kit can take its place piece by piece.
+Apart from their ground, these three places are a first pass, painted in code. `docs/prompt-book/places.md` has a
+brief for each, so a painted kit can take its place piece by piece.
 
 Blood, the hero, the foes and the things you pick up keep their own colours everywhere. How pure each layout style
 is, and how many fight rooms it gets, is `THEMES` in `tools/levelkit/scripts/themes.js` (`npm run levelkit` after
@@ -277,6 +279,7 @@ at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?dep
 | Folder | Kit | Used for |
 |---|---|---|
 | `public/assets/pt` | Pressure Transfer: a 47-shape blob tileset (128 px tiles, four finishes), surface runs, corner inserts, backdrop pieces | all terrain; the exit hatch, airlock, cooling bays and shafts |
+| `public/assets/places` | Three Biomes: a 47-shape blob tileset in four finishes for each of the heath, the hollows and the fen | the ground of districts II to IV |
 | `public/assets/bg` | Relay Zero window kit: a seamless 12 x 7 cell wall base, two window frames and their masks | the main indoor wall; observation windows, triple ports and single portholes cut into any wall |
 | `public/assets/par` | Relay Zero open-deck parallax: one far layer, and a mid and near layer for each of two scenes | the far station, at the kit's scroll factors (0.13, 0.34, 0.61) |
 | `public/assets/dist` | Relay Zero districts and openings: four more wall bases, the gantry lattice, open-bay frames in three sizes with masks, a 9-slice recess frame | one wall per room; gantry rooms; open bays; machinery recesses |
@@ -327,7 +330,7 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 | `src/game/fx.ts` | blood that lands and stays, sparks, slashes, gibs, shake, hit-stop |
 | `src/game/pickups.ts` | chests, shrines, gates, waystones, shards, breakables |
 | `src/level/districts.ts` | the districts: each one's layout style and its look (the station's colours, walls, lamps and backdrop; or a place of its own) |
-| `src/render/wild.ts`, `wildart.ts` | the places that are not the station, painted in code: ground, growth, platforms, big plants; skies and far country, lamps and fittings |
+| `src/render/wild.ts`, `wildart.ts` | the places that are not the station: the ground from each place's tileset, and in code the growth, platforms, big plants; skies and far country, lamps and fittings |
 | `src/render/kit.ts` | index of the art kits: tile shapes, walls, windows and bays, catwalks, props, doorways, parallax |
 | `src/render/chunks.ts` | paints the level into chunk textures: tiles, wall skins, windows, bays, catwalks, ladders, blood |
 | `src/render/paint.ts`, `rig.ts` | brushwork toolkit, effects, jointed characters |

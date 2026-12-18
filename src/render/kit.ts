@@ -2,6 +2,7 @@
 // mitered corner inserts and a few backdrop pieces. The art lives in public/assets/pt; this file is its index.
 
 import * as Phaser from 'phaser';
+import { BIOMES } from '../level/districts';
 
 const DIR = 'assets/pt/';
 /** Native size of one kit tile, in art pixels. */
@@ -54,6 +55,8 @@ export const DRESS = {
 };
 
 export const PHASES_KEY = 'pt_phases';
+/** The ground tileset of a place that is not the station, if it has one. */
+export const terrainKey = (id: string) => 'place_' + id + '_terrain';
 
 // ---- the walls behind the rooms: the Relay Zero window kit's service deck (public/assets/bg) and the districts kit's
 //      four other walls and its open lattice (public/assets/dist). All are seamless and anchored to the world grid. ----
@@ -107,6 +110,7 @@ const BG_FILES: [string, string][] = [
 /** Queues every kit image on the scene's loader. Call from preload(). */
 export function preloadKit(scene: Phaser.Scene) {
   scene.load.image(PHASES_KEY, DIR + 'phases.png');
+  for (const b of BIOMES) if (b.look.wild?.terrain) scene.load.image(terrainKey(b.look.id), b.look.wild.terrain);
   for (const r of Object.values(RUNS)) scene.load.image(r.key, DIR + r.file);
   for (const c of CORNERS) scene.load.image(cornerKey(c), DIR + 'corners/' + c + '.png');
   for (const d of Object.values(DRESS)) scene.load.image(d.key, DIR + d.file);

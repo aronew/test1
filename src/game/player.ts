@@ -1141,9 +1141,12 @@ export class Player {
         if (i === 1) { sx[i] -= dx * diff; sy[i] -= dy * diff; }
         else { sx[i] -= dx * diff * 0.5; sy[i] -= dy * diff * 0.5; sx[i - 1] += dx * diff * 0.5; sy[i - 1] += dy * diff * 0.5; }
       }
-      // keep it out of the floor
+      // keep it out of the floor, and out of a wall at the hero's back
       for (let i = 1; i < SCARF_N; i++) {
-        if (w.level.solid(Math.floor(sx[i] / CELL), Math.floor(sy[i] / CELL))) sy[i] = Math.floor(sy[i] / CELL) * CELL - 0.5;
+        const cx = Math.floor(sx[i] / CELL), cy = Math.floor(sy[i] / CELL);
+        if (!w.level.solid(cx, cy)) continue;
+        if (!w.level.solid(cx, cy - 1)) sy[i] = cy * CELL - 0.5;
+        else sx[i] = sx[i - 1] > sx[i] ? (cx + 1) * CELL + 0.5 : cx * CELL - 0.5;
       }
     }
     g.clear();
