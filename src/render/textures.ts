@@ -1,13 +1,15 @@
-// Paints every texture the game uses, once, and registers them with Phaser. Nothing is loaded from disk.
+// Paints every texture the game draws itself, once, and registers them with Phaser.
+// The structural tileset, the wall base with its windows and the far-station parallax are loaded from disk (see kit.ts).
 
 import * as Phaser from 'phaser';
-import { buildBackMacro, buildParallaxLayer, buildRockMacro, buildSky, buildSplats, buildSpriteTextures, buildWoodMacro } from './paint';
+import { buildSplats, buildSpriteTextures } from './paint';
 import { buildRigTextures } from './rig';
+import { SkinName, U, buildSkins, buildStationSprites } from './station';
+import { wallBaseSkin } from './kit';
 
 export interface Art {
-  rock: HTMLCanvasElement;
-  back: HTMLCanvasElement;
-  wood: HTMLCanvasElement;
+  /** Seamless wall skins that stand behind the rooms. */
+  skins: Record<SkinName, HTMLCanvasElement>;
   splats: HTMLCanvasElement[];
   pools: HTMLCanvasElement[];
   drips: HTMLCanvasElement[];
@@ -21,23 +23,13 @@ export function registerArt(scene: Phaser.Scene): Art {
   const add = (key: string, canvas: HTMLCanvasElement) => {
     if (!scene.textures.exists(key)) scene.textures.addCanvas(key, canvas);
   };
-  const sprites = buildSpriteTextures(seed);
+  // the station dressing replaces the older props that share its keys
+  const sprites = { ...buildSpriteTextures(seed), ...buildStationSprites(seed + 20) };
   for (const key in sprites) add(key, sprites[key]);
   const rig = buildRigTextures(seed + 1);
   for (const key in rig) add(key, rig[key]);
   const sp = buildSplats(seed + 2);
   sp.splats.forEach((c, i) => add('splat' + i, c));
-  add('sky', buildSky(seed + 3));
-  add('par0', buildParallaxLayer(seed + 4, 0));
-  add('par1', buildParallaxLayer(seed + 5, 0.5));
-  add('par2', buildParallaxLayer(seed + 6, 1));
-  art = {
-    rock: buildRockMacro(seed + 7),
-    back: buildBackMacro(seed + 8),
-    wood: buildWoodMacro(seed + 9),
-    splats: sp.splats,
-    pools: sp.pools,
-    drips: sp.drips,
-  };
+  art = { skins: buildSkins(seed + 7, wallBaseSkin(scene, U)), splats: sp.splats, pools: sp.pools, drips: sp.drips };
   return art;
 }

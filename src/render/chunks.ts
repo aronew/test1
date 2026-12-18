@@ -1,18 +1,25 @@
-// The level's stone is painted into chunk textures on demand: one layer behind the action (back wall, ladders)
-// and one in front of it (solid walls and platforms). Blood is painted into the same canvases, so it stays put,
-// is clipped to the masonry for free, and costs nothing to draw afterwards.
+// The level is painted into chunk textures on demand: one layer behind the action (wall skins, windows, bays,
+// ladders) and one in front of it (the structural tileset and the catwalks). Blood is painted into the same canvases,
+// so it stays put, is clipped to the surfaces for free, and costs nothing to draw afterwards.
 
 import * as Phaser from 'phaser';
 import { CELL, DEPTH, T } from '../config';
 import { Level } from '../level/Level';
-import { Rng, clamp, fbm, hash2, rgbCss, shade } from '../core/util';
-import { Ctx, MOSS, ROCK, WOOD, bristle, blobPath, ctxOf, dab, makeCanvas } from './paint';
+import { hash2 } from '../core/util';
+import { Ctx, ctxOf, makeCanvas } from './paint';
+import { CORNER_SIZE, DRESS, Drawable, FILL_CSS, FILL_INT, MASK_TO_INDEX, PHASES_KEY, RUNS, Run, SHAPE, TILE, WINDOWS, cornerKey, kitImage, phaseSource, windowCut } from './kit';
+import { SKINS, SkinName, U, drawCatwalk, drawFrame, drawLadder, drawOpenBay } from './station';
 
 export const CH = 10; // cells per chunk side
 const PX = CH * CELL;
-const MAX_CHUNKS = 54;
-const DARK = 'rgb(9,11,18)';
-const DARK_INT = 0x090b12;
+/** Chunk textures hold U art pixels per cell: about one per screen pixel at the capped render height. */
+const RES = U / CELL;
+const TEX = PX * RES;
+const MAX_CHUNKS = 40;
+/** Kit art pixels to world pixels. */
+const K = CELL / TILE;
+const DARK = FILL_CSS;
+const DARK_INT = FILL_INT;
 
 interface Decal { layer: 0 | 1; img: HTMLCanvasElement; x: number; y: number; w: number; h: number; rot: number; alpha: number }
 interface Layer { canvas: HTMLCanvasElement; ctx: Ctx; tex: Phaser.Textures.CanvasTexture; img: Phaser.GameObjects.Image; dirty: boolean }
@@ -27,19 +34,23 @@ let uid = 0;
 export class Chunks {
   private chunks = new Map<number, Chunk>();
   private decals = new Map<number, Decal[]>();
-  private rockPat: CanvasPattern;
-  private backPat: CanvasPattern;
-  private woodPat: CanvasPattern;
+  private skinPat: CanvasPattern[] = [];
+  private phases: Drawable;
   private small = makeCanvas(CH + 2, CH + 2);
   private frame = 0;
   private cw: number;
   private chh: number;
 
-  constructor(private scene: Phaser.Scene, private level: Level, macros: { rock: HTMLCanvasElement; back: HTMLCanvasElement; wood: HTMLCanvasElement }) {
+  constructor(private scene: Phaser.Scene, private level: Level, skins: Record<SkinName, HTMLCanvasElement>) {
     const probe = ctxOf(makeCanvas(2, 2));
-    this.rockPat = probe.createPattern(macros.rock, 'repeat')!;
-    this.backPat = probe.createPattern(macros.back, 'repeat')!;
-    this.woodPat = probe.createPattern(macros.wood, 'repeat')!;
+    // sheets are drawn at U px per cell; the pattern is scaled so one cell of sheet covers one cell of world
+    const m = new DOMMatrix().scale(1 / RES);
+    for (const name of SKINS) {
+      const p = probe.createPattern(skins[name], 'repeat')!;
+      p.setTransform(m);
+      this.skinPat.push(p);
+    }
+    this.phases = kitImage(scene, PHASES_KEY);
     this.cw = Math.ceil(level.w / CH);
     this.chh = Math.ceil(level.h / CH);
   }
@@ -140,11 +151,14 @@ export class Chunks {
   // ---- baking -------------------------------------------------------------------------------------------------------------------
 
   private makeLayer(c: Chunk, depth: number): Layer {
-    const canvas = makeCanvas(PX, PX);
+    const canvas = makeCanvas(TEX, TEX);
     const key = `chunk${uid++}`;
     const tex = this.scene.textures.addCanvas(key, canvas)!;
-    const img = this.scene.add.image(c.cx * PX, c.cy * PX, key).setOrigin(0).setDepth(depth);
-    return { canvas, ctx: ctxOf(canvas), tex, img, dirty: true };
+    const img = this.scene.add.image(c.cx * PX, c.cy * PX, key).setOrigin(0).setScale(1 / RES).setDepth(depth);
+    const ctx = ctxOf(canvas);
+    ctx.scale(RES, RES); // everything below draws in world pixels
+    ctx.imageSmoothingQuality = 'high';
+    return { canvas, ctx, tex, img, dirty: true };
   }
 
   private bake(cx: number, cy: number) {
@@ -153,20 +167,21 @@ export class Chunks {
     const c: Chunk = { cx, cy, key: '', used: this.frame, front: null, back: null, fill: null };
     this.chunks.set(cy * this.cw + cx, c);
 
-    let anyWall = false, anyOpen = false, anyShallow = false, anyPlat = false;
-    for (let y = Y0 - 1; y <= Y0 + CH; y++) {
-      for (let x = X0 - 1; x <= X0 + CH; x++) {
-        if (L.wall(x, y)) {
-          anyWall = true;
-          if (x >= 0 && y >= 0 && x < L.w && y < L.h && L.dist[y * L.w + x] < 6) anyShallow = true;
-        } else {
+    // open air within two cells matters: surface runs feather that far into the solid
+    let anyWall = false, nearOpen = false, anyOpen = false, anyPlat = false;
+    for (let y = Y0 - 2; y <= Y0 + CH + 1; y++) {
+      for (let x = X0 - 2; x <= X0 + CH + 1; x++) {
+        const inner = x >= X0 - 1 && x <= X0 + CH && y >= Y0 - 1 && y <= Y0 + CH;
+        if (L.wall(x, y)) { if (inner) anyWall = true; continue; }
+        nearOpen = true;
+        if (inner) {
           anyOpen = true;
           if (L.at(x, y) === T.OneWay) anyPlat = true;
         }
       }
     }
-    if (anyWall && !anyShallow && !anyOpen) {
-      // deep rock: one flat dark quad, no canvas
+    if (anyWall && !nearOpen) {
+      // deep terrain is one flat colour in this tileset: a single quad, no canvas
       c.fill = this.scene.add.image(cx * PX, cy * PX, 'white').setOrigin(0).setDisplaySize(PX, PX).setTint(DARK_INT).setDepth(DEPTH.frontWall);
       return;
     }
@@ -195,269 +210,180 @@ export class Chunks {
     ctx.save();
     ctx.globalCompositeOperation = 'source-atop';
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(this.small, (X0 - 1) * CELL, (Y0 - 1) * CELL, (CH + 2) * CELL, (CH + 2) * CELL);
     ctx.restore();
   }
 
+  /** Which of the 47 shapes a cell takes, from its eight neighbours; -1 for a cell that is not terrain. */
+  private shape(x: number, y: number): number {
+    const L = this.level;
+    if (!L.wall(x, y)) return -1;
+    const n = L.wall(x, y - 1), e = L.wall(x + 1, y), s = L.wall(x, y + 1), w = L.wall(x - 1, y);
+    let m = (n ? 1 : 0) | (e ? 4 : 0) | (s ? 16 : 0) | (w ? 64 : 0);
+    if (n && e && L.wall(x + 1, y - 1)) m |= 2;
+    if (e && s && L.wall(x + 1, y + 1)) m |= 8;
+    if (s && w && L.wall(x - 1, y + 1)) m |= 32;
+    if (w && n && L.wall(x - 1, y - 1)) m |= 128;
+    return MASK_TO_INDEX[m];
+  }
+
   private paintFront(ctx: Ctx, X0: number, Y0: number) {
-    const L = this.level, C = CELL;
+    const L = this.level, C = CELL, scene = this.scene;
     ctx.save();
     ctx.translate(-X0 * C, -Y0 * C);
 
-    // 1. masonry
-    ctx.fillStyle = this.rockPat;
+    // 1. the structural tiles. Shapes are worked out for a margin too, because runs and corners look at neighbours.
+    const M = 3, SW = CH + M * 2;
+    const shapes = new Int8Array(SW * SW);
+    for (let y = 0; y < SW; y++) for (let x = 0; x < SW; x++) shapes[y * SW + x] = this.shape(X0 - M + x, Y0 - M + y);
+    const sh = (x: number, y: number) => shapes[(y - Y0 + M) * SW + (x - X0 + M)];
+    ctx.fillStyle = DARK;
     for (let y = Y0; y < Y0 + CH; y++) {
-      let run = -1;
-      for (let x = X0; x <= X0 + CH; x++) {
-        const w = x < X0 + CH && L.wall(x, y);
-        if (w && run < 0) run = x;
-        if (!w && run >= 0) { ctx.fillRect(run * C, y * C, (x - run) * C, C); run = -1; }
-      }
-    }
-    // rock bulging a little past the grid on walls and ceilings, so edges are not ruler-straight
-    for (let y = Y0 - 1; y <= Y0 + CH; y++) {
-      for (let x = X0 - 1; x <= X0 + CH; x++) {
-        if (!L.wall(x, y)) continue;
-        const r = new Rng(hash2(x, y, 7) * 1e9);
-        ctx.fillStyle = this.rockPat;
-        if (!L.wall(x - 1, y) && L.at(x - 1, y) !== T.RollGap) for (let k = 0; k < 2; k++) { const py = y * C + r.range(6, C - 6); blobPath(ctx, x * C + 1, py, r.range(4, 8), r, 0.3, 6, 1.6); ctx.fill(); }
-        if (!L.wall(x + 1, y) && L.at(x + 1, y) !== T.RollGap) for (let k = 0; k < 2; k++) { const py = y * C + r.range(6, C - 6); blobPath(ctx, x * C + C - 1, py, r.range(4, 8), r, 0.3, 6, 1.6); ctx.fill(); }
-        if (!L.wall(x, y + 1) && L.at(x, y + 1) === T.Air) for (let k = 0; k < 2; k++) { const px = x * C + r.range(6, C - 6); blobPath(ctx, px, y * C + C - 1, r.range(5, 9), r, 0.3, 6, 0.6); ctx.fill(); }
+      for (let x = X0; x < X0 + CH; x++) {
+        const idx = sh(x, y);
+        if (idx < 0) continue;
+        if (idx === SHAPE.fill) { ctx.fillRect(x * C, y * C, C, C); continue; }
+        const [sx, sy] = phaseSource(idx, x, y);
+        ctx.drawImage(this.phases, sx, sy, TILE, TILE, x * C, y * C, C, C);
       }
     }
 
-    // 2. colour drift across the level: damp green and warm patches
-    this.cellOverlay(ctx, X0, Y0, (x, y) => {
-      const n = fbm(x * 0.07, y * 0.07, 3, 5);
-      if (n > 0.56) return `rgba(70,110,80,${clamp((n - 0.56) * 1.6, 0, 0.3)})`;
-      if (n < 0.4) return `rgba(150,110,80,${clamp((0.4 - n) * 1.1, 0, 0.2)})`;
-      return null;
-    });
-
-    // 3. the mass falls into darkness away from open air
-    const DK = [0, 0, 0.34, 0.62, 0.84, 0.95, 1, 1, 1, 1];
-    this.cellOverlay(ctx, X0, Y0, (x, y) => {
-      if (x < 0 || y < 0 || x >= L.w || y >= L.h) return DARK;
-      const d = L.dist[y * L.w + x];
-      return d >= 2 ? `rgba(9,11,18,${DK[d]})` : null;
-    });
-
-    // 4. edges
-    for (let y = Y0 - 1; y <= Y0 + CH; y++) {
-      for (let x = X0 - 1; x <= X0 + CH; x++) {
-        if (L.wall(x, y)) this.paintEdges(ctx, x, y);
-      }
-    }
-
-    // 5. platforms
-    for (let y = Y0; y < Y0 + CH; y++) {
-      for (let x = X0 - 1; x <= X0 + CH; x++) {
-        if (L.at(x, y) === T.OneWay) this.paintPlank(ctx, x, y);
-      }
-    }
-    ctx.restore();
-  }
-
-  private paintEdges(ctx: Ctx, x: number, y: number) {
-    const L = this.level, C = CELL;
-    const px = x * C, py = y * C;
-    const r = new Rng(hash2(x, y, 3) * 1e9 + 1);
-    const open = (ax: number, ay: number) => !L.wall(ax, ay);
-    const up = open(x, y - 1), down = open(x, y + 1), left = open(x - 1, y), right = open(x + 1, y);
-    if (!up && !down && !left && !right) return;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(px - 10, py - 18, C + 20, C + 34);
-    ctx.clip();
-
-    if (left) {
-      // faces the light: a cool sheen and a crisp dark contour
-      const g = ctx.createLinearGradient(px, 0, px + 12, 0);
-      g.addColorStop(0, 'rgba(180,196,226,0.22)');
-      g.addColorStop(1, 'rgba(180,196,226,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(px, py, 12, C);
-      ctx.fillStyle = 'rgba(5,6,12,0.6)';
-      ctx.fillRect(px - 1, py, 2, C);
-    }
-    if (right) {
-      const g = ctx.createLinearGradient(px + C - 16, 0, px + C, 0);
-      g.addColorStop(0, 'rgba(5,7,14,0)');
-      g.addColorStop(1, 'rgba(5,7,14,0.5)');
-      ctx.fillStyle = g;
-      ctx.fillRect(px + C - 16, py, 16, C);
-      ctx.fillStyle = 'rgba(5,6,12,0.65)';
-      ctx.fillRect(px + C - 1, py, 2, C);
-    }
-    if (down) {
-      // underside in shadow
-      const g = ctx.createLinearGradient(0, py + C - 20, 0, py + C);
-      g.addColorStop(0, 'rgba(4,5,10,0)');
-      g.addColorStop(1, 'rgba(4,5,10,0.66)');
-      ctx.fillStyle = g;
-      ctx.fillRect(px, py + C - 20, C, 20);
-      if (L.at(x, y + 1) === T.Air && r.chance(0.3)) {
-        // a tooth of stone or a drip of moss
-        const tx = px + r.range(8, C - 8), tl = r.range(6, 15), tw = r.range(3, 6);
-        ctx.fillStyle = r.chance(0.5) ? rgbCss(shade(ROCK[2], 0.7)) : rgbCss(MOSS[4]);
-        ctx.beginPath();
-        ctx.moveTo(tx - tw, py + C - 1);
-        ctx.lineTo(tx + tw, py + C - 1);
-        ctx.lineTo(tx + r.range(-2, 2), py + C + tl);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-    if (up) {
-      const above = L.at(x, y - 1);
-      // worn cap: lighter band, bright lip, dark seam beneath
-      ctx.fillStyle = 'rgba(196,202,222,0.13)';
-      ctx.fillRect(px, py, C, 10);
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.fillRect(px, py + 10, C, 1.5);
-      let sx = px;
-      while (sx < px + C) {
-        const seg = r.range(10, 26);
-        ctx.fillStyle = `rgba(236,228,210,${r.range(0.22, 0.42)})`;
-        ctx.fillRect(sx, py, Math.min(seg, px + C - sx), 2.2);
-        sx += seg + r.range(1, 5);
-      }
-      const m = fbm(x * 0.16, y * 0.3, 3, 11);
-      if (m > 0.47 && above !== T.RollGap) {
-        const k = clamp((m - 0.47) * 5, 0, 1);
-        const n = Math.round(4 + k * 7);
-        for (let i = 0; i < n; i++) dab(ctx, px + r.range(0, C), py + r.range(1, 7), r.range(5, 11), r.range(2.5, 5), r.range(-0.2, 0.2), shade(r.pick(MOSS), r.range(0.6, 0.88)), r.range(0.6, 0.95));
-        if (above === T.Air) {
-          // grass standing in front of whoever walks here
-          ctx.lineCap = 'round';
-          const blades = Math.round(3 + k * 9);
-          for (let i = 0; i < blades; i++) {
-            const bx = px + r.range(1, C - 1), bh = r.range(5, 14 + k * 5), lean = r.range(-5, 5);
-            ctx.strokeStyle = rgbCss(shade(r.pick(MOSS), r.range(0.58, 0.95)));
-            ctx.lineWidth = r.range(1.4, 2.6);
-            ctx.beginPath();
-            ctx.moveTo(bx, py + 3);
-            ctx.quadraticCurveTo(bx + lean * 0.3, py - bh * 0.6, bx + lean, py - bh);
-            ctx.stroke();
-          }
+    // 2. longer cuts of the original art over straight edges, clipped to the tiles. Starts are tied to world
+    //    coordinates so neighbouring chunks agree.
+    ctx.globalCompositeOperation = 'source-atop';
+    const run = (r: Run, wx: number, wy: number, flip = false) => {
+      const img = kitImage(scene, r.key);
+      if (!flip) { ctx.drawImage(img, wx, wy, r.w * K, r.h * K); return; }
+      ctx.save();
+      ctx.translate(wx + r.w * K, wy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, 0, 0, r.w * K, r.h * K);
+      ctx.restore();
+    };
+    const all = (x: number, y: number, dx: number, dy: number, n: number, s: number) => {
+      for (let i = 0; i < n; i++) if (sh(x + dx * i, y + dy * i) !== s) return false;
+      return true;
+    };
+    const mod = (v: number, n: number) => ((v % n) + n) % n;
+    for (let y = Y0 - 2; y < Y0 + CH; y++) {
+      for (let x = X0 - 2; x <= X0 + CH; x++) {
+        const s = sh(x, y), hv = hash2(x, y, 301);
+        if (s === SHAPE.floor && mod(x, 3) === 0 && all(x, y, 1, 0, 3, s)) {
+          if (hv < 0.5) run(RUNS.deckService, x * C, y * C + 2 * K);
+          else if (hv < 0.72) run(RUNS.deckExit, x * C, y * C + 2 * K);
+        } else if (s === SHAPE.ceiling && mod(x, 3) === 0 && all(x, y, 1, 0, 3, s)) {
+          if (hv < 0.55) run(RUNS.ceil3, x * C, (y + 1) * C - 34 * K);
+          else if (hv < 0.8) run(RUNS.ceil2, x * C, (y + 1) * C - 35 * K);
+        } else if (s === SHAPE.wallRightFacing) {
+          if (mod(y, 3) === 0 && all(x, y, 0, 1, 3, s) && hv < 0.5) run(RUNS.wallRivets, (x + 1) * C - 163 * K, y * C);
+        } else if (s === SHAPE.wallLeftFacing) {
+          if (mod(y, 3) === 0 && all(x, y, 0, 1, 3, s) && hv < 0.3) run(RUNS.wallRivets, x * C + 2 * K, y * C, true);
+          else if (mod(y, 2) === 0 && all(x, y, 0, 1, 2, s) && hv > 0.55) run(RUNS.wallBrace, x * C + 2 * K, y * C);
+        } else if (s === SHAPE.post) {
+          if (mod(y, 2) === 0 && all(x, y, 0, 1, 2, s) && hv < 0.6) run(RUNS.wallPressure, (x + 1) * C - 130 * K, y * C);
         }
-      } else if (r.chance(0.25) && above === T.Air) {
-        // loose grit
-        for (let i = 0; i < 3; i++) dab(ctx, px + r.range(4, C - 4), py - 1, r.range(1.5, 3.2), r.range(1.2, 2.2), 0, shade(r.pick(ROCK), 1.2), 0.9);
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 3. mitered corner inserts on every grid vertex where the terrain turns
+    const cs = CORNER_SIZE * K;
+    for (let vy = Y0; vy <= Y0 + CH; vy++) {
+      for (let vx = X0; vx <= X0 + CH; vx++) {
+        const a = sh(vx - 1, vy - 1) >= 0, b = sh(vx, vy - 1) >= 0, c = sh(vx - 1, vy) >= 0, d = sh(vx, vy) >= 0;
+        const n = +a + +b + +c + +d;
+        let name = '';
+        if (n === 3) name = 'inside-' + (!a ? 'nw' : !b ? 'ne' : !c ? 'sw' : 'se');
+        else if (n === 1) name = 'outside-' + (a ? 'se' : b ? 'sw' : c ? 'ne' : 'nw');
+        if (name) ctx.drawImage(kitImage(scene, cornerKey(name)), vx * C - cs / 2, vy * C - cs / 2, cs, cs);
+      }
+    }
+
+    // 4. catwalks
+    ctx.save();
+    ctx.scale(C / U, C / U);
+    for (let y = Y0; y < Y0 + CH; y++) {
+      for (let x = X0 - 1; x <= X0 + CH; x++) {
+        if (L.at(x, y) !== T.OneWay) continue;
+        const le = L.at(x - 1, y) !== T.OneWay, re = L.at(x + 1, y) !== T.OneWay;
+        drawCatwalk(ctx, x * U, y * U, le, re, L.wall(x - 1, y), L.wall(x + 1, y));
       }
     }
     ctx.restore();
-  }
-
-  private paintPlank(ctx: Ctx, x: number, y: number) {
-    const L = this.level, C = CELL;
-    const px = x * C, py = y * C, TH = 13;
-    const r = new Rng(hash2(x, y, 19) * 1e9 + 1);
-    const leftEnd = L.at(x - 1, y) !== T.OneWay, rightEnd = L.at(x + 1, y) !== T.OneWay;
-    // soft shadow beneath
-    const g = ctx.createLinearGradient(0, py + TH, 0, py + TH + 12);
-    g.addColorStop(0, 'rgba(0,0,0,0.42)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(px, py + TH, C, 12);
-    const x0 = px - (leftEnd && !L.wall(x - 1, y) ? 3 : 0), x1 = px + C + (rightEnd && !L.wall(x + 1, y) ? 3 : 0);
-    ctx.fillStyle = this.woodPat;
-    ctx.fillRect(x0, py, x1 - x0, TH);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(x0, py + TH - 3, x1 - x0, 3);
-    ctx.fillStyle = 'rgba(255,226,180,0.4)';
-    ctx.fillRect(x0, py, x1 - x0, 2);
-    ctx.fillStyle = 'rgba(10,8,8,0.7)';
-    ctx.fillRect(px + C - 1, py + 1, 1.5, TH - 2);
-    if (leftEnd) ctx.fillRect(x0, py, 2, TH);
-    if (rightEnd) ctx.fillRect(x1 - 2, py, 2, TH);
-    // nails
-    ctx.fillStyle = 'rgba(20,20,26,0.9)';
-    ctx.fillRect(px + 5, py + 4, 2.4, 2.4);
-    ctx.fillRect(px + C - 8, py + 4, 2.4, 2.4);
-    // brackets where a platform meets a wall, or a hanging strut at a free end
-    const iron = 'rgb(38,40,50)';
-    ctx.strokeStyle = iron;
-    ctx.lineWidth = 3.5;
-    ctx.lineCap = 'round';
-    if (leftEnd && L.wall(x - 1, y)) { ctx.beginPath(); ctx.moveTo(px + 1, py + TH + 18); ctx.lineTo(px + 20, py + TH); ctx.stroke(); }
-    if (rightEnd && L.wall(x + 1, y)) { ctx.beginPath(); ctx.moveTo(px + C - 1, py + TH + 18); ctx.lineTo(px + C - 20, py + TH); ctx.stroke(); }
-    if (r.chance(0.12)) {
-      bristle(ctx, px + C / 2, py + TH + 3, 14, 5, 1.5, MOSS[1], 0.7, r);
-    }
+    ctx.restore();
   }
 
   private paintBack(ctx: Ctx, X0: number, Y0: number) {
-    const L = this.level, C = CELL;
+    const L = this.level, C = CELL, scene = this.scene;
     ctx.save();
     ctx.translate(-X0 * C, -Y0 * C);
-    const holeAt = (x: number, y: number) => x >= 0 && y >= 0 && x < L.w && y < L.h && L.hole[y * L.w + x] === 1;
-    // back wall exists behind every open cell that is not a breach, and one cell under the rock so chipped edges are never see-through
+    const inb = (x: number, y: number) => x >= 0 && y >= 0 && x < L.w && y < L.h;
+    // a wall skin stands behind every open cell that is not a viewport, and one cell under the terrain,
+    // because the tiles are cut away at their mitered corners
     const hasBack = (x: number, y: number) => {
-      if (x < 0 || y < 0 || x >= L.w || y >= L.h) return false;
-      if (L.wall(x, y)) return L.dist[y * L.w + x] <= 1;
-      return !holeAt(x, y);
+      if (!inb(x, y)) return false;
+      const i = y * L.w + x;
+      if (L.hole[i]) return false;
+      return L.wall(x, y) ? L.dist[i] <= 1 : true;
     };
-
-    ctx.fillStyle = this.backPat;
-    for (let y = Y0; y < Y0 + CH; y++) {
-      let run = -1;
-      for (let x = X0; x <= X0 + CH; x++) {
-        const w = x < X0 + CH && hasBack(x, y);
-        if (w && run < 0) run = x;
-        if (!w && run >= 0) { ctx.fillRect(run * C, y * C, (x - run) * C, C); run = -1; }
-      }
-    }
-    // ragged breach edges: bite into the wall along every hole boundary, then lay a broken rim of lit bricks
-    for (let y = Y0 - 1; y <= Y0 + CH; y++) {
-      for (let x = X0 - 1; x <= X0 + CH; x++) {
-        if (!holeAt(x, y)) continue;
-        const r = new Rng(hash2(x, y, 41) * 1e9 + 1);
-        const sides: [number, number][] = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-        for (const [dx, dy] of sides) {
-          if (holeAt(x + dx, y + dy) || L.wall(x + dx, y + dy)) continue;
-          const ex = x * C + C / 2 + dx * C / 2, ey = y * C + C / 2 + dy * C / 2;
-          ctx.globalCompositeOperation = 'destination-out';
-          for (let k = 0; k < 4; k++) {
-            const t = r.range(-0.5, 0.5) * C;
-            blobPath(ctx, ex + (dy ? t : dx * r.range(0, 9)), ey + (dx ? t : dy * r.range(0, 9)), r.range(7, 15), r, 0.35, 7);
-            ctx.fill();
-          }
-          ctx.globalCompositeOperation = 'source-atop';
-          for (let k = 0; k < 3; k++) {
-            const t = r.range(-0.5, 0.5) * C;
-            bristle(ctx, ex + (dy ? t : dx * 16), ey + (dx ? t : dy * 16), r.range(10, 20), 6, dx ? 1.57 : 0, [96, 122, 150], 0.4, r);
-          }
-          ctx.globalCompositeOperation = 'source-over';
+    for (let s = 0; s < SKINS.length; s++) {
+      ctx.fillStyle = this.skinPat[s];
+      for (let y = Y0; y < Y0 + CH; y++) {
+        let start = -1;
+        for (let x = X0; x <= X0 + CH; x++) {
+          const on = x < X0 + CH && hasBack(x, y) && (L.skin[y * L.w + x] || 1) === s + 1;
+          if (on && start < 0) start = x;
+          if (!on && start >= 0) { ctx.fillRect(start * C, y * C, (x - start) * C, C); start = -1; }
         }
       }
     }
 
-    // damp and moss stains
-    this.cellOverlay(ctx, X0, Y0, (x, y) => {
-      const n = fbm(x * 0.11, y * 0.09, 3, 23);
-      if (n > 0.58) return `rgba(40,84,70,${clamp((n - 0.58) * 1.8, 0, 0.34)})`;
-      if (n < 0.36) return `rgba(96,66,60,${clamp((0.36 - n) * 1.2, 0, 0.2)})`;
-      return null;
-    });
+    // windows: the wall is cut to the kit's mask, a sheen of glass goes into the hole, and the frame is laid over it
+    // bays: the tileset's backdrop pieces set into the wall and framed; an open bay is only its framework
+    for (const b of L.bays) {
+      if (b.x + b.w < X0 - 1 || b.x > X0 + CH + 1 || b.y + b.h < Y0 - 1 || b.y > Y0 + CH + 1) continue;
+      const x = b.x * C, y = b.y * C, w = b.w * C, hh = b.h * C;
+      if (b.kind === 'obs' || b.kind === 'ports' || b.kind === 'port') {
+        const win = WINDOWS[b.kind], cut = windowCut(scene, win.mask);
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.drawImage(cut.cut, win.sx, 0, win.w, win.h, x, y, w, hh);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(cut.glass, win.sx, 0, win.w, win.h, x, y, w, hh);
+        ctx.drawImage(kitImage(scene, win.frame), win.sx, 0, win.w, win.h, x, y, w, hh);
+        continue;
+      }
+      if (b.kind === 'cooling') {
+        ctx.drawImage(kitImage(scene, DRESS.coolingBay.key), x, y, w, hh);
+      } else if (b.kind === 'shaft') {
+        const d = DRESS.shaftInfill, sc = w / d.w, srcH = Math.min(d.h, hh / sc);
+        ctx.drawImage(kitImage(scene, d.key), 0, 0, d.w, srcH, x, y, w, srcH * sc);
+      }
+      // the frames are mitered: the wall outside carries on into the four corners they leave
+      const t = b.kind === 'open' ? 15 : 9, m = (t * 1.7 * C) / U + 1;
+      ctx.fillStyle = this.skinPat[(L.skin[b.y * L.w + b.x - 1] || 1) - 1];
+      for (const [qx, qy] of [[x, y], [x + w - m, y], [x, y + hh - m], [x + w - m, y + hh - m]]) ctx.fillRect(qx, qy, m, m);
+      ctx.save();
+      ctx.scale(C / U, C / U);
+      if (b.kind === 'open') drawOpenBay(ctx, b.x * U, b.y * U, b.w * U, b.h * U, b.x * 131 + b.y * 17);
+      else drawFrame(ctx, b.x * U, b.y * U, b.w * U, b.h * U, t, false);
+      ctx.restore();
+    }
 
-    // contact shadow: the wall darkens where stone stands in front of it
-    const AO = [0.9, 0.5, 0.26, 0.11, 0.03];
+    // contact shadow: the wall darkens where the structure stands in front of it
+    const AO = [0.85, 0.42, 0.2, 0.08];
     this.cellOverlay(ctx, X0, Y0, (x, y) => {
-      if (x < 0 || y < 0 || x >= L.w || y >= L.h) return DARK;
+      if (!inb(x, y)) return DARK;
       const o = L.open[y * L.w + x];
-      if (L.at(x, y) === T.RollGap) return 'rgba(4,5,10,0.85)';
-      return o < AO.length ? `rgba(5,7,14,${AO[o]})` : null;
+      if (L.at(x, y) === T.RollGap) return 'rgba(4,7,10,0.85)';
+      return o < AO.length ? `rgba(5,9,12,${AO[o]})` : null;
     });
     // and a deeper shadow pooled on the floor line
     for (let y = Y0; y < Y0 + CH; y++) {
       for (let x = X0; x < X0 + CH; x++) {
         if (L.wall(x, y) || !L.wall(x, y + 1)) continue;
         const g = ctx.createLinearGradient(0, y * C + C - 26, 0, y * C + C);
-        g.addColorStop(0, 'rgba(3,4,9,0)');
-        g.addColorStop(1, 'rgba(3,4,9,0.55)');
+        g.addColorStop(0, 'rgba(3,6,9,0)');
+        g.addColorStop(1, 'rgba(3,6,9,0.5)');
         ctx.save();
         ctx.globalCompositeOperation = 'source-atop';
         ctx.fillStyle = g;
@@ -467,30 +393,12 @@ export class Chunks {
     }
 
     // ladders
+    ctx.save();
+    ctx.scale(C / U, C / U);
     for (let y = Y0 - 1; y <= Y0 + CH; y++) {
-      for (let x = X0; x < X0 + CH; x++) {
-        if (L.at(x, y) !== T.Ladder) continue;
-        const px = x * C, py = y * C;
-        const r = new Rng(hash2(x, y, 57) * 1e9 + 1);
-        for (const rx of [px + 9, px + C - 14]) {
-          ctx.fillStyle = 'rgba(8,7,8,0.9)';
-          ctx.fillRect(rx - 1.5, py, 8, C);
-          ctx.fillStyle = rgbCss(shade(WOOD[2], r.range(0.9, 1.15)));
-          ctx.fillRect(rx, py, 5, C);
-          ctx.fillStyle = 'rgba(255,220,170,0.28)';
-          ctx.fillRect(rx, py, 1.5, C);
-        }
-        for (let k = 0; k < 3; k++) {
-          const ry = py + 6 + k * 16 + r.range(-1, 1);
-          ctx.fillStyle = 'rgba(8,7,8,0.9)';
-          ctx.fillRect(px + 8, ry - 1, C - 16, 7);
-          ctx.fillStyle = rgbCss(shade(WOOD[3], r.range(0.85, 1.15)));
-          ctx.fillRect(px + 9, ry, C - 18, 4.5);
-          ctx.fillStyle = 'rgba(255,220,170,0.3)';
-          ctx.fillRect(px + 9, ry, C - 18, 1.2);
-        }
-      }
+      for (let x = X0; x < X0 + CH; x++) if (L.at(x, y) === T.Ladder) drawLadder(ctx, x * U, y * U);
     }
+    ctx.restore();
     ctx.restore();
   }
 }

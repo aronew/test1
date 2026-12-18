@@ -6,7 +6,8 @@ import { CELL, DEPTH, RangedKind } from '../config';
 import { TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
 import { RANGED } from './player';
 import { ctxOf, makeCanvas } from '../render/paint';
-import { registerArt } from '../render/textures';
+import { DRESS, RUNS, kitImage } from '../render/kit';
+import { paintBulkhead } from '../render/station';
 import type { Gate } from '../level/Level';
 import type { World } from './world';
 
@@ -28,7 +29,8 @@ interface Thing {
 }
 interface Offer { item: string; name: string; blurb: string; price: number; tint: number }
 interface Shard { img: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; t: number; rest: boolean }
-interface Flame { img: Phaser.GameObjects.Image; halo: Phaser.GameObjects.Image; x: number; y: number; s: number; ph: number; big: boolean }
+/** A lamp's glow: an additive halo that hums, and for the bigger lamps a little moving light of its own. */
+interface Flame { halo: Phaser.GameObjects.Image; x: number; y: number; s: number; ph: number; big: boolean; tint: number; amber: boolean }
 interface Breakable { img: Phaser.GameObjects.Image; x: number; y: number; w: number; h: number; kind: string }
 interface Deco { img: Phaser.GameObjects.Image; x: number; y: number }
 
@@ -56,14 +58,14 @@ export class Pickups {
     // ---- dressing
     for (const p of L.props) {
       if (p.kind === 'torch') {
-        this.deco.push({ img: img('p_torch', p.x, p.y, DEPTH.backProps, 0.5, 0.5), x: p.x, y: p.y });
-        this.addFlame(p.x, p.y - 0.3, 1, true);
+        this.deco.push({ img: img(p.variant ? 'p_lamp1' : 'p_lamp0', p.x, p.y, DEPTH.backProps, 0.5, 0.5), x: p.x, y: p.y });
+        this.addLamp(p.x, p.y, 1, true, p.variant === 1);
       } else if (p.kind === 'chain') {
         const len = p.len ?? 2;
         for (let i = 0; i < len; i++) this.deco.push({ img: img('p_chain', p.x, p.y + i, DEPTH.backProps, 0.5, 0).setTint(0xc8c8d0), x: p.x, y: p.y + i });
         if (p.variant % 3 === 0) {
           this.deco.push({ img: img('p_lantern', p.x, p.y + len, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + len });
-          this.addFlame(p.x, p.y + len + 0.62, 0.34, false);
+          this.addLamp(p.x, p.y + len + 0.4, 0.5, false, true);
         }
       } else if (p.kind === 'roots') {
         this.deco.push({ img: img('p_roots', p.x, p.y, DEPTH.frontProps, 0.5, 0.04).setFlipX(p.flip).setScale(0.8 + (p.variant % 5) * 0.08), x: p.x, y: p.y });
@@ -71,7 +73,7 @@ export class Pickups {
         this.deco.push({ img: img('p_banner' + (p.variant % 3), p.x, p.y, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y });
       } else if (p.kind === 'candles') {
         this.deco.push({ img: img('p_candles', p.x, p.y, DEPTH.backProps), x: p.x, y: p.y });
-        this.addFlame(p.x, p.y - 0.62, 0.3, false);
+        this.addLamp(p.x, p.y - 0.3, 0.4, false, false);
       } else if (p.kind === 'crate' || p.kind === 'barrel' || p.kind === 'urn') {
         const i = img('p_' + p.kind, p.x, p.y, DEPTH.backProps + 0.5).setFlipX(p.flip);
         this.breakables.push({ img: i, x: p.x, y: p.y, w: i.width / CELL, h: i.height / CELL, kind: p.kind });
@@ -101,10 +103,14 @@ export class Pickups {
         this.teles.push(t);
       } else if (m.type === 'ExitDoor' || m.type === 'ExitDoorSealed') {
         const sealed = m.type === 'ExitDoorSealed';
-        const glow = img('p_doorGlow', x, y - 0.05, DEPTH.emissive, 0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setTint(sealed ? 0xffd48a : 0x8fffe0).setAlpha(0.8);
-        const t = this.thing('door', x, y, [img('p_door', x, y, DEPTH.interact), glow]);
+        // the kit's pressure hatch, a little over two cells tall
+        const glow = img('glow', x, y - 1.2, DEPTH.emissive, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(sealed ? 0xffd48a : 0x8fffe0).setScale(2.1).setAlpha(0.16);
+        const t = this.thing('door', x, y, [img(DRESS.hatch.key, x, y + 0.06, DEPTH.interact).setScale(0.52), glow]);
         if (sealed) t.item = 'sealed';
         this.things.push(t);
+      } else if (m.type === 'Start') {
+        // the airlock the hero came in by
+        this.deco.push({ img: img(DRESS.airlock.key, x, y + 0.04, DEPTH.backProps - 0.5).setScale(0.6), x, y });
       } else if (m.type === 'Merchant') {
         // an ember shrine: three boons, paid for in embers
         const d = w.depthIndex;
@@ -119,12 +125,12 @@ export class Pickups {
         });
       }
     }
-    // gates: iron for the lock, stone for the walled-up doorway
+    // gates: iron bars for the lock, a pressure bulkhead for the walled-up doorway
     for (const g of L.gates) {
       const hCells = g.y1 - g.y0 + 1;
       const key = `gate_${g.kind}_${g.x}_${g.y0}`;
-      if (!scene.textures.exists(key)) scene.textures.addCanvas(key, g.kind === 'lock' ? paintGate(hCells) : paintSecret(registerArt(scene).rock, g.x, g.y0, hCells));
-      const gi = scene.add.image(g.x * CELL, g.y0 * CELL, key).setOrigin(0).setDepth(g.kind === 'lock' ? DEPTH.interact + 0.2 : DEPTH.frontWall + 0.1);
+      if (!scene.textures.exists(key)) scene.textures.addCanvas(key, g.kind === 'lock' ? paintGate(hCells) : paintBulkhead(kitImage(scene, RUNS.wallPressure.key), hCells, 72));
+      const gi = scene.add.image(g.x * CELL, g.y0 * CELL, key).setOrigin(0).setScale(g.kind === 'lock' ? 1 : CELL / 72).setDepth(g.kind === 'lock' ? DEPTH.interact + 0.2 : DEPTH.frontWall + 0.1);
       if (g.kind === 'lock') {
         const hole = img('glow', g.x + 0.5, g.y1 - 0.45, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setScale(0.55).setAlpha(0.7);
         const t = this.thing('gate', g.x + 0.5, g.y1 + 1, [gi, hole]);
@@ -182,11 +188,10 @@ export class Pickups {
     this.w.hud.toast(text, 2);
   }
 
-  private addFlame(x: number, y: number, s: number, big: boolean) {
-    const scene = this.w.scene;
-    const img = scene.add.image(x * CELL, y * CELL, 'flame0').setOrigin(0.5, 1).setScale(s).setDepth(DEPTH.emissive - 1).setBlendMode(Phaser.BlendModes.ADD);
-    const halo = scene.add.image(x * CELL, (y - 0.3 * s) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff8a3a).setScale(s * 2.4).setAlpha(0.3);
-    this.flames.push({ img, halo, x, y, s, ph: Math.random() * 10, big });
+  private addLamp(x: number, y: number, s: number, big: boolean, amber: boolean) {
+    const tint = amber ? 0xffb65a : 0x8ff5dc;
+    const halo = this.w.scene.add.image(x * CELL, y * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setScale(s * (amber ? 2.2 : 2.8), s * (amber ? 2.2 : 1.7)).setAlpha(0.26);
+    this.flames.push({ halo, x, y, s, ph: Math.random() * 10, big, tint, amber });
   }
 
   // ---- shards ----------------------------------------------------------------------------------------------------------
@@ -461,17 +466,13 @@ export class Pickups {
       }
     }
 
-    // flames
+    // lamps: the strips hum, the amber ones gutter now and then
     for (const f of this.flames) {
       if (Math.abs(f.x - b.x) > 24 || Math.abs(f.y - b.y) > 15) continue;
-      const frame = Math.floor(time * 11 + f.ph) % 4;
-      f.img.setTexture('flame' + frame).setScale(f.s * (0.92 + 0.14 * Math.sin(time * 17 + f.ph)), f.s * (0.92 + 0.16 * Math.sin(time * 13 + f.ph * 2)));
-      const k = 0.5 + 0.5 * Math.sin(time * 9 + f.ph) * Math.sin(time * 5.7 + f.ph * 1.3);
-      f.halo.setAlpha(0.22 + 0.12 * k).setScale(f.s * (2.2 + 0.4 * k));
-      if (f.big) {
-        w.lighting.add(f.x * CELL, f.y * CELL, 210 + 50 * k, 0xff8a3a, 0.1 + 0.16 * k);
-        if (Math.random() < 0.07) fx.ember(f.x * CELL + rnd(-6, 6), (f.y - 0.5) * CELL, rnd(-10, 10), -rnd(50, 110), 1.6, 0xffa94d, 0.9);
-      }
+      let k = 0.5 + 0.5 * Math.sin(time * 3.1 + f.ph);
+      if (f.amber && Math.sin(time * 1.3 + f.ph * 7) > 0.96) k *= 0.3 + 0.7 * Math.abs(Math.sin(time * 41 + f.ph));
+      f.halo.setAlpha(0.2 + 0.1 * k);
+      if (f.big) w.lighting.add(f.x * CELL, f.y * CELL, 200 + 30 * k, f.tint, 0.05 + 0.08 * k);
     }
 
     // hide what is far away so it is not drawn
@@ -481,7 +482,7 @@ export class Pickups {
       const vis = (x: number, y: number) => Math.abs(x - b.x) < 26 && Math.abs(y - b.y) < 17;
       for (const d of this.deco) d.img.setVisible(vis(d.x, d.y));
       for (const d of this.breakables) d.img.setVisible(vis(d.x, d.y));
-      for (const f of this.flames) { const v = vis(f.x, f.y); f.img.setVisible(v); f.halo.setVisible(v); }
+      for (const f of this.flames) f.halo.setVisible(vis(f.x, f.y));
       for (const t of this.things) {
         const v = vis(t.x, t.y);
         for (const i of t.imgs) i.setVisible(v);
@@ -493,7 +494,7 @@ export class Pickups {
   destroy() {
     for (const t of this.things) { t.imgs.forEach(i => i.destroy()); t.icon?.destroy(); t.halo?.destroy(); }
     for (const s of this.shards) s.img.destroy();
-    for (const f of this.flames) { f.img.destroy(); f.halo.destroy(); }
+    for (const f of this.flames) f.halo.destroy();
     for (const b of this.breakables) b.img.destroy();
     for (const d of this.deco) d.img.destroy();
     for (const g of this.secrets) g.img.destroy();
@@ -533,31 +534,5 @@ function paintGate(hCells: number): HTMLCanvasElement {
   return c;
 }
 
-/** A walled-up doorway: the level's own masonry, a shade paler, with a crack running through it. */
-function paintSecret(rock: HTMLCanvasElement, cellX: number, cellY: number, hCells: number): HTMLCanvasElement {
-  const W = CELL, H = hCells * CELL;
-  const c = makeCanvas(W, H), ctx = ctxOf(c);
-  ctx.save();
-  ctx.translate(-cellX * CELL, -cellY * CELL);
-  ctx.fillStyle = ctx.createPattern(rock, 'repeat')!;
-  ctx.fillRect(cellX * CELL, cellY * CELL, W, H);
-  ctx.restore();
-  ctx.fillStyle = 'rgba(190,196,214,0.09)';
-  ctx.fillRect(0, 0, W, H);
-  // mortar lines of a later, hastier hand
-  ctx.strokeStyle = 'rgba(8,9,14,0.5)'; ctx.lineWidth = 2;
-  for (let y = 16; y < H; y += 24) { ctx.beginPath(); ctx.moveTo(0, y + hash2(cellX, y, 3) * 4); ctx.lineTo(W, y + hash2(cellX, y, 4) * 4); ctx.stroke(); }
-  // the crack
-  ctx.strokeStyle = 'rgba(3,4,8,0.9)'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
-  ctx.beginPath();
-  let x = W * (0.35 + hash2(cellX, cellY, 9) * 0.3);
-  ctx.moveTo(x, 0);
-  for (let y = 12; y <= H; y += 12) { x = Math.min(W - 6, Math.max(6, x + (hash2(cellX + y, cellY, 11) - 0.5) * 20)); ctx.lineTo(x, y); }
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,236,200,0.16)'; ctx.lineWidth = 1; ctx.stroke();
-  // shadow where it meets the passage on either side
-  for (const [x0, x1] of [[0, 7], [W, W - 7]]) { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(4,5,10,0.7)'); g.addColorStop(1, 'rgba(4,5,10,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), 0, 7, H); }
-  return c;
-}
 
 export { hash2 };

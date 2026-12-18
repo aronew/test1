@@ -9,6 +9,7 @@ import { Lighting } from '../render/lighting';
 import { Background } from '../render/background';
 import { PostFx } from '../render/postfx';
 import { Art, registerArt } from '../render/textures';
+import { preloadKit } from '../render/kit';
 import { Input } from '../game/input';
 import { Fx } from '../game/fx';
 import { Sfx } from '../game/audio';
@@ -50,6 +51,10 @@ export class GameScene extends Phaser.Scene {
     super('game');
   }
 
+  preload() {
+    preloadKit(this);
+  }
+
   create() {
     this.art = registerArt(this);
     const input = new Input(this.game.canvas);
@@ -65,7 +70,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.seed = Number(params.get('seed')) || 20261217;
-    this.build(0, this.seed, null);
+    // ?depth=N starts on a later level (for looking at the other districts)
+    this.build(Math.max(0, Number(params.get('depth')) || 0), this.seed, null);
     this.scale.on('resize', () => this.w.lighting.resize());
 
     window.addEventListener('keydown', e => {
@@ -99,7 +105,7 @@ export class GameScene extends Phaser.Scene {
     w.level = level;
     w.depthIndex = depth;
     w.time = 0;
-    this.chunks = new Chunks(this, level, this.art);
+    this.chunks = new Chunks(this, level, this.art.skins);
     w.lighting = new Lighting(this, level);
     const tLight = performance.now();
     this.bg = new Background(this, level);
@@ -120,11 +126,11 @@ export class GameScene extends Phaser.Scene {
     w.pickups.onExit = () => this.descend();
     w.pickups.onTeleport = () => { this.snapCamera(); const tv = this.view(); this.chunks.prewarm(tv.x, tv.y, tv.w, tv.h); };
 
-    // shafts of moonlight through the breaches
+    // shafts of light through the viewports
     for (const l of level.lights) {
       if (l.kind !== 'moon' || hash2(l.x, l.y, 7) > 0.3) continue;
       this.shafts.push(this.add.image(l.x * CELL, (l.y - 3) * CELL, 'shaft').setOrigin(0.5, 0).setDepth(DEPTH.glow)
-        .setBlendMode(Phaser.BlendModes.ADD).setTint(0x9fc4ff).setAlpha(0.1).setRotation(0.32).setScale(1.1, 1.2));
+        .setBlendMode(Phaser.BlendModes.ADD).setTint(0x8fe8d8).setAlpha(0.09).setRotation(0.32).setScale(1.1, 1.2));
     }
 
     w.hud.setDepth(depth, level.biome.name);
@@ -165,7 +171,8 @@ export class GameScene extends Phaser.Scene {
     w.kills = 0;
     this.runTime = 0;
     this.seed = (Math.random() * 1e9) | 0;
-    this.build(0, this.seed, null);
+    // ?depth=N starts on a later level (for looking at the other districts)
+    this.build(Math.max(0, Number(params.get('depth')) || 0), this.seed, null);
     w.hud.fade(false);
     this.begin();
   }

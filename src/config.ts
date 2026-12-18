@@ -42,9 +42,9 @@ export const DEPTH = {
   numbers: 48,
 };
 
-/** The Hollow Keep palette: cold stone and deep teal shadow against amber fire. */
+/** The station palette: oxidised green and deep teal under cyan service light, with amber lamps for warmth. */
 export const PAL = {
-  ambient: [0.2, 0.255, 0.39] as [number, number, number],
+  ambient: [0.23, 0.33, 0.37] as [number, number, number],
   torch: [1.0, 0.55, 0.2] as [number, number, number],
   hero: [0.75, 0.82, 1.0] as [number, number, number],
   rock: ['#55565f', '#656670', '#767782', '#898992', '#a09fa5', '#515259', '#70737b', '#91949c'],
@@ -53,7 +53,7 @@ export const PAL = {
   back: ['#2c2d35', '#363842', '#404350', '#484c5a', '#33353e', '#434650'],
   wood: ['#573f33', '#6f503c', '#8a6348', '#a57854', '#45322a'],
   blood: ['#7a0c12', '#93101a', '#a8141c', '#5c070d', '#c01a22'],
-  sky: ['#070a14', '#0c1424', '#12203a', '#1a3350', '#28506a'],
+  sky: ['#04080b', '#07131a', '#0b2227', '#113538', '#1b4f4b'],
 };
 
 export type RangedKind = 'bow' | 'gun' | 'cast';

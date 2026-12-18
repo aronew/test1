@@ -1,0 +1,49 @@
+{
+  "canvas_px": [
+    2048,
+    1024
+  ],
+  "layer_order_back_to_front": [
+    "far",
+    "mid",
+    "near"
+  ],
+  "camera_factor_definition": "Horizontal layer offset in pixels = camera x multiplied by factor. The foreground factor is 1.",
+  "wrap_x": true,
+  "wrap_y": false,
+  "suggested_camera_window_px": [
+    1536,
+    896
+  ],
+  "notes": "The 1024 pixel height provides vertical drift room. Clamp vertical movement or use a custom crop. Place terrain in front.",
+  "scenes": {
+    "transfer-span": {
+      "far": {
+        "file": "shared/far-transfer-well.png",
+        "suggested_scroll": 0.13
+      },
+      "mid": {
+        "file": "transfer-span/mid.png",
+        "suggested_scroll": 0.34
+      },
+      "near": {
+        "file": "transfer-span/near.png",
+        "suggested_scroll": 0.61
+      }
+    },
+    "crane-well": {
+      "far": {
+        "file": "shared/far-transfer-well.png",
+        "suggested_scroll": 0.13
+      },
+      "mid": {
+        "file": "crane-well/mid.png",
+        "suggested_scroll": 0.34
+      },
+      "near": {
+        "file": "crane-well/near.png",
+        "suggested_scroll": 0.61
+      }
+    }
+  }
+}

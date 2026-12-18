@@ -1,42 +1,41 @@
-// Parallax backdrop seen through the breaches in the back wall, plus drifting fog over the whole frame.
+// The far station: the open-deck parallax kit behind everything, seen from the gantry rooms, past the open bays and
+// through the windows, plus drifting fog over the whole frame.
 
 import * as Phaser from 'phaser';
 import { CELL, DEPTH } from '../config';
 import { Level } from '../level/Level';
+import { PARALLAX } from './kit';
 
-interface Layer { imgs: Phaser.GameObjects.Image[]; fx: number; fy: number; scale: number; w: number; h: number }
+interface Layer { imgs: Phaser.GameObjects.Image[]; f: number }
+/** The layers are a little taller than the view, so they can drift as the camera climbs. */
+const DRIFT = 1.14;
 
 export class Background {
-  private sky: Phaser.GameObjects.Image;
   private layers: Layer[] = [];
   private fogA: Phaser.GameObjects.TileSprite;
   private fogB: Phaser.GameObjects.TileSprite;
 
   constructor(private scene: Phaser.Scene, private level: Level) {
-    this.sky = scene.add.image(0, 0, 'sky').setOrigin(0).setDepth(DEPTH.sky);
-    const defs = [
-      { key: 'par0', fx: 0.06, fy: 0.03, scale: 0.8 },
-      { key: 'par1', fx: 0.16, fy: 0.07, scale: 1.0 },
-      { key: 'par2', fx: 0.3, fy: 0.12, scale: 1.25 },
-    ];
-    defs.forEach((d, i) => {
-      const src = scene.textures.get(d.key).getSourceImage() as HTMLCanvasElement;
-      const imgs = [0, 1, 2].map(() => scene.add.image(0, 0, d.key).setOrigin(0).setDepth(DEPTH.parallax + i).setScale(d.scale));
-      this.layers.push({ imgs, fx: d.fx, fy: d.fy, scale: d.scale, w: src.width * d.scale, h: src.height * d.scale });
+    // each level looks out on one of the kit's scenes
+    const sc = PARALLAX.scenes[(level.depthIndex + (level.seed & 1)) % PARALLAX.scenes.length];
+    [PARALLAX.far, sc.mid, sc.near].forEach((key, i) => {
+      const imgs = [0, 1, 2].map(() => scene.add.image(0, 0, key).setOrigin(0).setDepth(DEPTH.parallax + i));
+      this.layers.push({ imgs, f: PARALLAX.factors[i] });
     });
     this.fogA = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.085).setTint(0x7fb4c8);
     this.fogB = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.06).setTint(0xc8a078);
   }
 
   update(viewX: number, viewY: number, viewW: number, viewH: number, time: number) {
-    this.sky.setPosition(viewX, viewY).setDisplaySize(viewW, viewH);
-    const levelBottom = this.level.h * CELL;
+    const s = (viewH * DRIFT) / PARALLAX.h, lw = PARALLAX.w * s;
+    // the camera's height in the level, 0 at the top: the layers pan through their spare height as it climbs
+    const t = Phaser.Math.Clamp(viewY / Math.max(1, this.level.h * CELL - viewH), 0, 1);
+    const y = viewY - (PARALLAX.h * s - viewH) * t;
     for (const l of this.layers) {
-      // far layers lag the camera: shift = scroll * (1 - factor)
-      const shift = viewX * (1 - l.fx);
-      const first = Math.floor((viewX - shift) / l.w);
-      const y = viewY + viewH - l.h + (levelBottom - (viewY + viewH)) * l.fy * 0.35 + viewH * 0.06;
-      for (let i = 0; i < l.imgs.length; i++) l.imgs[i].setPosition(shift + (first + i) * l.w, y);
+      // a layer with factor f moves f pixels on screen for every pixel the camera moves
+      const shift = viewX * (1 - l.f);
+      const first = Math.floor((viewX - shift) / lw);
+      for (let i = 0; i < l.imgs.length; i++) l.imgs[i].setPosition(shift + (first + i) * lw, y).setScale(s);
     }
     for (const [f, sp, sc] of [[this.fogA, 14, 2.6], [this.fogB, -9, 3.6]] as [Phaser.GameObjects.TileSprite, number, number][]) {
       f.setPosition(viewX, viewY);
@@ -47,7 +46,6 @@ export class Background {
   }
 
   destroy() {
-    this.sky.destroy();
     for (const l of this.layers) l.imgs.forEach(i => i.destroy());
     this.fogA.destroy();
     this.fogB.destroy();

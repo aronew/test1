@@ -5,6 +5,7 @@ import { generate as kitGenerate, placeMobs, Rand, KitLevel, KitRoom, KitTemplat
 import roomLibrary from '../data/rooms-keep.json';
 import { T } from '../config';
 import { Rng, fbm, hash2 } from '../core/util';
+import { TILE, WINDOWS, WindowKind } from '../render/kit';
 
 export interface Room {
   uid: number;
@@ -35,14 +36,25 @@ export type Theme = 'keep' | 'warren' | 'galleries' | 'ramparts';
 export interface Biome { theme: Theme; size: 'short' | 'normal' | 'long'; name: string; line: string }
 /** One generator style per depth. After the last the run loops, with harder foes. */
 export const BIOMES: Biome[] = [
-  { theme: 'keep', size: 'short', name: 'The Hollow Keep', line: 'Cells, towers and broken walls' },
-  { theme: 'warren', size: 'short', name: 'The Underwarren', line: 'Tight cells and low doors' },
-  { theme: 'galleries', size: 'normal', name: 'The Long Galleries', line: 'Halls that do not end' },
-  { theme: 'ramparts', size: 'normal', name: 'The Wakeful Ramparts', line: 'Open walls under the moon' },
+  { theme: 'keep', size: 'short', name: 'The Transfer Decks', line: 'Bays, shafts and sealed doors' },
+  { theme: 'ramparts', size: 'short', name: 'The Outer Gantries', line: 'Open steel over the transfer well' },
+  { theme: 'warren', size: 'short', name: 'The Underworks', line: 'Tight crawlways and low hatches' },
+  { theme: 'galleries', size: 'normal', name: 'The Long Conduits', line: 'Halls that do not end' },
 ];
 export const biomeOf = (depth: number) => BIOMES[depth % BIOMES.length];
 export interface LightDef { x: number; y: number; r: number; color: [number, number, number]; intensity: number; flicker: boolean; kind: string }
 export interface Prop { kind: string; x: number; y: number; variant: number; flip: boolean; len?: number }
+/**
+ * Something set into the back wall: one of the window frames (`obs`, `ports`, `port`), a whole section left open to the
+ * far station (`open`), a machinery recess (`deep`), or one of the tileset's backdrop pieces (`cooling`, `shaft`).
+ * Measured in cells; windows keep their art's own proportions, so theirs are fractional.
+ */
+export type BayKind = WindowKind | 'open' | 'deep' | 'cooling' | 'shaft';
+export interface Bay { x: number; y: number; w: number; h: number; kind: BayKind }
+/** Wall skins, in the order the renderer keeps them. A cell's `skin` is the index + 1. */
+const SKIN = { hull: 1, green: 2, brace: 3, deep: 4, service: 5, truss: 6 };
+const LAMP_CYAN: [number, number, number] = [0.6, 1.0, 0.9];
+const LAMP_AMBER: [number, number, number] = [1.0, 0.68, 0.34];
 
 /** Enemy mix for the first biome (share of quantity). Earlier rows get first pick of platforms. */
 const ROSTER = [
@@ -65,11 +77,16 @@ export class Level {
   dist: Uint8Array;
   /** For open cells: distance to the nearest solid cell (capped). */
   open: Uint8Array;
-  /** 1 where the back wall is broken open and the far background shows through. */
+  /** 1 where the back wall is a viewport and the far station shows through. */
   hole: Uint8Array;
+  /** Which wall skin stands behind each cell (index + 1; 0 = default). */
+  skin: Uint8Array;
+  bays: Bay[] = [];
+  /** 1 where a bay covers the back wall, so nothing is hung there. */
+  bayAt: Uint8Array;
   /** 1 where nothing is drawn at all: the open sky above the keep, and the air of open-air rooms. */
   sky: Uint8Array;
-  /** 0..1 moonlight reaching each cell from the open sky. */
+  /** 0..1 light of the far station reaching each cell: full in the open, less through gantry framework and windows. */
   skyLight: Float32Array;
   hasSky = false;
   biome: Biome;
@@ -117,7 +134,7 @@ export class Level {
     this.computeDistances();
     const rng = new Rng(seed * 7919 + 13);
     this.placeMarkers(L.loot, rng);
-    this.carveHoles();
+    this.dressWalls(rng);
     this.placeLightsAndProps(rng);
   }
 
@@ -366,23 +383,122 @@ export class Level {
     this.mobs = this.mobs.filter(m => !spikeKey.has(m.x + ',' + m.y) && Math.hypot(m.x - this.start.x, m.y - this.start.y) > 12);
   }
 
-  /** Breaks in the back wall where the far background shows: blobby noise regions, kept off door thresholds. */
-  private carveHoles() {
-    this.hole = new Uint8Array(this.w * this.h);
-    const salt = this.seed & 0xffff;
+  /**
+   * Chooses what stands behind each room: one wall skin per room, then windows and bays set into it.
+   * A gantry room has no wall at all, only framework, and the far station shows through.
+   */
+  private dressWalls(rng: Rng) {
+    const W = this.w, n = W * this.h;
+    this.hole = new Uint8Array(n);
+    this.skin = new Uint8Array(n);
+    this.bayAt = new Uint8Array(n);
+    const glow = new Float32Array(n);
+    const taken = new Uint8Array(n);
+    const openCell = (i: number) => this.grid[i] === T.Air || this.grid[i] === T.Ladder || this.grid[i] === T.OneWay;
+    const gantries = this.biome.theme === 'ramparts' ? 0.36 : 0.18;
     for (const r of this.rooms) {
-      if (r.type !== 'Combat' && r.type !== 'Corridor' && r.type !== 'Entrance' && r.type !== 'Teleport') continue;
-      if (r.outside) continue; // the rooms inside a turret keep their back wall, so they read as buildings against the sky
-      for (let y = r.y + 1; y < r.y + r.h - 1; y++) {
-        for (let x = r.x + 3; x < r.x + r.w - 3; x++) {
-          const i = y * this.w + x;
-          if (this.grid[i] !== T.Air && this.grid[i] !== T.Ladder && this.grid[i] !== T.OneWay) continue;
-          const n = fbm(x * 0.075, y * 0.1, 3, salt);
-          if (n > 0.585) this.hole[i] = 1;
+      const k = hash2(r.uid, 17, this.seed & 0xffff), k2 = hash2(r.uid, 29, this.seed & 0xffff);
+      const plain = r.type === 'Combat' || r.type === 'Corridor' || r.type === 'Entrance' || r.type === 'Teleport' || r.type === 'Trap';
+      // the service-deck wall is the station's everyday face; the others are districts of it
+      let main = k < 0.56 ? SKIN.service : k < 0.74 ? SKIN.hull : k < 0.87 ? SKIN.brace : SKIN.green;
+      if (r.type === 'CursedTreasure' || r.type === 'EliteRoom') main = SKIN.deep;
+      else if (!plain) main = k < 0.7 ? SKIN.service : SKIN.green;
+      else if (r.arch === 'hall' && k > 0.82) main = SKIN.deep;
+      if (plain && !r.outside && r.type !== 'Entrance' && r.w >= 12 && r.h >= 8 && k2 < gantries) main = SKIN.truss;
+      for (let y = r.y; y < r.y + r.h; y++) {
+        for (let x = r.x; x < r.x + r.w; x++) {
+          const i = y * W + x;
+          this.skin[i] = main;
+          if (main === SKIN.truss && openCell(i)) glow[i] = 0.72;
         }
       }
+      if (r.outside || !plain || main === SKIN.truss) continue; // a turret's rooms keep a plain wall, so they read as buildings
+      const tries = Math.round((r.w * r.h) / 20);
+      for (let t = 0; t < tries; t++) {
+        const roll = rng.next();
+        const kind: BayKind = roll < 0.17 ? 'obs' : roll < 0.32 ? 'ports' : roll < 0.5 ? 'port' : roll < 0.66 ? 'open' : roll < 0.82 ? 'deep' : roll < 0.89 ? 'cooling' : 'shaft';
+        if (kind === 'deep' && main === SKIN.deep) continue;
+        const win = kind === 'obs' || kind === 'ports' || kind === 'port' ? WINDOWS[kind] : null;
+        let bx: number, by: number, bw: number, bh: number;
+        if (win) {
+          bw = win.w / TILE;
+          bh = win.h / TILE;
+          const cw = Math.ceil(bw), ch = Math.ceil(bh);
+          if (r.w < cw + 3 || r.h < ch + 3) continue;
+          const ax = win.at ? win.at[0] / TILE : 0, ay = win.at ? win.at[1] / TILE : 0;
+          const kx0 = Math.ceil((r.x + 1 - ax) / 12), kx1 = Math.floor((r.x + r.w - 1 - bw - ax) / 12);
+          const ky0 = Math.ceil((r.y + 1 - ay) / 7), ky1 = Math.floor((r.y + r.h - 2 - bh - ay) / 7);
+          if (win.at && main === SKIN.service && kx1 >= kx0 && ky1 >= ky0 && rng.chance(0.75)) {
+            // on the wall base's own 12 x 7 lattice the frame's seams meet the wall's
+            bx = rng.int(kx0, kx1) * 12 + ax;
+            by = rng.int(ky0, ky1) * 7 + ay;
+          } else {
+            bx = rng.int(r.x + 1, r.x + r.w - 1 - cw) + (cw - bw) / 2;
+            by = rng.int(r.y + 1, r.y + r.h - 2 - ch) + (ch - bh) / 2;
+          }
+        } else {
+          bw = kind === 'open' ? rng.int(6, 11) : kind === 'deep' ? rng.int(4, 7) : kind === 'cooling' ? 4 : 2;
+          bh = kind === 'open' ? rng.int(4, 6) : kind === 'deep' ? rng.int(3, 4) : kind === 'cooling' ? 5 : rng.int(6, 9);
+          if (r.w < bw + 5 || r.h < bh + 3) continue;
+          bx = rng.int(r.x + 2, r.x + r.w - 3 - bw);
+          by = rng.int(r.y + 1, r.y + r.h - 2 - bh);
+        }
+        const x0 = Math.floor(bx), y0 = Math.floor(by), x1 = Math.ceil(bx + bw) - 1, y1 = Math.ceil(by + bh) - 1;
+        let open = 0, bad = x0 < 2 || y0 < 2 || x1 > W - 3 || y1 > this.h - 3;
+        for (let y = y0 - 1; y <= y1 + 1 && !bad; y++) {
+          for (let x = x0 - 1; x <= x1 + 1; x++) {
+            const i = y * W + x;
+            if (taken[i] || this.sky[i]) { bad = true; break; }
+            if (x >= x0 && x <= x1 && y >= y0 && y <= y1 && openCell(i)) open++;
+          }
+        }
+        if (bad || open < (x1 - x0 + 1) * (y1 - y0 + 1) * (kind === 'open' ? 0.86 : 0.8)) continue;
+        for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) taken[y * W + x] = 1;
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const i = y * W + x;
+            this.bayAt[i] = 1;
+            if (kind === 'open') {
+              this.hole[i] = 1;
+              if (openCell(i)) glow[i] = 0.85;
+            } else if (win) {
+              // light comes in where the cell sits behind glass
+              const fx = (x + 0.5 - bx) * TILE, fy = (y + 0.5 - by) * TILE;
+              if (openCell(i) && win.open.some(o => fx > o[0] - 26 && fx < o[2] + 26 && fy > o[1] - 40 && fy < o[3] + 40)) glow[i] = 0.9;
+            } else this.skin[i] = SKIN.deep;
+          }
+        }
+        this.bays.push({ x: bx, y: by, w: bw, h: bh, kind });
+      }
     }
-    for (let i = 0; i < this.hole.length; i++) if (this.sky[i]) this.hole[i] = 1;
+    for (let i = 0; i < n; i++) if (this.sky[i]) this.hole[i] = 1;
+    this.spreadGlow(glow);
+  }
+
+  /** Adds the far station's light where it gets in indoors: strongest at the opening, fading over a few cells. */
+  private spreadGlow(glow: Float32Array) {
+    const W = this.w, n = W * this.h;
+    const d = new Uint8Array(n).fill(255), src = new Float32Array(n), q = new Int32Array(n);
+    let head = 0, tail = 0;
+    for (let i = 0; i < n; i++) if (glow[i] > 0) { d[i] = 0; src[i] = glow[i]; q[tail++] = i; }
+    if (!tail) return;
+    this.hasSky = true;
+    while (head < tail) {
+      const i = q[head++], di = d[i];
+      if (di >= 4 || (di > 0 && this.grid[i] === T.Wall)) continue;
+      const x = i % W, y = (i / W) | 0;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < this.h - 1 ? i + W : -1]) {
+        if (j < 0 || d[j] !== 255) continue;
+        d[j] = di + 1;
+        src[j] = src[i];
+        q[tail++] = j;
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      if (d[i] === 255) continue;
+      const v = d[i] === 0 ? src[i] : src[i] * (this.grid[i] === T.Wall ? 0.4 : Math.max(0, 0.62 - d[i] * 0.16));
+      if (v > this.skyLight[i]) this.skyLight[i] = v;
+    }
   }
 
   private placeLightsAndProps(rng: Rng) {
@@ -430,12 +546,20 @@ export class Level {
       }
     }
 
-    // moonlight spilling in through the back-wall openings
-    for (let y = 2; y < this.h - 2; y += 3) {
-      for (let x = 2; x < this.w - 2; x += 3) {
-        if (this.hole[y * this.w + x] && !this.sky[y * this.w + x] && this.open[y * this.w + x] >= 2 && hash2(x, y, 33) < 0.5) {
-          this.lights.push({ x: x + 0.5, y: y + 0.5, r: 6.5, color: [0.42, 0.62, 0.95], intensity: 0.34, flicker: false, kind: 'moon' });
-        }
+    // the far station's glow spilling in through the windows and the open bays
+    for (const b of this.bays) {
+      if (b.kind === 'deep' || b.kind === 'cooling' || b.kind === 'shaft') continue;
+      this.lights.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: 4 + b.w * 0.45, color: [0.4, 0.85, 0.8], intensity: b.kind === 'open' ? 0.3 : 0.24, flicker: false, kind: 'moon' });
+    }
+    // the deck's own service strips: a little cyan wherever the floor art carries one (same rule as the chunk painter)
+    const floorShape = (x: number, y: number) =>
+      this.wall(x, y) && !this.wall(x, y - 1) && this.wall(x - 1, y) && this.wall(x + 1, y) && this.wall(x, y + 1) && this.wall(x - 1, y + 1) && this.wall(x + 1, y + 1);
+    for (let y = 2; y < this.h - 2; y++) {
+      for (let x = 3; x < this.w - 3; x += 3) {
+        if (!floorShape(x, y) || !floorShape(x + 1, y) || !floorShape(x + 2, y) || !this.roomOf(x, y - 1)) continue;
+        const hv = hash2(x, y, 301);
+        if (hv >= 0.72) continue;
+        this.lights.push({ x: x + (hv < 0.5 ? 0.84 : 0.3), y: y - 0.15, r: 2.7, color: LAMP_CYAN, intensity: 0.5, flicker: false, kind: 'strip' });
       }
     }
 
@@ -451,7 +575,7 @@ export class Level {
       } else if (m.type === 'Merchant') {
         this.lights.push({ x: cx, y: cy - 2, r: 8, color: [1.0, 0.72, 0.4], intensity: 0.85, flicker: false, kind: 'shop' });
       } else if (m.type === 'ExitDoor' || m.type === 'ExitDoorSealed') {
-        this.lights.push({ x: cx, y: cy - 2, r: 7, color: m.type === 'ExitDoor' ? [0.5, 0.9, 0.8] : [1.0, 0.8, 0.45], intensity: 0.9, flicker: false, kind: 'door' });
+        this.lights.push({ x: cx, y: cy - 2, r: 7, color: m.type === 'ExitDoor' ? [0.5, 0.9, 0.8] : [1.0, 0.8, 0.45], intensity: 0.5, flicker: false, kind: 'door' });
       } else if (m.type === 'Teleporter') {
         this.lights.push({ x: cx, y: cy - 1.6, r: 6, color: [0.35, 0.55, 1.0], intensity: 0.7, flicker: false, kind: 'tele' });
       } else if (m.type === 'HealFountain') {
@@ -463,13 +587,22 @@ export class Level {
     }
   }
 
+  /** No back wall to hang anything on: open sky, a bay or a window, or a gantry room's framework. */
+  private noWall(x: number, y: number): boolean {
+    const i = y * this.w + x;
+    return this.hole[i] === 1 || this.bayAt[i] === 1 || this.skin[i] === SKIN.truss;
+  }
+
   private addTorch(x: number, y: number, col: [number, number, number], r: number, intensity: number) {
     const cx = Math.floor(x), cy = Math.floor(y);
-    if (this.at(cx, cy) !== T.Air) return false;
+    if (this.at(cx, cy) !== T.Air || this.noWall(cx, cy)) return false;
     // two flames side by side only burn the wall out
     if (this.lights.some(l => l.kind === 'torch' && Math.abs(l.x - x) < 4.2 && Math.abs(l.y - y) < 3)) return false;
-    this.lights.push({ x, y, r, color: col, intensity, flicker: true, kind: 'torch' });
-    this.props.push({ kind: 'torch', x, y, variant: 0, flip: false });
+    // most wall lights are cyan service strips; about a third are amber caged lamps
+    const amber = hash2(cx, cy, 5) < 0.36;
+    void col;
+    this.lights.push({ x, y, r: amber ? r : r * 0.92, color: amber ? LAMP_AMBER : LAMP_CYAN, intensity: amber ? intensity : intensity * 0.9, flicker: amber, kind: 'torch' });
+    this.props.push({ kind: 'torch', x, y, variant: amber ? 1 : 0, flip: false });
     return true;
   }
 
@@ -485,7 +618,7 @@ export class Level {
         const tx = x0 + Math.floor(((k + 0.5) / count) * len + rng.range(-1.2, 1.2));
         const ty = y - 2;
         if (tx < x0 || tx >= x0 + len) continue;
-        if (!free(tx, ty) || this.at(tx, ty - 1) !== T.Air || this.at(tx, y - 1) !== T.Air || this.hole[ty * this.w + tx]) continue;
+        if (!free(tx, ty) || this.at(tx, ty - 1) !== T.Air || this.at(tx, y - 1) !== T.Air || this.noWall(tx, ty)) continue;
         if (this.lights.some(l => l.kind === 'torch' && Math.abs(l.x - tx) < 6 && Math.abs(l.y - ty) < 4)) continue;
         if (this.addTorch(tx + 0.5, ty + 0.35, torchCol, rng.range(7.6, 9.0), rng.range(0.95, 1.15))) mark(tx, ty, 1);
       }
@@ -502,7 +635,7 @@ export class Level {
           mark(x, y, 0);
         } else if (h > 0.93) {
           this.props.push({ kind: 'candles', x: x + 0.5, y: y + 1, variant: (h * 7919) | 0, flip: false });
-          this.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.6, color: [1.0, 0.7, 0.36], intensity: 0.55, flicker: true, kind: 'candle' });
+          this.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.6, color: LAMP_CYAN, intensity: 0.5, flicker: false, kind: 'candle' });
           mark(x, y, 1);
         }
       }
@@ -512,7 +645,7 @@ export class Level {
       const bx = x0 + 1 + ((hash2(x0, y, 78) * (len - 2)) | 0);
       let top = y;
       while (top > y - 7 && this.at(bx, top - 1) === T.Air) top--;
-      if (y - top >= 5 && free(bx, top) && free(bx, top + 1) && !this.hole[top * this.w + bx]) {
+      if (y - top >= 5 && free(bx, top) && free(bx, top + 1) && !this.noWall(bx, top) && !this.noWall(bx, top + 2)) {
         this.props.push({ kind: 'banner', x: bx + 0.5, y: top, variant: (hash2(bx, top, 3) * 100) | 0, flip: false });
         mark(bx, top + 1, 1);
       }

@@ -120,7 +120,7 @@ export class Lighting {
     // moonlight under the open sky, sampled smoothly between cell centres
     if (L.hasSky) {
       const S = L.skyLight, cw = L.w, ch = L.h;
-      const MOON = [0.3, 0.4, 0.62];
+      const MOON = [0.3, 0.5, 0.52];
       for (let ty = 0; ty < H; ty++) {
         const fy = (ty + 0.5) / LT - 0.5, y0 = Math.max(0, Math.floor(fy)), y1 = Math.min(ch - 1, y0 + 1), ay = Math.min(1, Math.max(0, fy - y0));
         for (let tx = 0; tx < W; tx++) {
