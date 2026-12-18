@@ -1,15 +1,30 @@
 // The districts, one per depth: what each is built like, and what each looks like.
 //
 // A district is a layout (one of the level generator's styles) and a look. A look is either the station, painted from
-// its art kit, or a place of its own (`wild`): open ground, a cave, a marsh, painted in code from the palettes and
-// habits listed here. Everything that tells one district from another is in this file.
+// its art kit, or a place of its own (`wild`): open ground, a cave, a marsh, each with a ground tileset and an art kit
+// of its own, and painted in code from the palettes and habits listed here wherever a kit is left out. Everything that tells one district from another is in this file.
 
 export type Theme = 'keep' | 'warren' | 'galleries' | 'ramparts' | 'rest' | 'arena';
 export type RGB = [number, number, number];
 /** Things set into a back wall. Windows: `obs`, `ports`, `port`. `open`: a section left open to the far station. */
 export type BayName = 'obs' | 'ports' | 'port' | 'open' | 'deep' | 'cooling' | 'shaft';
 /** Big things that stand behind the action in a place that is not the station. */
-export type FloraKind = 'tree' | 'bush' | 'mangrove' | 'reeds' | 'column' | 'shroom' | 'crystal';
+export type FloraKind = 'tree' | 'bush' | 'mangrove' | 'reeds' | 'column' | 'shroom' | 'crystal' | 'machine' | 'stump' | 'railing';
+
+/**
+ * A place's own art kit (public/assets/places/<id>/kit): the view, the back of a room and the breaches through it, platforms,
+ * ladders, spikes, lights, breakables, hanging growth and the big growth. Sizes are the station kits': 128 px is one cell.
+ */
+export interface PlaceKit {
+  /** The kit's folder under public/. */
+  dir: string;
+  /** The sprites for each kind of big growth, small to large (paths in the kit, no extension). `machine`, `stump` and `railing` exist only as kit art. */
+  growth: Partial<Record<FloraKind, string[]>>;
+  /** Files in lights/: the wall light in the strip colour, the wall light in the caged colour, the hanging light, the floor light. */
+  lights: [string, string, string, string];
+  /** The sizes (cells) its breach frames come in: breaches/<w>x<h>-frame.png with <w>x<h>-opening-mask.png. */
+  breaches: [number, number][];
+}
 
 /** A place that is not the station: what its ground is, what grows on it, and what it is built with. */
 export interface Wild {
@@ -31,6 +46,8 @@ export interface Wild {
    * get one (0 to 1). Each is under a cell wide with a flat top edge, drawn at the tileset's scale. They change nothing but the look.
    */
   patches?: string[]; patchRate?: number;
+  /** The place's art kit. Take the line out and everything but the ground is painted in code again. */
+  kit?: PlaceKit;
   /** What grows: its colours (dark to light), how much of the floor it covers, how tall it stands (px), how far it creeps down faces, and the flowers in it. */
   growth: string[]; cover: number; blades: number; creep: number; flowers: string[];
   /** What hangs under ledges, and under how many of them. */
@@ -42,8 +59,17 @@ export interface Wild {
   /** The colour the station's own fixtures (doors, chests, the waystone) have weathered to here; as dark as the ground. */
   relic: string;
   /** The big growth: how many of each for every 100 cells of floor, how tall (cells), whether it needs the open above it, and the light it gives. */
-  flora: { kind: FloraKind; rate: number; h: [number, number]; sky?: boolean; glow?: RGB }[];
+  /** `span`: how many cells of level floor it needs on each side of where it stands. */
+  flora: { kind: FloraKind; rate: number; h: [number, number]; sky?: boolean; glow?: RGB; span?: number }[];
 }
+
+const three = (name: string) => [1, 2, 3].map(i => `growth/${name}-${i}`);
+const placeKit = (id: string, machine: string, lights: PlaceKit['lights'], growth: PlaceKit['growth']): PlaceKit => ({
+  dir: `assets/places/${id}/kit`, lights, breaches: [[4, 3], [6, 4], [8, 5]],
+  growth: { ...growth, machine: ['set-dressing/' + machine], stump: ['foreground/pipe-stump'], railing: ['foreground/broken-railing'] },
+});
+/** Old machinery left standing in every place: a big machine at the back of a room, a pipe stump, a run of broken railing. */
+const RELICS: Wild['flora'] = [{ kind: 'machine', rate: 1.4, h: [4, 4], span: 2 }, { kind: 'stump', rate: 1.4, h: [2, 2], span: 1 }, { kind: 'railing', rate: 1.4, h: [1.6, 1.6], span: 2 }];
 
 export interface Look {
   id: string;
@@ -103,7 +129,7 @@ const NO_KIT = {
 const HEATH: Look = {
   ...NO_KIT, id: 'heath',
   strip: [1.0, 0.66, 0.32], caged: [1.0, 0.5, 0.22], cagedShare: 0.4,
-  farLight: [1.0, 0.72, 0.46], sky: [0.58, 0.46, 0.38], ambient: [0.5, 0.46, 0.5],
+  farLight: [1.0, 0.72, 0.46], sky: [0.5, 0.47, 0.52], ambient: [0.5, 0.46, 0.5],
   fog: [0xe0a070, 0xa080a0], fogAlpha: 0.45,
   motes: { colors: [0xfff0c8, 0xffe0a0, 0xffffff], rate: 22, vx: [30, 90], vy: [-14, 12], grav: -4, life: 4, size: 0.5, alpha: 0.55 },
   wild: {
@@ -115,7 +141,8 @@ const HEATH: Look = {
     hang: 'roots', hangRate: 0.26,
     wood: ['#573f33', '#6f503c', '#8a6348', '#a57854', '#45322a'], deck: 'plank', ladder: 'wood',
     stain: ['70,110,70', '150,104,70'], rim: '255,224,190', wet: 0, relic: '#3c2e24',
-    flora: [{ kind: 'tree', rate: 5, h: [4.5, 9], sky: true }, { kind: 'bush', rate: 7, h: [1, 1.7] }],
+    flora: [{ kind: 'tree', rate: 5, h: [4.5, 9], sky: true }, { kind: 'bush', rate: 7, h: [1, 1.7] }, ...RELICS],
+    kit: placeKit('heath', 'weather-relay', ['wall-torch-arm', 'wall-torch-cup', 'hanging-iron-lamp', 'floor-campfire'], { tree: three('broadleaf-tree'), bush: three('bush') }),
   },
 };
 
@@ -137,8 +164,10 @@ const HOLLOW: Look = {
     stain: ['50,90,110', '90,70,110'], rim: '190,214,240', wet: 0.1, relic: '#262c3c',
     flora: [
       { kind: 'crystal', rate: 3.2, h: [0.9, 2], glow: [0.45, 0.95, 1.0] }, { kind: 'shroom', rate: 3, h: [1.2, 3.2], glow: [0.76, 0.52, 1.0] },
-      { kind: 'column', rate: 6, h: [1.4, 3.6] },
+      { kind: 'column', rate: 6, h: [1.4, 3.6] }, ...RELICS,
     ],
+    kit: placeKit('hollow', 'extraction-skid', ['wall-cyan-crystals', 'wall-violet-crystals', 'hanging-violet-crystal', 'floor-cyan-mushrooms'],
+      { column: three('stalagmite'), crystal: three('crystal-cluster'), shroom: three('glowing-mushroom') }),
   },
 };
 
@@ -158,7 +187,9 @@ const FEN: Look = {
     hang: 'vines', hangRate: 0.55,
     wood: ['#3a3026', '#4a3c2c', '#5e4c36', '#746042', '#2a221a'], deck: 'log', ladder: 'rope',
     stain: ['60,96,40', '90,70,40'], rim: '196,226,206', wet: 0.75, relic: '#2a3024',
-    flora: [{ kind: 'mangrove', rate: 4.5, h: [4.5, 8.5] }, { kind: 'reeds', rate: 9, h: [1.3, 2.4] }, { kind: 'shroom', rate: 1.2, h: [0.8, 1.5], glow: [0.75, 1.0, 0.45] }],
+    flora: [{ kind: 'mangrove', rate: 4.5, h: [4.5, 8.5] }, { kind: 'reeds', rate: 9, h: [1.3, 2.4] }, { kind: 'shroom', rate: 1.2, h: [0.8, 1.5], glow: [0.75, 1.0, 0.45] }, ...RELICS],
+    kit: placeKit('fen', 'sunken-pump', ['wall-green-jar', 'wall-amber-jar', 'hanging-amber-jar', 'floor-green-jar'],
+      { mangrove: three('dead-mangrove'), reeds: three('reed-bed'), shroom: three('glowing-mushroom') }),
   },
 };
 

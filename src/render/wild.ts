@@ -4,7 +4,7 @@
 
 import { CELL, T } from '../config';
 import { Flora, Level } from '../level/Level';
-import { Wild } from '../level/districts';
+import { PlaceKit, Wild } from '../level/districts';
 import { Rng, RGB, TAU, clamp, fbm, hash2, hexToRgb, lerp, mixRgb, rgbCss, shade } from '../core/util';
 import { Ctx, bristle, blobPath, ctxOf, dab, makeCanvas, painted, roundRect } from './paint';
 import { Drawable, phaseSource, SHAPE, TILE } from './kit';
@@ -176,6 +176,9 @@ function woodMacro(w: Wild, res: number, seed: number): HTMLCanvasElement {
 
 const macros = new Map<string, { ground: HTMLCanvasElement; back: HTMLCanvasElement; wood: HTMLCanvasElement }>();
 
+/** A place's art kit as the painter sees it: what it holds, a picture by its path in the kit, and a breach mask turned into a cut-out. */
+export interface KitArt { def: PlaceKit; art: (file: string) => Drawable; cut: (file: string) => HTMLCanvasElement }
+
 export class WildPainter {
   private ground: CanvasPattern;
   private back: CanvasPattern;
@@ -194,6 +197,7 @@ export class WildPainter {
   constructor(
     private level: Level, private w: Wild, id: string, res: number, private ch: number, private overlay: Overlay,
     private tiles: Drawable | null = null, private shape: (x: number, y: number) => number = () => -1, private patches: Drawable[] = [],
+    private kit: KitArt | null = null,
   ) {
     let m = macros.get(id);
     if (!m) macros.set(id, (m = { ground: groundMacro(w, res, 7101), back: backMacro(w, res, 7102), wood: woodMacro(w, res, 7103) }));
@@ -201,6 +205,11 @@ export class WildPainter {
     const pat = (c: HTMLCanvasElement) => { const p = probe.createPattern(c, 'repeat')!; p.setTransform(scale); return p; };
     this.ground = pat(m.ground);
     this.back = pat(m.back);
+    if (kit) {
+      // the kit's wall behind a room: 12 x 7 cells, seamless, anchored to the world grid
+      this.back = probe.createPattern(kit.art('background/room-back'), 'repeat')!;
+      this.back.setTransform(new DOMMatrix().scale(C / TILE));
+    }
     this.woodPat = pat(m.wood);
     this.rock = pal(w.rock);
     this.growth = pal(w.growth);
@@ -476,6 +485,15 @@ export class WildPainter {
     const r = new Rng(hash2(x, y, 19) * 1e9 + 1);
     const leftEnd = L.at(x - 1, y) !== T.OneWay, rightEnd = L.at(x + 1, y) !== T.OneWay;
     const freeL = leftEnd && !L.wall(x - 1, y), freeR = rightEnd && !L.wall(x + 1, y);
+    if (this.kit) {
+      // the kit's deck: capped where an end hangs free, flush where it meets ground
+      const a = this.kit.art, left = a('traversal/platform-left'), right = a('traversal/platform-right'), K = C / TILE, dh = left.height * K;
+      if (freeL && freeR) {
+        ctx.drawImage(left, 0, 0, TILE / 2, left.height, px, py, C / 2, dh);
+        ctx.drawImage(right, TILE / 2, 0, TILE / 2, right.height, px + C / 2, py, C / 2, dh);
+      } else ctx.drawImage(freeL ? left : freeR ? right : a('traversal/platform-middle'), px, py, C, dh);
+      return;
+    }
     const g = ctx.createLinearGradient(0, py + TH, 0, py + TH + 12);
     g.addColorStop(0, 'rgba(0,0,0,0.42)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -596,7 +614,19 @@ export class WildPainter {
       }
     }
 
-    this.overlay(ctx, X0, Y0, (x, y) => {
+    // the kit's breaches: the wall is cut to the mask and the broken frame laid over the hole
+    if (this.kit) {
+      for (const b of L.bays) {
+        if (b.kind !== 'open' || b.x + b.w < X0 - 1 || b.x > X0 + CH + 1 || b.y + b.h < Y0 - 1 || b.y > Y0 + CH + 1) continue;
+        const name = `breaches/${b.w}x${b.h}`;
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.drawImage(this.kit.cut(name + '-opening-mask'), b.x * C, b.y * C, b.w * C, b.h * C);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(this.kit.art(name + '-frame'), b.x * C, b.y * C, b.w * C, b.h * C);
+      }
+    }
+
+    if (!this.kit) this.overlay(ctx, X0, Y0, (x, y) => {
       const n = fbm(x * 0.11, y * 0.09, 3, 23);
       if (n > 0.58) return `rgba(${w.stain[0]},${clamp((n - 0.58) * 1.8, 0, 0.3)})`;
       if (n < 0.36) return `rgba(${w.stain[1]},${clamp((0.36 - n) * 1.2, 0, 0.18)})`;
@@ -644,6 +674,7 @@ export class WildPainter {
 
   private ladder(ctx: Ctx, x: number, y: number) {
     const px = x * C, py = y * C, W = this.wood;
+    if (this.kit) { ctx.drawImage(this.kit.art('traversal/ladder'), px, py, C, C); return; }
     const r = new Rng(hash2(x, y, 57) * 1e9 + 1);
     if (this.w.ladder === 'rope') {
       // two ropes swinging a little out of true, the same curve from cell to cell
@@ -691,6 +722,21 @@ export class WildPainter {
   // ---- the big growth ------------------------------------------------------------------------------------------------------------
 
   private plant(ctx: Ctx, f: Flora) {
+    const list = this.kit?.def.growth[f.kind];
+    if (list) {
+      // the kit's sprite: the largest that fits the height this one grew to, standing on its bottom centre
+      const imgs = list.map(n => this.kit!.art(n)), K = C / TILE;
+      let img = imgs[0], s = Math.min(1, (f.h * TILE) / img.height);
+      for (const q of imgs) if (q.height <= (f.h + 0.05) * TILE) { img = q; s = 1; }
+      const pw = img.width * K * s, ph = img.height * K * s;
+      ctx.save();
+      ctx.translate(f.x * C, f.y * C);
+      if (f.seed & 1) ctx.scale(-1, 1);
+      ctx.drawImage(img, -pw / 2, -ph, pw, ph);
+      ctx.restore();
+      return;
+    }
+    if (f.kind === 'machine' || f.kind === 'stump' || f.kind === 'railing') return;
     const r = new Rng(f.seed + 1), x = f.x * C, base = f.y * C, h = f.h * C;
     const G = this.growth, W = this.wood;
     ctx.save();

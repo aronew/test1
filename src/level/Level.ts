@@ -578,6 +578,31 @@ export class Level {
         }
         continue;
       }
+      // with an art kit, breaches are its framed ones: whole cells, in the sizes its frames come in
+      for (let t = wild.kit ? Math.round((r.w * r.h) / 26 * wild.breaches) : 0; t > 0; t--) {
+        const [bw, bh] = wild.kit!.breaches[rng.int(0, wild.kit!.breaches.length - 1)];
+        if (r.w < bw + 5 || r.h < bh + 3) continue;
+        const bx = rng.int(r.x + 2, r.x + r.w - 3 - bw), by = rng.int(r.y + 1, r.y + r.h - 2 - bh);
+        let open = 0, bad = false;
+        for (let y = by - 1; y <= by + bh && !bad; y++) {
+          for (let x = bx - 1; x <= bx + bw; x++) {
+            const i = y * W + x;
+            if (taken[i] || this.sky[i] || this.hole[i]) { bad = true; break; }
+            if (x >= bx && x < bx + bw && y >= by && y < by + bh && openCell(i)) open++;
+          }
+        }
+        if (bad || open < bw * bh * 0.75) continue;
+        for (let y = by - 1; y <= by + bh; y++) for (let x = bx - 1; x <= bx + bw; x++) taken[y * W + x] = 1;
+        for (let y = by; y < by + bh; y++) {
+          for (let x = bx; x < bx + bw; x++) {
+            const i = y * W + x;
+            this.bayAt[i] = 1;
+            if (openCell(i)) glow[i] = 0.85;
+          }
+        }
+        this.bays.push({ x: bx, y: by, w: bw, h: bh, kind: 'open' });
+      }
+      if (wild.kit) continue;
       for (let t = Math.floor((r.w * r.h) / 60 * wild.breaches + rng.next()); t > 0; t--) {
         const rx = rng.range(2, 4.2), ry = rng.range(1.4, 2.8);
         if (r.w < rx * 2 + 5 || r.h < ry * 2 + 4) continue;
@@ -624,13 +649,17 @@ export class Level {
         for (const f of wild.flora) {
           acc += f.rate / 100;
           if (hv >= acc) continue;
+          if ((f.kind === 'machine' || f.kind === 'stump' || f.kind === 'railing') && !wild.kit?.growth[f.kind]) break;
+          let wide = true;
+          for (let d = 1; d <= (f.span ?? 0) && wide; d++) for (const ax of [x - d, x + d]) if (this.at(ax, y) !== T.Air || !this.wall(ax, y + 1) || !free(ax, y)) wide = false;
+          if (!wide) break;
           let clear = 0;
           while (clear < f.h[1] + 1 && this.at(x, y - clear) === T.Air) clear++;
           const h = Math.min(clear - 0.3, f.h[0] + (f.h[1] - f.h[0]) * hash2(x, y, 734));
           if (h < f.h[0] || (f.sky && !this.hole[y * W + x])) break;
           this.flora.push({ kind: f.kind, x: x + 0.5, y: y + 1, h, seed: (hv * 1e9) | 0, glow: f.glow });
           if (f.glow) this.lights.push({ x: x + 0.5, y: y + 1 - h * 0.75, r: 3.2 + h, color: f.glow, intensity: 0.6, flicker: false, kind: 'flora' });
-          mark(x, y, f.h[1] > 4 ? 2 : 1);
+          mark(x, y, Math.max(f.span ?? 0, f.h[1] > 4 ? 2 : 1));
           break;
         }
       }

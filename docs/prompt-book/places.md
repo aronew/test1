@@ -1,8 +1,11 @@
 # Emberwake prompt book: the places outside the station
 
-Districts II, III and IV are not the station. They are an open heath at dusk, a cave, and a marsh at night. Their
-ground tilesets have come back and are in the game (piece 1 below, `public/assets/places`); everything else in them
-is brushed in code for now (`src/render/wild.ts`, `src/render/wildart.ts`). This is the brief for
+Districts II, III and IV are not the station. They are an open heath at dusk, a cave, and a marsh at night. All
+eleven pieces below have come back for all three and are in the game: the ground tilesets (`public/assets/places`)
+and a "futuristic industrial" kit for each place (`public/assets/places/<id>/kit`), which took the briefs toward
+old station machinery overgrown by each place. The code-painted versions (`src/render/wild.ts`,
+`src/render/wildart.ts`) are kept as the fallback: take a place's `kit` line out of `src/level/districts.ts` and they
+return. This is the brief for
 painting each one properly, in the same form as the station pages in [README.md](README.md).
 
 The reference images are screenshots of the game before the ground tilesets arrived. They show what goes where and in what colours. The

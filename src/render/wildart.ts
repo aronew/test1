@@ -6,7 +6,7 @@ import * as Phaser from 'phaser';
 import { Look } from '../level/districts';
 import { Rng, RGB, TAU, hexToRgb, lerp, mixRgb, rgbCss, shade } from '../core/util';
 import { Ctx, ROCK, WOOD, bristle, blobPath, ctxOf, dab, makeCanvas, painted, roundRect } from './paint';
-import { PARALLAX, U } from './kit';
+import { PARALLAX, TILE, U, kitImage, placeKey } from './kit';
 
 const W = PARALLAX.w, H = PARALLAX.h;
 
@@ -349,6 +349,12 @@ const views = new Map<string, Backdrop>();
 export function wildBackdrop(scene: Phaser.Scene, look: Look): Backdrop {
   let v = views.get(look.id);
   if (v) return v;
+  if (look.wild?.kit) {
+    // the place's art kit brings its own view, in the same three layers and a front one
+    v = { layers: ['far', 'middle', 'near'].map(n => ({ key: placeKey(look.id, 'parallax/' + n), k: 1 })), front: placeKey(look.id, 'parallax/front') };
+    views.set(look.id, v);
+    return v;
+  }
   const s = VIEWS[look.id] ?? VIEWS.heath;
   const make = (name: string, scale: number, fn: Paint, seed: number) => {
     const c = makeCanvas(W * scale, H * scale), ctx = ctxOf(c);
@@ -540,6 +546,35 @@ export function wildSprites(scene: Phaser.Scene, look: Look): (key: string) => s
       for (let y = 2; y < 48; y += 4) { ctx.beginPath(); ctx.moveTo(6, y + 2); ctx.lineTo(10, y); ctx.stroke(); }
     }, 9);
   }
+  const kit = wild.kit;
+  if (kit && !built.has(id)) {
+    built.add(id);
+    // the art kit's fittings, brought down from 128 px a cell to the size sprites are kept at. They stand on the same
+    // points the painted ones do: wall lights on their middle, what hangs on its top edge, the rest on its bottom edge.
+    const F = U / TILE;
+    const cp = (key: string, file: string) => {
+      if (scene.textures.exists(key)) return;
+      const img = kitImage(scene, placeKey(id, file));
+      const c = makeCanvas(Math.round(img.width * F), Math.round(img.height * F)), ctx = ctxOf(c);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      scene.textures.addCanvas(key, c);
+    };
+    cp(`${id}_lamp0`, 'lights/' + kit.lights[0]);
+    cp(`${id}_lamp1`, 'lights/' + kit.lights[1]);
+    cp(`${id}_lantern`, 'lights/' + kit.lights[2]);
+    cp(`${id}_glow`, 'lights/' + kit.lights[3]);
+    cp(`${id}_chain`, 'lights/cord-segment');
+    cp(`${id}_spikes`, 'traversal/spikes');
+    for (let v = 0; v < 3; v++) cp(`${id}_hang${v}`, `hanging-growth/strip-${v + 1}`);
+    for (const [mine, theirs] of [['crate', 'crate'], ['barrel', 'barrel'], ['urn', 'pot']]) {
+      cp(`${id}_${mine}`, 'breakables/' + theirs);
+      cp(`${id}_${mine}_burst`, `breakables/${theirs}-burst`);
+      cp(`${id}_${mine}_wreck`, `breakables/${theirs}-burst`);
+    }
+    cp(`${id}_bones`, 'breakables/bones');
+    cp(`${id}_rubble`, 'breakables/loose-stones');
+  }
   if (!built.has(id)) {
     built.add(id);
     const lit = [f255(look.strip), f255(look.caged)];
@@ -611,7 +646,12 @@ export function wildSprites(scene: Phaser.Scene, look: Look): (key: string) => s
   }
   const NAMES: Record<string, string> = {
     p_lamp0: `${id}_lamp0`, p_lamp1: `${id}_lamp1`, p_lantern: `${id}_lantern`, p_candles: `${id}_glow`, p_spikes: `${id}_spikes`,
-    p_banner0: `${id}_hang0`, p_banner1: `${id}_hang1`, p_banner2: `${id}_hang2`, p_chain: 'n_rope',
+    p_banner0: `${id}_hang0`, p_banner1: `${id}_hang1`, p_banner2: `${id}_hang2`, p_chain: kit ? `${id}_chain` : 'n_rope',
   };
-  return key => NAMES[key] ?? (scene.textures.exists('n_' + key.slice(2)) ? 'n_' + key.slice(2) : key);
+  // a fitting of the place's own goes before the one every place shares
+  return key => {
+    if (NAMES[key]) return NAMES[key];
+    const name = key.slice(2);
+    return scene.textures.exists(`${id}_${name}`) ? `${id}_${name}` : scene.textures.exists('n_' + name) ? 'n_' + name : key;
+  };
 }

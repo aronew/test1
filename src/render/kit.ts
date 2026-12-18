@@ -2,7 +2,7 @@
 // mitered corner inserts and a few backdrop pieces. The art lives in public/assets/pt; this file is its index.
 
 import * as Phaser from 'phaser';
-import { BIOMES } from '../level/districts';
+import { BIOMES, PlaceKit } from '../level/districts';
 
 const DIR = 'assets/pt/';
 /** Native size of one kit tile, in art pixels. */
@@ -58,6 +58,19 @@ export const PHASES_KEY = 'pt_phases';
 /** The ground tileset of a place that is not the station, if it has one. */
 export const terrainKey = (id: string) => 'place_' + id + '_terrain';
 export const patchKey = (id: string, i: number) => 'place_' + id + '_patch' + i;
+/** The key a file of a place's art kit is loaded under (`file` is its path in the kit, no extension). */
+export const placeKey = (id: string, file: string) => `pk_${id}_${file}`;
+/** Every file the game takes from a place's art kit. */
+export function placeKitFiles(kit: PlaceKit): string[] {
+  const out = ['parallax/far', 'parallax/middle', 'parallax/near', 'parallax/front', 'background/room-back',
+    'traversal/platform-left', 'traversal/platform-middle', 'traversal/platform-right', 'traversal/ladder', 'traversal/spikes',
+    'hanging-growth/strip-1', 'hanging-growth/strip-2', 'hanging-growth/strip-3', 'lights/cord-segment',
+    ...['crate', 'crate-burst', 'barrel', 'barrel-burst', 'pot', 'pot-burst', 'bones', 'loose-stones'].map(n => 'breakables/' + n)];
+  for (const [w, h] of kit.breaches) out.push(`breaches/${w}x${h}-frame`, `breaches/${w}x${h}-opening-mask`);
+  for (const l of kit.lights) out.push('lights/' + l);
+  for (const list of Object.values(kit.growth)) out.push(...list);
+  return out;
+}
 
 // ---- the walls behind the rooms: the Relay Zero window kit's service deck (public/assets/bg) and the districts kit's
 //      four other walls and its open lattice (public/assets/dist). All are seamless and anchored to the world grid. ----
@@ -115,6 +128,7 @@ export function preloadKit(scene: Phaser.Scene) {
     const w = b.look.wild;
     if (w?.terrain) scene.load.image(terrainKey(b.look.id), w.terrain);
     (w?.patches ?? []).forEach((file, i) => scene.load.image(patchKey(b.look.id, i), file));
+    if (w?.kit) for (const file of placeKitFiles(w.kit)) scene.load.image(placeKey(b.look.id, file), `${w.kit.dir}/${file}.png`);
   }
   for (const r of Object.values(RUNS)) scene.load.image(r.key, DIR + r.file);
   for (const c of CORNERS) scene.load.image(cornerKey(c), DIR + 'corners/' + c + '.png');

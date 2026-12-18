@@ -1,0 +1,536 @@
+{
+  "biome": "The Windward Heath",
+  "cell_px": 128,
+  "assets": {
+    "growth/broadleaf-tree-1.png": {
+      "size_px": [
+        518,
+        576
+      ],
+      "alpha": true,
+      "anchor_px": [
+        259,
+        576
+      ],
+      "use": "bottom-centre placement"
+    },
+    "growth/broadleaf-tree-2.png": {
+      "size_px": [
+        806,
+        858
+      ],
+      "alpha": true,
+      "anchor_px": [
+        403,
+        858
+      ],
+      "use": "bottom-centre placement"
+    },
+    "growth/broadleaf-tree-3.png": {
+      "size_px": [
+        1025,
+        1152
+      ],
+      "alpha": true,
+      "anchor_px": [
+        512,
+        1152
+      ],
+      "use": "bottom-centre placement"
+    },
+    "growth/bush-1.png": {
+      "size_px": [
+        181,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        90,
+        128
+      ],
+      "use": "bottom-centre placement"
+    },
+    "growth/bush-2.png": {
+      "size_px": [
+        253,
+        175
+      ],
+      "alpha": true,
+      "anchor_px": [
+        126,
+        175
+      ],
+      "use": "bottom-centre placement"
+    },
+    "growth/bush-3.png": {
+      "size_px": [
+        300,
+        218
+      ],
+      "alpha": true,
+      "anchor_px": [
+        150,
+        218
+      ],
+      "use": "bottom-centre placement"
+    },
+    "traversal/platform-left.png": {
+      "size_px": [
+        128,
+        48
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "use": "sealed station deck with stepped armor; walking line at y=0, 128 px pitch"
+    },
+    "traversal/platform-middle.png": {
+      "size_px": [
+        128,
+        48
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "wrap": [
+        "x"
+      ],
+      "use": "sealed station deck with stepped armor; walking line at y=0, 128 px pitch"
+    },
+    "traversal/platform-right.png": {
+      "size_px": [
+        128,
+        48
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "use": "sealed station deck with stepped armor; walking line at y=0, 128 px pitch"
+    },
+    "traversal/ladder.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "wrap": [
+        "y"
+      ],
+      "use": "station service ladder; repeats at 128 px on Y"
+    },
+    "hanging-growth/strip-1.png": {
+      "size_px": [
+        160,
+        256
+      ],
+      "alpha": true,
+      "anchor_px": [
+        80,
+        0
+      ],
+      "use": "biome growth on damaged ceiling conduit; attach top centre"
+    },
+    "hanging-growth/strip-2.png": {
+      "size_px": [
+        160,
+        320
+      ],
+      "alpha": true,
+      "anchor_px": [
+        80,
+        0
+      ],
+      "use": "biome growth on damaged ceiling conduit; attach top centre"
+    },
+    "hanging-growth/strip-3.png": {
+      "size_px": [
+        160,
+        400
+      ],
+      "alpha": true,
+      "anchor_px": [
+        80,
+        0
+      ],
+      "use": "biome growth on damaged ceiling conduit; attach top centre"
+    },
+    "lights/wall-torch-cup.png": {
+      "size_px": [
+        112,
+        120
+      ],
+      "alpha": true,
+      "anchor_px": [
+        56,
+        60
+      ],
+      "use": "station lamp housing with local emitter colour; use runtime glow"
+    },
+    "lights/wall-torch-arm.png": {
+      "size_px": [
+        112,
+        120
+      ],
+      "alpha": true,
+      "anchor_px": [
+        56,
+        60
+      ],
+      "use": "station lamp housing with local emitter colour; use runtime glow"
+    },
+    "lights/hanging-iron-lamp.png": {
+      "size_px": [
+        104,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        52,
+        0
+      ],
+      "use": "station lamp housing with local emitter colour; use runtime glow"
+    },
+    "lights/floor-campfire.png": {
+      "size_px": [
+        128,
+        96
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        96
+      ],
+      "use": "flat source colour for runtime glow"
+    },
+    "lights/cord-segment.png": {
+      "size_px": [
+        48,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        24,
+        0
+      ],
+      "wrap": [
+        "y"
+      ],
+      "use": "station hanging conduit; repeats at 128 px on Y"
+    },
+    "breakables/crate.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        128
+      ],
+      "use": "biome-specific salvage, same scale and bottom anchor as matching state"
+    },
+    "breakables/crate-burst.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        128
+      ],
+      "use": "biome-specific salvage, same scale and bottom anchor as matching state"
+    },
+    "breakables/barrel.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        128
+      ],
+      "use": "biome-specific salvage, same scale and bottom anchor as matching state"
+    },
+    "breakables/barrel-burst.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        128
+      ],
+      "use": "biome-specific salvage, same scale and bottom anchor as matching state"
+    },
+    "breakables/pot.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        128
+      ],
+      "use": "biome-specific salvage, same scale and bottom anchor as matching state"
+    },
+    "breakables/pot-burst.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        128
+      ],
+      "use": "biome-specific salvage, same scale and bottom anchor as matching state"
+    },
+    "breakables/bones.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        128
+      ]
+    },
+    "breakables/loose-stones.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        128
+      ]
+    },
+    "traversal/spikes.png": {
+      "size_px": [
+        128,
+        128
+      ],
+      "alpha": true,
+      "anchor_px": [
+        64,
+        128
+      ],
+      "use": "station shear mechanism, bottom of one-cell pit"
+    },
+    "background/room-back.png": {
+      "size_px": [
+        1536,
+        896
+      ],
+      "alpha": false,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "wrap": [
+        "x",
+        "y"
+      ],
+      "use": "low-contrast station panels with local weathering; wraps on X and Y"
+    },
+    "breaches/4x3-frame.png": {
+      "size_px": [
+        512,
+        384
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "use": "broken station pressure collar and local growth; use its matching opening mask"
+    },
+    "breaches/4x3-opening-mask.png": {
+      "size_px": [
+        512,
+        384
+      ],
+      "mode": "L",
+      "use": "white removes opaque wall before frame overlay"
+    },
+    "breaches/6x4-frame.png": {
+      "size_px": [
+        768,
+        512
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "use": "broken station pressure collar and local growth; use its matching opening mask"
+    },
+    "breaches/6x4-opening-mask.png": {
+      "size_px": [
+        768,
+        512
+      ],
+      "mode": "L",
+      "use": "white removes opaque wall before frame overlay"
+    },
+    "breaches/8x5-frame.png": {
+      "size_px": [
+        1024,
+        640
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "use": "broken station pressure collar and local growth; use its matching opening mask"
+    },
+    "breaches/8x5-opening-mask.png": {
+      "size_px": [
+        1024,
+        640
+      ],
+      "mode": "L",
+      "use": "white removes opaque wall before frame overlay"
+    },
+    "parallax/far.png": {
+      "size_px": [
+        2048,
+        1024
+      ],
+      "alpha": false,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "wrap": [
+        "x"
+      ],
+      "use": "opaque industrial vista; wrap on X"
+    },
+    "parallax/middle.png": {
+      "size_px": [
+        2048,
+        1024
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "wrap": [
+        "x"
+      ],
+      "use": "background depth layer"
+    },
+    "parallax/near.png": {
+      "size_px": [
+        2048,
+        1024
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "wrap": [
+        "x"
+      ],
+      "use": "background depth layer"
+    },
+    "parallax/front.png": {
+      "size_px": [
+        2048,
+        1024
+      ],
+      "alpha": true,
+      "anchor_px": [
+        0,
+        0
+      ],
+      "wrap": [
+        "x"
+      ],
+      "use": "near-black foreground cabling and broken hardware; clear central 70 percent"
+    },
+    "set-dressing/weather-relay.png": {
+      "size_px": [
+        640,
+        512
+      ],
+      "alpha": true,
+      "anchor_px": [
+        320,
+        512
+      ],
+      "use": "background machinery, no collision; bottom-centre placement"
+    },
+    "foreground/cable-run.png": {
+      "size_px": [
+        640,
+        226
+      ],
+      "alpha": true,
+      "anchor_px": [
+        320,
+        0
+      ],
+      "use": "standalone foreground dressing, no collision"
+    },
+    "foreground/pipe-stump.png": {
+      "size_px": [
+        429,
+        256
+      ],
+      "alpha": true,
+      "anchor_px": [
+        214,
+        256
+      ],
+      "use": "standalone foreground dressing, no collision"
+    },
+    "foreground/broken-railing.png": {
+      "size_px": [
+        640,
+        198
+      ],
+      "alpha": true,
+      "anchor_px": [
+        320,
+        198
+      ],
+      "use": "standalone foreground dressing, no collision"
+    }
+  },
+  "parallax_order": [
+    "far",
+    "middle",
+    "near",
+    "gameplay",
+    "front"
+  ],
+  "suggested_scroll_factors": {
+    "far": 0.12,
+    "middle": 0.3,
+    "near": 0.57,
+    "gameplay": 1.0,
+    "front": 1.15
+  },
+  "anchor_convention": "x right, y down. A bottom-edge anchor uses pixel coordinate equal to the canvas height."
+}

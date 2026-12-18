@@ -128,9 +128,13 @@ A district is one entry in `src/level/districts.ts`: the generator style, and a 
   backdrop scenes, the lamps, the fog and the air. The Transfer Decks and the Ash Pit are station looks.
 - **A place of its own** has a `wild` block. Its ground is its own 47-shape tileset (`terrain`, under
   `public/assets/places`), laid by the same lookup as the station's, with the kit's surface patches scattered along
-  its top edges (`patches`, and `patchRate` for how many floor cells get one). Everything else is brushed in code:
-  `src/render/wild.ts` paints the grass that stands on the ground and what hangs under it, the platforms, ladders,
-  the backs of rooms and the big growth (trees, mangroves, reeds, stalagmites, crystals, mushrooms) straight onto
+  its top edges (`patches`, and `patchRate` for how many floor cells get one). The rest comes from the place's art
+  kit (`kit`, under `public/assets/places/<id>/kit`): the view in four layers, the wall behind a room and the framed
+  breaches through it, platforms, ladders, spikes, lights, breakables, hanging growth, the big growth (trees,
+  mangroves, reeds, stalagmites, crystals, mushrooms) and old machinery left standing. Only the grass on the ground
+  and what hangs under ledges are still brushed on in code. Take a place's `kit` line out and all of that is painted
+  in code instead:
+  `src/render/wild.ts` paints the platforms, ladders, the backs of rooms and the big growth straight onto
   the level, and `src/render/wildart.ts` paints its sky and far
   country in three layers, something in front of the playfield, and its own lamps, hanging things, breakables and
   spikes. The `wild` block is what to change: the ground tileset (take the `terrain` line out and the ground is
@@ -140,8 +144,9 @@ A district is one entry in `src/level/districts.ts`: the generator style, and a 
   The station's own fixtures (doors, chests, the waystone, the fountain) stand in these places too, weathered to the
   place's colour (`relic`).
 
-Apart from their ground, these three places are a first pass, painted in code. `docs/prompt-book/places.md` has a
-brief for each, so a painted kit can take its place piece by piece.
+The kits were made from the briefs in `docs/prompt-book/places.md`, which also says where each piece plugs in. The
+kits' foreground cable runs are not used (no hanging wires), and the station's own doors, chests and waystone still
+serve in all three places.
 
 Blood, the hero, the foes and the things you pick up keep their own colours everywhere. How pure each layout style
 is, and how many fight rooms it gets, is `THEMES` in `tools/levelkit/scripts/themes.js` (`npm run levelkit` after
@@ -281,6 +286,7 @@ at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?dep
 |---|---|---|
 | `public/assets/pt` | Pressure Transfer: a 47-shape blob tileset (128 px tiles, four finishes), surface runs, corner inserts, backdrop pieces | all terrain; the exit hatch, airlock, cooling bays and shafts |
 | `public/assets/places` | Three Biomes: a 47-shape blob tileset in four finishes for each of the heath, the hollows and the fen, and three surface patches for each | the ground of districts II to IV; the patches lie along its top edges |
+| `public/assets/places/<id>/kit` | Futuristic industrial kit for each of the three places: four parallax layers, a seamless room wall, breach frames in three sizes with masks, platform and ladder pieces, spikes, four lights and a cord, breakables with burst frames, three hanging strips, nine growth sprites, a machine, a pipe stump and a broken railing | everything in districts II to IV except the ground |
 | `public/assets/bg` | Relay Zero window kit: a seamless 12 x 7 cell wall base, two window frames and their masks | the main indoor wall; observation windows, triple ports and single portholes cut into any wall |
 | `public/assets/par` | Relay Zero open-deck parallax: one far layer, and a mid and near layer for each of two scenes | the far station, at the kit's scroll factors (0.13, 0.34, 0.61) |
 | `public/assets/dist` | Relay Zero districts and openings: four more wall bases, the gantry lattice, open-bay frames in three sizes with masks, a 9-slice recess frame | one wall per room; gantry rooms; open bays; machinery recesses |
