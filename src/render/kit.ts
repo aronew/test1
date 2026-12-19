@@ -63,6 +63,11 @@ export const groundKey = (file: string) => 'ground_' + file;
 /** The key a file of a place's art kit is loaded under (`file` is its path in the kit, no extension). */
 export const placeKey = (id: string, file: string) => `pk_${id}_${file}`;
 /** Every file the game takes from a place's art kit. */
+/** The heights (cells) a kit's gates and breakable walls come in, a breakable wall's states, and its loose pieces. */
+export const GATE_SIZES = [3, 4, 5], WALL_STATES = ['intact', 'cracked', 'broken'], WALL_DEBRIS = 6;
+/** The gate's housings are 29 px deep at 128 px a cell. */
+export const HOUSING = 29 / 128;
+
 export function placeKitFiles(kit: PlaceKit): string[] {
   const out = ['parallax/far', 'parallax/middle', 'parallax/near', 'parallax/front', 'background/room-back',
     'traversal/platform-left', 'traversal/platform-middle', 'traversal/platform-right', 'traversal/ladder', 'traversal/spikes',
@@ -71,6 +76,11 @@ export function placeKitFiles(kit: PlaceKit): string[] {
   for (const m of kit.middles) if (m.file !== 'platform-middle') out.push('traversal/' + m.file);
   for (const win of kit.windows) out.push(...['frame', 'glass', 'opening-mask'].map(p => `windows/${win.name}-${p}`));
   if (kit.door) out.push('doors/door-open', 'doors/leaf-left', 'doors/leaf-right', 'doors/opening-mask');
+  if (kit.walls) {
+    for (const n of GATE_SIZES) out.push(`gate/${n}-cells/upper-blade`, `gate/${n}-cells/lower-blade`, ...WALL_STATES.map(s => `breakable/${n}-cells/${s}`));
+    out.push('gate/ceiling-housing', 'gate/floor-housing');
+    for (let k = 1; k <= WALL_DEBRIS; k++) out.push(`breakable/debris-0${k}`);
+  }
   for (const [w, h] of kit.breaches) out.push(`breaches/${w}x${h}-frame`, `breaches/${w}x${h}-opening-mask`);
   for (const l of kit.lights) out.push('lights/' + l);
   for (const list of Object.values(kit.growth)) out.push(...list);

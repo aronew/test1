@@ -10,7 +10,7 @@ import { KNACKS } from './perks';
 import { save } from './save';
 import { boon, forSale, gearOpen, knackOpen } from './unlocks';
 import { Card, clock } from '../ui/hud';
-import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway, washedTexture } from '../render/kit';
+import { ANCHOR, DRESS, GATE_SIZES, HATCH_OPEN, HOUSING, U, WALL_DEBRIS, basinBox, doorway, washedTexture } from '../render/kit';
 import { DOOR_FRAMES, wildSprites } from '../render/wildart';
 import type { Gate } from '../level/Level';
 import type { RGB } from '../level/districts';
@@ -35,9 +35,22 @@ interface Thing {
   gate: Gate | null;
   /** A place's own sliding door: the textures it steps through, how far open it is (0 to 1), and whether it is opening. */
   door?: { key: string; k: number; want: boolean };
+  /** A gate in a place's own art (see Slide). */
+  slide?: Slide;
   /** The stats a Mark offers. */
   offer: Stat[];
 }
+/**
+ * A gate in a place's own art: two blades that meet across the doorway and slide apart into the ceiling and the floor,
+ * cut off where they go into the stone. `k` is how far open it is (0 shut, 1 open) and `want` where it is going. An
+ * `auto` gate stands in a plain doorway, opens as anyone comes near and never blocks the way.
+ */
+interface Slide { imgs: Phaser.GameObjects.Image[]; up: Phaser.GameObjects.Image; lo: Phaser.GameObjects.Image; x: number; y0: number; h: number; th: number; tw: number; k: number; want: number; auto: boolean; seen: boolean }
+/** The kit's art comes in a few heights; a doorway of another height takes the nearest, stretched to fit. */
+const gateSize = (h: number) => GATE_SIZES.reduce((a, b) => (Math.abs(b - h) < Math.abs(a - h) ? b : a));
+/** An automatic gate opens for the hero this near (cells), or for an awake mob this near, and shuts again past the second. */
+const SIDE_OPEN = [3.2, 2.6], SIDE_SHUT = [4.2, 3.4];
+
 interface Offer { item: string; name: string; blurb: string; price: number; tint: number }
 interface Shard { img: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; t: number; rest: boolean }
 /** A lamp's glow: an additive halo that hums, and for the bigger lamps a little moving light of its own. */
@@ -74,7 +87,12 @@ export class Pickups {
   private cullT = 0;
   private teles: Thing[] = [];
   private spikeHurtT = 0;
-  private secrets: { gate: Gate; img: Phaser.GameObjects.Image }[] = [];
+  /** A walled-up way. In a place's own art (`key`) it cracks at the first blow and breaks at the next. */
+  private secrets: { gate: Gate; img: Phaser.GameObjects.Image; hits?: number; at?: number; key?: string }[] = [];
+  private slides: Slide[] = [];
+  /** What is left standing of the broken walls. */
+  private wrecks: Phaser.GameObjects.Image[] = [];
+  private placeId: string | null = null;
   /** A dressing texture in this district's colours. */
   private wtex: (key: string) => string = k => k;
   private chips = BREAK_TINT;
@@ -82,7 +100,7 @@ export class Pickups {
   private ftex: (key: string) => string = k => k;
   private lampTint: [number, number] = [0x8ff5dc, 0xffb65a];
   /** An arena's doors: open until the fight starts, shut until it is won. */
-  private arenaGates: { gate: Gate; img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image }[] = [];
+  private arenaGates: { gate: Gate; img: Phaser.GameObjects.Image | null; glow: Phaser.GameObjects.Image; slide?: Slide }[] = [];
   private denyT = 0;
   onExit: (() => void) | null = null;
   onTeleport: (() => void) | null = null;
@@ -103,6 +121,7 @@ export class Pickups {
     const own = look.wild ? wildSprites(scene, look) : null;
     const relic = look.wild?.relic;
     const placeDoor = own && look.wild?.kit?.door && scene.textures.exists(`${look.id}_door0`) ? `${look.id}_door` : null;
+    const pw = this.placeId = own && look.wild?.kit?.walls && scene.textures.exists(`${look.id}_gateU${GATE_SIZES[0]}`) ? look.id : null;
     const ftex = this.ftex = relic ? (key: string) => washedTexture(scene, key, relic, 0.8) : (key: string) => key;
     this.chips = own ? WILD_BREAK_TINT : BREAK_TINT;
     const wtex = this.wtex = own ?? ((key: string) => washedTexture(scene, key, look.wash, look.washAmt, look.tone));
@@ -203,6 +222,28 @@ export class Pickups {
     // a cracked bulkhead for the walled-up doorway
     for (const g of L.gates) {
       const hCells = g.y1 - g.y0 + 1;
+      if (pw) {
+        // the place's own: its breakable wall for the walled-up way, its gate for the rest
+        if (g.kind === 'secret') {
+          const n = gateSize(hCells), key = `${pw}_wall${n}_`;
+          const gi = scene.add.image(g.x * CELL, g.y0 * CELL, key + 'intact').setOrigin(0).setScale(PS, (PS * hCells) / n).setDepth(DEPTH.frontWall + 0.1);
+          this.secrets.push({ gate: g, img: gi, hits: 0, at: -9, key });
+          continue;
+        }
+        const s = this.slide(pw, g.x, g.y0, hCells, g.kind === 'arena', false);
+        if (g.kind === 'arena') {
+          const glow = img('glow', g.x + 0.5, (g.y0 + g.y1 + 1) / 2, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(GATE_TINT.arena).setScale(0.8, 2.2).setAlpha(0.5).setVisible(false);
+          this.arenaGates.push({ gate: g, img: null, glow, slide: s });
+          continue;
+        }
+        // where the blades meet, a light in the colour of what opens it
+        const seam = img('glow', g.x + 0.5, g.y0 + hCells / 2, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(GATE_TINT[g.kind]).setScale(g.kind === 'lock' ? 0.42 : 0.6).setAlpha(0.6);
+        const t = this.thing('gate', g.x + 0.5, g.y1 + 1, [seam]);
+        t.gate = g;
+        t.slide = s;
+        this.things.push(t);
+        continue;
+      }
       const art = g.kind === 'secret' ? 'secret' : 'lock';
       const key = `gate_${art}_${hCells}`;
       if (!scene.textures.exists(key)) scene.textures.addCanvas(key, doorway(scene, art, hCells, U));
@@ -220,6 +261,8 @@ export class Pickups {
         this.things.push(t);
       } else this.secrets.push({ gate: g, img: gi });
     }
+    // and a gate of its own in some of the plain doorways between rooms
+    if (pw) for (const d of L.sideDoors) this.slide(pw, d.x, d.y0, d.y1 - d.y0 + 1, false, true);
     // an arena holds nothing but what waits in it
     if (L.boss) return;
     // a rest stop holds no Marks of its own and hands out no weapons; the Stoker waits just inside its door
@@ -322,13 +365,35 @@ export class Pickups {
     this.things.push(t);
   }
 
+  /** A gate in the place's own art, shut or open, at column x from row y0 down, h cells. */
+  private slide(id: string, x: number, y0: number, h: number, open: boolean, auto: boolean): Slide {
+    const scene = this.w.scene, n = gateSize(h), sy = (PS * h) / n;
+    const up = scene.add.image(x * CELL, y0 * CELL, `${id}_gateU${n}`).setOrigin(0).setScale(PS, sy).setDepth(DEPTH.interact + 0.2);
+    const lo = scene.add.image(x * CELL, y0 * CELL, `${id}_gateL${n}`).setOrigin(0).setScale(PS, sy).setDepth(DEPTH.interact + 0.2);
+    const ceil = scene.add.image(x * CELL, (y0 - HOUSING) * CELL, `${id}_gateCeil`).setOrigin(0).setScale(PS).setDepth(DEPTH.frontWall + 0.2);
+    const floor = scene.add.image(x * CELL, (y0 + h) * CELL, `${id}_gateFloor`).setOrigin(0).setScale(PS).setDepth(DEPTH.frontWall + 0.2);
+    const k = open ? 1 : 0;
+    const s: Slide = { imgs: [up, lo, ceil, floor], up, lo, x, y0, h, th: up.frame.height, tw: up.frame.width, k, want: k, auto, seen: true };
+    this.slides.push(s);
+    this.setSlide(s);
+    return s;
+  }
+
+  /** Draws a gate as far open as it is: each blade moved half the doorway and cut where it goes into the stone. */
+  private setSlide(s: Slide) {
+    const e = s.k * s.k * (3 - 2 * s.k), cut = e * s.th, half = (s.h * CELL) / 2, shut = s.seen && e < 0.995;
+    s.up.setCrop(0, cut, s.tw, s.th - cut).setY(s.y0 * CELL - e * half).setVisible(shut);
+    s.lo.setCrop(0, 0, s.tw, s.th - cut).setY(s.y0 * CELL + half + e * half).setVisible(shut);
+  }
+
   /** Shuts or opens an arena's doors. */
   arena(closed: boolean) {
     const w = this.w, fx = w.fx;
     for (const a of this.arenaGates) {
       const g = a.gate;
       if (closed) w.level.closeGate(g); else w.level.openGate(g);
-      a.img.setVisible(closed);
+      if (a.slide) a.slide.want = closed ? 0 : 1;
+      else a.img!.setVisible(closed);
       a.glow.setVisible(closed);
       const gx = (g.x + 0.5) * CELL;
       for (let y = g.y0; y <= g.y1; y++) fx.sparks(gx, (y + 0.5) * CELL, 0, closed ? 1 : -1, 6, lerpTint(GATE_TINT.arena), 0.7);
@@ -460,9 +525,41 @@ export class Pickups {
     let any = false;
     const fx = this.w.fx;
     for (let i = this.secrets.length - 1; i >= 0; i--) {
-      const g = this.secrets[i].gate;
+      const sc = this.secrets[i], g = sc.gate;
       if (g.x + 1 < x0 || g.x > x1 || g.y1 + 1 < y0 || g.y0 > y1) continue;
       any = true;
+      if (sc.key) {
+        // one blow cracks it; the next, a moment later, brings it down and leaves the stubs at top and bottom
+        if (this.w.time - sc.at! < 0.25) continue;
+        sc.at = this.w.time;
+        const px = (g.x + 0.5) * CELL, mid = ((g.y0 + g.y1 + 1) / 2) * CELL, rk = this.w.level.look.wild?.rock ?? ['#7a7f90', '#8a8f98', '#7a7f90', '#8a8f98'];
+        const chip = parseInt(rk[2].slice(1), 16), dustTint = parseInt(rk[3].slice(1), 16);
+        if (sc.hits === 0) {
+          sc.hits = 1;
+          sc.img.setTexture(sc.key + 'cracked');
+          fx.debris(px, mid, 6, chip, 1);
+          fx.dust(px, mid, 6, dir, 1.2, dustTint);
+          fx.sparks(px, mid, dir, -0.3, 6, 0xffe0b0, 0.6);
+          fx.shake(0.22);
+          fx.hitstop(0.04);
+          this.w.sfx.play('clang', 0.7, 0.75);
+          this.w.hud.toast('It cracks.', 1.6);
+          continue;
+        }
+        sc.img.setTexture(sc.key + 'broken');
+        this.wrecks.push(sc.img);
+        this.w.level.openGate(g);
+        const id = this.placeId!;
+        fx.rubble(Array.from({ length: WALL_DEBRIS }, (_, k) => `${id}_debris${k + 1}`), px, g.y0 * CELL, (g.y1 - g.y0 + 1) * CELL, 9, dir, PS);
+        for (let y = g.y0; y <= g.y1; y++) fx.dust(px, (y + 0.5) * CELL, 4, dir, 1.6, dustTint);
+        fx.sparks(px, (g.y1 - 0.5) * CELL, dir, -0.4, 10, 0xffe0b0, 0.8);
+        fx.shake(0.5);
+        fx.hitstop(0.07);
+        this.w.sfx.play('slam', 0.9, 1.1);
+        this.w.hud.toast('A walled-up way.', 2.4);
+        this.secrets.splice(i, 1);
+        continue;
+      }
       this.w.level.openGate(g);
       for (let y = g.y0; y <= g.y1; y++) {
         const px = (g.x + 0.5) * CELL, py = (y + 0.5) * CELL;
@@ -594,6 +691,7 @@ export class Pickups {
       }
       t.used = true;
       w.level.openGate(t.gate!);
+      if (t.slide) t.slide.want = 1;
       const gx = t.x * CELL, glint = lerpTint(GATE_TINT[kind]);
       for (let y = t.gate!.y0; y <= t.gate!.y1; y++) fx.sparks(gx, (y + 0.5) * CELL, 0, -1, 5, glint, 0.6);
       fx.dust(gx, t.y * CELL, 8, 0, 1.4, 0x6a6a74);
@@ -863,6 +961,28 @@ export class Pickups {
   update(dt: number) {
     const w = this.w, p = w.player, b = p.body, L = w.level, fx = w.fx, time = w.time;
 
+    // the place's gates: the automatic ones open for whoever comes near, and shut once nobody is in the doorway
+    for (const s of this.slides) {
+      // only the ones near the hero are drawn
+      const seen = Math.abs(b.x - s.x) < 34 && Math.abs(b.y - s.y0) < 22;
+      if (seen !== s.seen) { s.seen = seen; s.imgs[2].setVisible(seen); s.imgs[3].setVisible(seen); this.setSlide(s); }
+      if (s.auto) {
+        const cx = s.x + 0.5, open = s.k > 0 ? 1 : 0;
+        const near = (x: number, y: number, r: number) => Math.abs(x - cx) < r && y > s.y0 - 0.5 && y - 1.8 < s.y0 + s.h + 0.5;
+        let want = 0;
+        if (Math.abs(b.x - cx) < 40) {
+          if (!p.dead && near(b.x, b.y, open ? SIDE_SHUT[0] : SIDE_OPEN[0])) want = 1;
+          else for (const e of w.enemies) if (!e.dead && e.awake && near(e.body.x, e.body.y, open ? SIDE_SHUT[1] : SIDE_OPEN[1])) { want = 1; break; }
+        }
+        if (want !== s.want && Math.abs(b.x - cx) < 16 && Math.abs(b.y - s.y0) < 10) w.sfx.play('door', want ? 0.22 : 0.16, want ? 1.6 : 1.3);
+        s.want = want;
+      }
+      if (s.k !== s.want) {
+        s.k = s.want > s.k ? Math.min(s.want, s.k + dt / 0.3) : Math.max(s.want, s.k - dt / 0.45);
+        this.setSlide(s);
+      }
+    }
+
     // shards fall, settle, then fly to the hero
     for (let i = this.shards.length - 1; i >= 0; i--) {
       const s = this.shards[i];
@@ -1053,6 +1173,8 @@ export class Pickups {
 
   destroy() {
     for (const t of this.things) { t.imgs.forEach(i => i.destroy()); t.icon?.destroy(); t.halo?.destroy(); }
+    for (const s of this.slides) s.imgs.forEach(i => i.destroy());
+    for (const i of this.wrecks) i.destroy();
     for (const s of this.shards) s.img.destroy();
     for (const f of this.flames) f.halo.destroy();
     for (const b of this.breakables) b.img.destroy();

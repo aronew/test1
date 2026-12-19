@@ -1,0 +1,444 @@
+{
+  "biome": "Drowned Fen",
+  "cell_px": 128,
+  "variants": {
+    "3": {
+      "opening_px": [
+        128,
+        384
+      ],
+      "upper_closed_xy": [
+        0,
+        0
+      ],
+      "lower_closed_xy": [
+        0,
+        192
+      ],
+      "upper_retracted_xy": [
+        0,
+        -192
+      ],
+      "lower_retracted_xy": [
+        0,
+        384
+      ],
+      "ceiling_housing_xy": [
+        0,
+        -29
+      ],
+      "floor_housing_xy": [
+        0,
+        384
+      ],
+      "preview_frames": [
+        "closed",
+        "half-open",
+        "open"
+      ]
+    },
+    "4": {
+      "opening_px": [
+        128,
+        512
+      ],
+      "upper_closed_xy": [
+        0,
+        0
+      ],
+      "lower_closed_xy": [
+        0,
+        256
+      ],
+      "upper_retracted_xy": [
+        0,
+        -256
+      ],
+      "lower_retracted_xy": [
+        0,
+        512
+      ],
+      "ceiling_housing_xy": [
+        0,
+        -29
+      ],
+      "floor_housing_xy": [
+        0,
+        512
+      ],
+      "preview_frames": [
+        "closed",
+        "half-open",
+        "open"
+      ]
+    },
+    "5": {
+      "opening_px": [
+        128,
+        640
+      ],
+      "upper_closed_xy": [
+        0,
+        0
+      ],
+      "lower_closed_xy": [
+        0,
+        320
+      ],
+      "upper_retracted_xy": [
+        0,
+        -320
+      ],
+      "lower_retracted_xy": [
+        0,
+        640
+      ],
+      "ceiling_housing_xy": [
+        0,
+        -29
+      ],
+      "floor_housing_xy": [
+        0,
+        640
+      ],
+      "preview_frames": [
+        "closed",
+        "half-open",
+        "open"
+      ]
+    }
+  },
+  "assets": {
+    "breakable/debris-01.png": {
+      "size_px": [
+        64,
+        64
+      ],
+      "anchor_px": [
+        32,
+        32
+      ]
+    },
+    "breakable/debris-02.png": {
+      "size_px": [
+        64,
+        64
+      ],
+      "anchor_px": [
+        32,
+        32
+      ]
+    },
+    "breakable/debris-03.png": {
+      "size_px": [
+        64,
+        64
+      ],
+      "anchor_px": [
+        32,
+        32
+      ]
+    },
+    "breakable/debris-04.png": {
+      "size_px": [
+        64,
+        64
+      ],
+      "anchor_px": [
+        32,
+        32
+      ]
+    },
+    "breakable/debris-05.png": {
+      "size_px": [
+        64,
+        64
+      ],
+      "anchor_px": [
+        32,
+        32
+      ]
+    },
+    "breakable/debris-06.png": {
+      "size_px": [
+        64,
+        64
+      ],
+      "anchor_px": [
+        32,
+        32
+      ]
+    },
+    "gate/ceiling-housing.png": {
+      "size_px": [
+        128,
+        29
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/floor-housing.png": {
+      "size_px": [
+        128,
+        29
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/3-cells/closed.png": {
+      "size_px": [
+        128,
+        384
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/3-cells/half-open.png": {
+      "size_px": [
+        128,
+        384
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/3-cells/open.png": {
+      "size_px": [
+        128,
+        384
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/3-cells/upper-blade.png": {
+      "size_px": [
+        128,
+        192
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/3-cells/lower-blade.png": {
+      "size_px": [
+        128,
+        192
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "breakable/3-cells/intact.png": {
+      "size_px": [
+        128,
+        384
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "breakable/3-cells/cracked.png": {
+      "size_px": [
+        128,
+        384
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "breakable/3-cells/broken.png": {
+      "size_px": [
+        128,
+        384
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/4-cells/closed.png": {
+      "size_px": [
+        128,
+        512
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/4-cells/half-open.png": {
+      "size_px": [
+        128,
+        512
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/4-cells/open.png": {
+      "size_px": [
+        128,
+        512
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/4-cells/upper-blade.png": {
+      "size_px": [
+        128,
+        256
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/4-cells/lower-blade.png": {
+      "size_px": [
+        128,
+        256
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "breakable/4-cells/intact.png": {
+      "size_px": [
+        128,
+        512
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "breakable/4-cells/cracked.png": {
+      "size_px": [
+        128,
+        512
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "breakable/4-cells/broken.png": {
+      "size_px": [
+        128,
+        512
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/5-cells/closed.png": {
+      "size_px": [
+        128,
+        640
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/5-cells/half-open.png": {
+      "size_px": [
+        128,
+        640
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/5-cells/open.png": {
+      "size_px": [
+        128,
+        640
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/5-cells/upper-blade.png": {
+      "size_px": [
+        128,
+        320
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "gate/5-cells/lower-blade.png": {
+      "size_px": [
+        128,
+        320
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "breakable/5-cells/intact.png": {
+      "size_px": [
+        128,
+        640
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "breakable/5-cells/cracked.png": {
+      "size_px": [
+        128,
+        640
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    },
+    "breakable/5-cells/broken.png": {
+      "size_px": [
+        128,
+        640
+      ],
+      "anchor_px": [
+        0,
+        0
+      ]
+    }
+  },
+  "gate_trigger_suggestion": {
+    "type": "player_proximity",
+    "sides": "both",
+    "approach_px": 128
+  },
+  "axis": "+x right, +y down",
+  "draw_order": [
+    "moving_gate_blades",
+    "terrain",
+    "fixed_housings"
+  ]
+}

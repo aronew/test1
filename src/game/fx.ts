@@ -36,7 +36,7 @@ class Particle {
   easeOut = false;
 }
 
-interface Gib { img: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; vr: number; life: number; rest: boolean; bleed: number; r: number }
+interface Gib { img: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; vr: number; life: number; rest: boolean; bleed: number; r: number; stone?: boolean }
 interface Pulse { x: number; y: number; r: number; color: number; intensity: number; life: number; max: number }
 interface Num { txt: Phaser.GameObjects.Text; life: number; max: number; x: number; y: number; vx: number; vy: number; scale: number }
 
@@ -357,6 +357,16 @@ export class Fx {
     while (this.gibs.length > 90) this.gibs.shift()!.img.destroy();
   }
 
+  /** Loose pieces of something broken down (the keys of its debris sprites), thrown out along `dir` from a column of `h` px; they bounce, settle and fade. */
+  rubble(keys: string[], x: number, y: number, h: number, n: number, dir: number, scale: number) {
+    for (let i = 0; i < n; i++) {
+      const px = x + rnd(-12, 12), py = y + rnd(0.1, 0.9) * h;
+      const img = this.scene.add.image(px, py, pick(keys)).setScale(scale * rnd(0.8, 1.15)).setRotation(rnd(0, TAU)).setDepth(DEPTH.corpses);
+      this.gibs.push({ img, x: px, y: py, vx: dir * rnd(140, 520) + rnd(-90, 90), vy: -rnd(120, 480), vr: rnd(-12, 12), life: rnd(4, 7), rest: false, bleed: 0, r: 8, stone: true });
+    }
+    while (this.gibs.length > 90) this.gibs.shift()!.img.destroy();
+  }
+
   // ---- update ------------------------------------------------------------------------------------------------------------
 
   private solidPx(x: number, y: number) {
@@ -488,7 +498,7 @@ export class Fx {
         const landing = g.vy > 0 && (this.solidPx(g.x, ny + g.r) || (Math.floor((g.y + g.r) / CELL) < cy && L.oneWayTop(Math.floor(g.x / CELL), cy)));
         if (landing || (g.vy < 0 && this.solidPx(g.x, ny - g.r))) {
           if (g.vy > 0) {
-            if (g.vy > 260) this.bleed(g.x, g.y, 2, 120);
+            if (g.vy > 260 && !g.stone) this.bleed(g.x, g.y, 2, 120);
             g.vy *= -0.3;
             g.vx *= 0.6;
             g.vr *= 0.5;

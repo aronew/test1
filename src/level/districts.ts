@@ -36,6 +36,13 @@ export interface PlaceKit {
   windows: { name: string; w: number; h: number }[]; windowShare: number;
   /** Whether the kit has its own door (doors/: an open frame, two leaves and the doorway's mask, 2 x 3 cells) for the way out. */
   door: boolean;
+  /**
+   * Whether the kit has its own gates and breakable walls (gate/, breakable/: one cell wide, 3, 4 and 5 cells tall). The
+   * locked and paid gates are then its gate, whose two blades slide into the ceiling and the floor when it opens; the
+   * walled-up way is its breakable wall, which cracks at the first blow and breaks at the second; and `sideDoorShare`
+   * of the plain doorways between rooms get a gate of their own that opens as anyone comes near and never blocks.
+   */
+  walls: boolean; sideDoorShare: number;
 }
 
 /** A place that is not the station: what its ground is, what grows on it, and what it is built with. */
@@ -98,6 +105,7 @@ const placeKit = (id: string, machine: string, lights: PlaceKit['lights'], growt
   dir: `assets/places/${id}/kit`, lights, breaches: [[4, 3], [6, 4], [8, 5]],
   middles: [{ file: 'platform-middle', share: 0 }, { file: 'platform-middle-reinforced', share: 0.25 }, { file: 'platform-middle-collar', share: 0.15 }],
   windows: [{ name: 'observation', w: 4, h: 2 }, { name: 'inspection', w: 2, h: 2 }], windowShare: 0.45, door: true,
+  walls: true, sideDoorShare: 0.5,
   growth: { ...growth, machine: ['set-dressing/' + machine], stump: ['foreground/pipe-stump'], railing: ['foreground/broken-railing'] },
 });
 /** Old machinery left standing in every place: a big machine at the back of a room, a pipe stump, a run of broken railing. */

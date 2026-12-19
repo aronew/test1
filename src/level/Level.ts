@@ -102,6 +102,8 @@ export class Level {
   /** How this level is painted and lit: its district's look. */
   look!: Look;
   gates: Gate[] = [];
+  /** Plain doorways between rooms that have a gate of their own, opening as anyone comes near (column x, cells y0..y1). */
+  sideDoors: { x: number; y0: number; y1: number }[] = [];
   rooms: Room[] = [];
   roomByUid = new Map<number, Room>();
   mobs: MobSpawn[] = [];
@@ -240,6 +242,33 @@ export class Level {
   }
 
   // ---- build steps ------------------------------------------------------------------------------------------------------
+
+  /**
+   * Finds the plain doorways between rooms that sit side by side: a gap through the wall between them, stone over it and
+   * under it, as tall as a kit's gates come. A share of them, chosen by hash, get a gate. Never next to a gate already there.
+   */
+  private placeSideDoors(share: number) {
+    const seen = new Set<string>();
+    for (const a of this.rooms) for (const b of this.rooms) {
+      if (a === b || a.x + a.w !== b.x) continue;
+      const y0 = Math.max(a.y, b.y), y1 = Math.min(a.y + a.h, b.y + b.h) - 1;
+      for (let y = y0; y <= y1; y++) {
+        const x = b.x;
+        if (this.at(x, y) !== T.Air || this.at(x, y - 1) === T.Air) continue;
+        let e = y;
+        while (e + 1 <= y1 && this.at(x, e + 1) === T.Air) e++;
+        const h = e - y + 1, key = x + ':' + y;
+        if (h >= 3 && h <= 5 && this.wall(x, y - 1) && this.wall(x, e + 1) && !seen.has(key)
+          && this.at(x - 1, e) === T.Air && this.at(x + 1, e) === T.Air
+          && !this.gates.some(g => Math.abs(g.x - x) <= 2 && g.y0 <= e && g.y1 >= y)
+          && hash2(x, y, 4242 + (this.seed & 0xffff)) < share) {
+          seen.add(key);
+          this.sideDoors.push({ x, y0: y, y1: e });
+        }
+        y = e;
+      }
+    }
+  }
 
   /** Whether water stands on this floor cell, in a place with standing water. It lies in stretches. */
   water(x: number, y: number): boolean {
@@ -818,6 +847,7 @@ export class Level {
     if (wild) {
       this.placeFlora(wild, free, mark);
       this.placePlates(wild);
+      if (wild.kit?.walls) this.placeSideDoors(wild.kit.sideDoorShare);
       for (const b of this.breaches) this.lights.push({ x: b.x, y: b.y, r: 4 + b.r, color: this.look.farLight, intensity: 0.3, flicker: false, kind: 'moon' });
     }
     // the far station's glow spilling in through the windows and the open bays

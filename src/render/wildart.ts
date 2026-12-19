@@ -6,7 +6,7 @@ import * as Phaser from 'phaser';
 import { Look } from '../level/districts';
 import { Rng, RGB, TAU, hexToRgb, lerp, mixRgb, rgbCss, shade } from '../core/util';
 import { Ctx, ROCK, WOOD, bristle, blobPath, ctxOf, dab, makeCanvas, painted, roundRect } from './paint';
-import { PARALLAX, TILE, U, kitImage, maskCut, placeKey } from './kit';
+import { GATE_SIZES, PARALLAX, TILE, U, WALL_DEBRIS, WALL_STATES, kitImage, maskCut, placeKey } from './kit';
 
 /** How many steps a place's door is drawn in, from shut (0) to open: `<id>_door0` and on. */
 export const DOOR_FRAMES = 7;
@@ -599,6 +599,17 @@ export function wildSprites(scene: Phaser.Scene, look: Look): (key: string) => s
         ctx.drawImage(work, 0, 0, c.width, c.height);
         scene.textures.addCanvas(key, c);
       }
+    }
+    // the gate's two blades and its housings, the breakable wall in each of its states, and the pieces it breaks into
+    if (kit.walls) {
+      for (const n of GATE_SIZES) {
+        cp(`${id}_gateU${n}`, `gate/${n}-cells/upper-blade`);
+        cp(`${id}_gateL${n}`, `gate/${n}-cells/lower-blade`);
+        for (const s of WALL_STATES) cp(`${id}_wall${n}_${s}`, `breakable/${n}-cells/${s}`);
+      }
+      cp(`${id}_gateCeil`, 'gate/ceiling-housing');
+      cp(`${id}_gateFloor`, 'gate/floor-housing');
+      for (let k = 1; k <= WALL_DEBRIS; k++) cp(`${id}_debris${k}`, `breakable/debris-0${k}`);
     }
   }
   if (!built.has(id)) {

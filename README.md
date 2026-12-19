@@ -323,7 +323,15 @@ be left out: mist lying on the floors with headroom over them (thick in the fen,
 lit by the lamps it drifts past; shafts of light, in the place's own colour, falling from its windows and from the sky
 over its open rooms as far as the floor, with dust turning in them; fireflies in the fen that light what they pass;
 drops let go from the same few places on a ceiling, splashing where they land; seeds and torn leaves on the heath's
-wind; and spray where the hero runs or lands in standing water. The station keeps its old shafts through the viewports. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
+wind; and spray where the hero runs or lands in standing water. The station keeps its old shafts through the viewports.
+
+Each place's kit also has its own gates and breakable walls (`gate/`, `breakable/`, one cell wide and 3, 4 or 5 cells
+tall, from the side-gates delivery; `walls` and `sideDoorShare` in its settings). The locked and paid gates are its gate:
+two blades meeting across the doorway, with a light where they meet in the colour of what opens it, that slide up into
+the ceiling and down into the floor when it opens, cut off where they go into the stone. Half of the plain doorways
+between rooms get one too, opening as the hero (or an awake mob) comes near and shutting once nobody is in the doorway;
+those never block the way. The walled-up way is its breakable wall: the first blow cracks it, the next brings it down,
+leaving the stubs at top and bottom and throwing the kit's loose pieces, which bounce, settle and fade. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
 turned out, and prompts for a second pass.
 
 Still drawn in code: the hero, the enemies, the two figures at the rest stop, the weapon icons and every effect.
