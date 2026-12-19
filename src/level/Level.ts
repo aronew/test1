@@ -55,7 +55,8 @@ export interface Flora { kind: FloraKind; x: number; y: number; h: number; seed:
  * Measured in cells; windows keep their art's own proportions, so theirs are fractional.
  */
 export type BayKind = WindowKind | 'open' | 'deep' | 'cooling' | 'shaft';
-export interface Bay { x: number; y: number; w: number; h: number; kind: BayKind }
+/** `art`: for a place's own opening, the kit art it is cut and framed with (no extension, before -frame / -opening-mask); `glass` if it is glazed. */
+export interface Bay { x: number; y: number; w: number; h: number; kind: BayKind; art?: string; glass?: boolean }
 /** A ground-kit panel set into the rock: which of the place's plates, where the top-left of its art lies and its size (cells), and whether it is mirrored. */
 export interface PlateAt { i: number; x: number; y: number; w: number; h: number; flip: boolean }
 /** Wall skins, in the order the renderer keeps them. A cell's `skin` is the index + 1. */
@@ -586,7 +587,13 @@ export class Level {
       }
       // with an art kit, breaches are its framed ones: whole cells, in the sizes its frames come in
       for (let t = wild.kit ? Math.round((r.w * r.h) / 26 * wild.breaches) : 0; t > 0; t--) {
-        const [bw, bh] = wild.kit!.breaches[rng.int(0, wild.kit!.breaches.length - 1)];
+        let [bw, bh] = wild.kit!.breaches[rng.int(0, wild.kit!.breaches.length - 1)], art = `breaches/${bw}x${bh}`, glass = false;
+        // some are glazed windows instead (chosen by hash, so the rest of the level is dressed as before)
+        const ws = wild.kit!.windows, hw = hash2(r.uid * 31 + t, 677, this.seed & 0xffff);
+        if (ws.length && hw < wild.kit!.windowShare) {
+          const win = ws[Math.floor((hw / wild.kit!.windowShare) * ws.length) % ws.length];
+          [bw, bh, art, glass] = [win.w, win.h, `windows/${win.name}`, true];
+        }
         if (r.w < bw + 5 || r.h < bh + 3) continue;
         const bx = rng.int(r.x + 2, r.x + r.w - 3 - bw), by = rng.int(r.y + 1, r.y + r.h - 2 - bh);
         let open = 0, bad = false;
@@ -606,7 +613,7 @@ export class Level {
             if (openCell(i)) glow[i] = 0.85;
           }
         }
-        this.bays.push({ x: bx, y: by, w: bw, h: bh, kind: 'open' });
+        this.bays.push({ x: bx, y: by, w: bw, h: bh, kind: 'open', art, glass });
       }
       if (wild.kit) continue;
       for (let t = Math.floor((r.w * r.h) / 60 * wild.breaches + rng.next()); t > 0; t--) {

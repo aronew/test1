@@ -676,14 +676,15 @@ export class WildPainter {
       }
     }
 
-    // the kit's breaches: the wall is cut to the mask and the broken frame laid over the hole
+    // the kit's breaches and windows: the wall is cut to the mask, a window's glass laid in, and the frame over the hole
     if (this.kit) {
       for (const b of L.bays) {
         if (b.kind !== 'open' || b.x + b.w < X0 - 1 || b.x > X0 + CH + 1 || b.y + b.h < Y0 - 1 || b.y > Y0 + CH + 1) continue;
-        const name = `breaches/${b.w}x${b.h}`;
+        const name = b.art ?? `breaches/${b.w}x${b.h}`;
         ctx.globalCompositeOperation = 'destination-out';
         ctx.drawImage(this.kit.cut(name + '-opening-mask'), b.x * C, b.y * C, b.w * C, b.h * C);
         ctx.globalCompositeOperation = 'source-over';
+        if (b.glass) ctx.drawImage(this.kit.art(name + '-glass'), b.x * C, b.y * C, b.w * C, b.h * C);
         ctx.drawImage(this.kit.art(name + '-frame'), b.x * C, b.y * C, b.w * C, b.h * C);
       }
     }

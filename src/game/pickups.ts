@@ -11,7 +11,7 @@ import { save } from './save';
 import { boon, forSale, gearOpen, knackOpen } from './unlocks';
 import { Card, clock } from '../ui/hud';
 import { ANCHOR, DRESS, HATCH_OPEN, U, basinBox, doorway, washedTexture } from '../render/kit';
-import { wildSprites } from '../render/wildart';
+import { DOOR_FRAMES, wildSprites } from '../render/wildart';
 import type { Gate } from '../level/Level';
 import type { RGB } from '../level/districts';
 import type { World } from './world';
@@ -33,6 +33,8 @@ interface Thing {
   /** What a chest holds ('key', 'paid', 'cursed', a rest stop's 'speed' and 'streak'), what a shrine sells ('flask', 'vigor', 'edge'), or 'sealed' for the better exit. */
   item: string;
   gate: Gate | null;
+  /** A place's own sliding door: the textures it steps through, how far open it is (0 to 1), and whether it is opening. */
+  door?: { key: string; k: number; want: boolean };
   /** The stats a Mark offers. */
   offer: Stat[];
 }
@@ -100,6 +102,7 @@ export class Pickups {
     // a place that is not the station has fittings of its own, already in its colours
     const own = look.wild ? wildSprites(scene, look) : null;
     const relic = look.wild?.relic;
+    const placeDoor = own && look.wild?.kit?.door && scene.textures.exists(`${look.id}_door0`) ? `${look.id}_door` : null;
     const ftex = this.ftex = relic ? (key: string) => washedTexture(scene, key, relic, 0.8) : (key: string) => key;
     this.chips = own ? WILD_BREAK_TINT : BREAK_TINT;
     const wtex = this.wtex = own ?? ((key: string) => washedTexture(scene, key, look.wash, look.washAmt, look.tone));
@@ -156,12 +159,16 @@ export class Pickups {
         const sealed = m.type === 'ExitDoorSealed';
         // the kit's pressure hatch, a little over two cells tall
         const glow = img('glow', x, y - 1.2, DEPTH.emissive, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(sealed ? 0xffd48a : 0x8fffe0).setScale(2.1).setAlpha(0.16);
-        const t = this.thing('door', x, y, [img(ftex(DRESS.hatch.key), x, y + 0.06, DEPTH.interact).setScale(0.52), glow]);
+        // a place with a door of its own uses it: two cells wide, three tall, its leaves sliding apart as the hero comes
+        const kd = placeDoor ? prop(placeDoor + '0', x, y + 0.04, DEPTH.interact) : null;
+        const t = this.thing('door', x, y, [kd ?? img(ftex(DRESS.hatch.key), x, y + 0.06, DEPTH.interact).setScale(0.52), glow]);
+        if (placeDoor) t.door = { key: placeDoor, k: 0, want: false };
         if (sealed) t.item = 'sealed';
         this.things.push(t);
       } else if (m.type === 'Start') {
-        // the airlock the hero came in by
-        this.deco.push({ img: img(ftex(DRESS.airlock.key), x, y + 0.04, DEPTH.backProps - 0.5).setScale(0.6), x, y });
+        // the airlock the hero came in by (in a place with a door of its own, that door, shut behind them)
+        if (placeDoor) this.deco.push({ img: prop(placeDoor + '0', x, y + 0.04, DEPTH.backProps - 0.5), x, y });
+        else this.deco.push({ img: img(ftex(DRESS.airlock.key), x, y + 0.04, DEPTH.backProps - 0.5).setScale(0.6), x, y });
       } else if (m.type === 'Merchant' && L.rest) {
         // the workshop: the Temperer at an anvil, and the Old Hand a few steps along under a lamp
         const row = m.y, ok = (cx: number) => L.standable(cx, row) && L.solid(cx, row + 1) && L.roomOf(cx, row)?.uid === m.room;
@@ -988,12 +995,24 @@ export class Pickups {
         if (!t.used && Math.random() < 0.06) fx.ember(hx + rnd(-14, 14), hy + rnd(-10, 20), 0, -30, 1.1, 0x8ff5dc, 0.9);
       }
       if (t.kind === 'door' && near) {
-        // the hatch stands open while the hero is at it
-        const d = Math.abs(t.x - b.x) + Math.abs(t.y - b.y), open = t.imgs[0].texture.key === this.ftex(HATCH_OPEN);
-        if (!open && d < 2.4) { t.imgs[0].setTexture(this.ftex(HATCH_OPEN)); w.sfx.play('door', 0.3, 1.6); }
-        else if (open && d > 3.4) t.imgs[0].setTexture(this.ftex(DRESS.hatch.key));
+        // the hatch stands open while the hero is at it; a place's own door slides open over a third of a second
+        const d = Math.abs(t.x - b.x) + Math.abs(t.y - b.y);
+        let open: boolean;
+        if (t.door) {
+          const dr = t.door;
+          if (!dr.want && d < 2.4) { dr.want = true; w.sfx.play('door', 0.3, 1.6); }
+          else if (dr.want && d > 3.4) { dr.want = false; w.sfx.play('door', 0.22, 1.3); }
+          const k = clamp01(dr.k + (dr.want ? dt : -dt) / 0.35);
+          if (k !== dr.k) { dr.k = k; t.imgs[0].setTexture(dr.key + Math.round(k * (DOOR_FRAMES - 1))); }
+          open = dr.k > 0.5;
+        } else {
+          open = t.imgs[0].texture.key === this.ftex(HATCH_OPEN);
+          if (!open && d < 2.4) { t.imgs[0].setTexture(this.ftex(HATCH_OPEN)); w.sfx.play('door', 0.3, 1.6); }
+          else if (open && d > 3.4) t.imgs[0].setTexture(this.ftex(DRESS.hatch.key));
+          open = t.imgs[0].texture.key === this.ftex(HATCH_OPEN);
+        }
         // an open hatch is lit from inside by its own trim, so the halo over it stays faint
-        const lit = t.imgs[0].texture.key === this.ftex(HATCH_OPEN) ? 0.14 : 0.42;
+        const lit = open ? 0.14 : 0.42;
         t.imgs[1].setAlpha(lit * (1 + 0.3 * Math.sin(t.t * 2.4)));
         if (Math.random() < 0.3) fx.ember(t.x * CELL + rnd(-40, 40), (t.y - rnd(0.2, 3)) * CELL, 0, -50, 1.4, 0x8fffe0, 1);
       } else if (t.kind === 'tele' && near) {

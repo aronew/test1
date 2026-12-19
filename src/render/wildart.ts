@@ -6,7 +6,10 @@ import * as Phaser from 'phaser';
 import { Look } from '../level/districts';
 import { Rng, RGB, TAU, hexToRgb, lerp, mixRgb, rgbCss, shade } from '../core/util';
 import { Ctx, ROCK, WOOD, bristle, blobPath, ctxOf, dab, makeCanvas, painted, roundRect } from './paint';
-import { PARALLAX, TILE, U, kitImage, placeKey } from './kit';
+import { PARALLAX, TILE, U, kitImage, maskCut, placeKey } from './kit';
+
+/** How many steps a place's door is drawn in, from shut (0) to open: `<id>_door0` and on. */
+export const DOOR_FRAMES = 7;
 
 const W = PARALLAX.w, H = PARALLAX.h;
 
@@ -574,6 +577,29 @@ export function wildSprites(scene: Phaser.Scene, look: Look): (key: string) => s
     }
     cp(`${id}_bones`, 'breakables/bones');
     cp(`${id}_rubble`, 'breakables/loose-stones');
+    // the door, opening: its two leaves slid apart behind the open frame and cut to the doorway, in DOOR_FRAMES steps
+    if (kit.door) {
+      const frame = kitImage(scene, placeKey(id, 'doors/door-open')), leaves = [kitImage(scene, placeKey(id, 'doors/leaf-left')), kitImage(scene, placeKey(id, 'doors/leaf-right'))];
+      const mask = maskCut(scene, placeKey(id, 'doors/opening-mask')), W = frame.width, H = frame.height;
+      const work = makeCanvas(W, H), wc = ctxOf(work), slide = W * 0.34;
+      for (let k = 0; k < DOOR_FRAMES; k++) {
+        const key = `${id}_door${k}`;
+        if (scene.textures.exists(key)) continue;
+        const u = k / (DOOR_FRAMES - 1), e = u * u * (3 - 2 * u);
+        wc.clearRect(0, 0, W, H);
+        wc.globalCompositeOperation = 'source-over';
+        wc.drawImage(leaves[0], -e * slide, 0);
+        wc.drawImage(leaves[1], e * slide, 0);
+        wc.globalCompositeOperation = 'destination-in';
+        wc.drawImage(mask, 0, 0);
+        wc.globalCompositeOperation = 'source-over';
+        wc.drawImage(frame, 0, 0);
+        const c = makeCanvas(Math.round(W * F), Math.round(H * F)), ctx = ctxOf(c);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(work, 0, 0, c.width, c.height);
+        scene.textures.addCanvas(key, c);
+      }
+    }
   }
   if (!built.has(id)) {
     built.add(id);

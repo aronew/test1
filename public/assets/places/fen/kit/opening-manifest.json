@@ -1,0 +1,139 @@
+{
+  "biome": "Drowned Fen",
+  "cell_size_px": 128,
+  "assets": {
+    "doors/door-open.png": {
+      "size_px": [
+        256,
+        384
+      ],
+      "anchor_px": [
+        128,
+        384
+      ],
+      "kind": "rgba_sprite"
+    },
+    "doors/door-closed.png": {
+      "size_px": [
+        256,
+        384
+      ],
+      "anchor_px": [
+        128,
+        384
+      ],
+      "kind": "rgba_sprite"
+    },
+    "doors/opening-mask.png": {
+      "size_px": [
+        256,
+        384
+      ],
+      "anchor_px": [
+        128,
+        384
+      ],
+      "kind": "cutout_mask"
+    },
+    "doors/leaf-left.png": {
+      "size_px": [
+        256,
+        384
+      ],
+      "anchor_px": [
+        128,
+        384
+      ],
+      "kind": "rgba_sprite"
+    },
+    "doors/leaf-right.png": {
+      "size_px": [
+        256,
+        384
+      ],
+      "anchor_px": [
+        128,
+        384
+      ],
+      "kind": "rgba_sprite"
+    },
+    "windows/observation-frame.png": {
+      "size_px": [
+        512,
+        256
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "kind": "rgba_sprite"
+    },
+    "windows/observation-opening-mask.png": {
+      "size_px": [
+        512,
+        256
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "kind": "cutout_mask"
+    },
+    "windows/observation-glass.png": {
+      "size_px": [
+        512,
+        256
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "kind": "rgba_sprite"
+    },
+    "windows/inspection-frame.png": {
+      "size_px": [
+        256,
+        256
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "kind": "rgba_sprite"
+    },
+    "windows/inspection-opening-mask.png": {
+      "size_px": [
+        256,
+        256
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "kind": "cutout_mask"
+    },
+    "windows/inspection-glass.png": {
+      "size_px": [
+        256,
+        256
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "kind": "rgba_sprite"
+    }
+  },
+  "window_layer_order": [
+    "background",
+    "wall_with_opening_mask",
+    "glass_optional",
+    "frame"
+  ],
+  "moving_door_layer_order": [
+    "background",
+    "wall_with_opening_mask",
+    "leaves",
+    "open_frame"
+  ]
+}

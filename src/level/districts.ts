@@ -29,6 +29,13 @@ export interface PlaceKit {
    * one and takes what is left. Two collars never stand side by side.
    */
   middles: { file: string; share: number }[];
+  /**
+   * Glazed windows in the wall behind a room (windows/<name>-frame, -glass and -opening-mask.png, `w` x `h` cells), and the
+   * share of the wall's openings that are windows rather than breaches.
+   */
+  windows: { name: string; w: number; h: number }[]; windowShare: number;
+  /** Whether the kit has its own door (doors/: an open frame, two leaves and the doorway's mask, 2 x 3 cells) for the way out. */
+  door: boolean;
 }
 
 /** A place that is not the station: what its ground is, what grows on it, and what it is built with. */
@@ -90,6 +97,7 @@ const three = (name: string) => [1, 2, 3].map(i => `growth/${name}-${i}`);
 const placeKit = (id: string, machine: string, lights: PlaceKit['lights'], growth: PlaceKit['growth']): PlaceKit => ({
   dir: `assets/places/${id}/kit`, lights, breaches: [[4, 3], [6, 4], [8, 5]],
   middles: [{ file: 'platform-middle', share: 0 }, { file: 'platform-middle-reinforced', share: 0.25 }, { file: 'platform-middle-collar', share: 0.15 }],
+  windows: [{ name: 'observation', w: 4, h: 2 }, { name: 'inspection', w: 2, h: 2 }], windowShare: 0.45, door: true,
   growth: { ...growth, machine: ['set-dressing/' + machine], stump: ['foreground/pipe-stump'], railing: ['foreground/broken-railing'] },
 });
 /** Old machinery left standing in every place: a big machine at the back of a room, a pipe stump, a run of broken railing. */
