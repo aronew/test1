@@ -10,6 +10,7 @@ import { Chunks } from '../render/chunks';
 import { Lighting } from '../render/lighting';
 import { Background } from '../render/background';
 import { Air } from '../render/air';
+import { TunePanel, tuneFor, type Tune } from '../ui/tune';
 import { PostFx } from '../render/postfx';
 import { Art, registerArt } from '../render/textures';
 import { preloadKit } from '../render/kit';
@@ -44,6 +45,9 @@ export class GameScene extends Phaser.Scene {
   private bg!: Background;
   private post: PostFx | null = null;
   private air: Air | null = null;
+  /** The hidden tuning panel (` shows it), and its values for the place the hero is in. */
+  private tunePanel: TunePanel | null = null;
+  private tune: Tune = tuneFor('decks');
   private mode: Mode = 'title';
   private acc = 0;
   private camX = 0;
@@ -194,6 +198,8 @@ export class GameScene extends Phaser.Scene {
 
     // mist on the floors, light through the windows, fireflies, drips, seeds and spray
     this.air = new Air(this, level, w.fx, w.lighting);
+    this.tune = tuneFor(level.look.id);
+    (this.tunePanel ??= new TunePanel()).setPlace(level.look.id, level.biome.name);
 
     w.hud.setDepth(depth, level.biome.name, rest, level.boss, rest && !afterBoss && bossDue(depth));
     w.hud.boss(null);
@@ -417,7 +423,7 @@ export class GameScene extends Phaser.Scene {
     // what hangs in the district's air: dust, grit on the wind, sparks off the heat, slow motes, ash
     if (!frozen) {
       const m = w.level.look.motes;
-      this.moteAcc += m.rate * Math.min(real, 0.05);
+      this.moteAcc += m.rate * this.tune.motes * Math.min(real, 0.05);
       while (this.moteAcc >= 1) {
         this.moteAcc--;
         const mote = fx.ember(v.x + Math.random() * v.w, v.y + Math.random() * v.h, rnd(m.vx[0], m.vx[1]) + rnd(-26, 26) * -0.5, rnd(m.vy[0], m.vy[1]), m.life, m.colors[(Math.random() * m.colors.length) | 0], m.size);
@@ -432,6 +438,9 @@ export class GameScene extends Phaser.Scene {
     this.chunksPending = this.chunks.update(v.x - pre, v.y - pre, v.w + pre * 2, v.h + pre * 2, 2);
     this.bg.update(v.x - m, v.y - m, v.w + m * 2, v.h + m * 2, this.clock, w.level.openAt(Math.floor(w.player.body.x), Math.floor(w.player.body.y - 0.5)));
     this.air?.update(v, frozen ? 0 : real, this.clock, p.dead ? null : p.body);
+    const amb = w.level.look.ambient, ka = this.tune.ambient;
+    for (let i = 0; i < 3; i++) w.lighting.ambient[i] = amb[i] * ka;
+    this.bg.fogScale = this.tune.fog;
     w.lighting.render(v.x - m, v.y - m, v.w + m * 2, v.h + m * 2, this.clock);
 
     if (this.post) {

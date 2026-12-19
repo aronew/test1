@@ -157,8 +157,8 @@ export interface AirLook {
   flies?: { count: number; colors: number[]; light: number; intensity: number };
   /** Drops falling from the ceilings: how many a second over the view, and their colour. */
   drips?: { rate: number; color: number };
-  /** Spray where the hero runs or lands in standing water: its colour. */
-  splash?: { color: number };
+  /** Spray where the hero runs or lands in standing water: its colour, and how big (1 as painted). */
+  splash?: { color: number; size?: number };
   /** Seeds and torn leaves on the wind: how many a second, their colours, and the wind (px/s, + is to the right). */
   seeds?: { rate: number; colors: number[]; wind: number };
 }
@@ -194,8 +194,8 @@ const HEATH: Look = {
   fog: [0xe0a070, 0xa080a0], fogAlpha: 0.45,
   motes: { colors: [0xfff0c8, 0xffe0a0, 0xffffff], rate: 22, vx: [30, 90], vy: [-14, 12], grav: -4, life: 4, size: 0.5, alpha: 0.55 },
   air: {
-    shafts: { color: 0xffb47a, alpha: 0.32, share: 0.45, dust: 3 },
-    seeds: { rate: 6, colors: [0xd8d0a0, 0xc8a868, 0xe8dcb8, 0xa8b060], wind: 70 },
+    shafts: { color: 0xffb47a, alpha: 0.62, share: 0.45, dust: 4 },
+    seeds: { rate: 9, colors: [0xd8d0a0, 0xc8a868, 0xe8dcb8, 0xa8b060], wind: 70 },
   },
   wild: {
     rock: ['#4a4038', '#5a4e44', '#6c5e50', '#80705e', '#958470'], warm: ['#6e5a48', '#7a6a50'], ground: 'boulder',
@@ -225,10 +225,10 @@ const HOLLOW: Look = {
   fog: [0x5080b0, 0x8060c0], fogAlpha: 0.7,
   motes: { colors: [0x9fe8ff, 0xc8b0ff, 0xffffff], rate: 20, vx: [-8, 8], vy: [-10, 6], grav: -5, life: 4.5, size: 0.5, alpha: 0.5 },
   air: {
-    mist: { color: 0x7898c8, alpha: 0.32, share: 0.3, height: 1.1 },
-    shafts: { color: 0x8fd8ff, alpha: 0.36, share: 0.4, dust: 2 },
-    drips: { rate: 5, color: 0xa8dcff },
-    splash: { color: 0xa8d0f0 },
+    mist: { color: 0x6a86b4, alpha: 0.22, share: 0.36, height: 1.6 },
+    shafts: { color: 0x8fd8ff, alpha: 0.7, share: 0.4, dust: 3 },
+    drips: { rate: 7.5, color: 0xa8dcff },
+    splash: { color: 0xa8d0f0, size: 1.4 },
   },
   wild: {
     rock: ['#2c3140', '#383f50', '#465064', '#566178', '#6a7690'], warm: ['#4a4458', '#3c4a52'], ground: 'boulder',
@@ -262,11 +262,11 @@ const FEN: Look = {
   fog: [0x70a090, 0xa0b090], fogAlpha: 1.5,
   motes: { colors: [0xd8ff60, 0xa8ff80, 0xffe880], rate: 14, vx: [-16, 16], vy: [-14, 14], grav: 0, life: 5, size: 0.75, alpha: 0.9 },
   air: {
-    mist: { color: 0xa8c8b0, alpha: 0.5, share: 0.75, height: 1.5 },
-    shafts: { color: 0xc8f0c8, alpha: 0.36, share: 0.35, dust: 2 },
-    flies: { count: 9, colors: [0xd8ff60, 0xb8ff70, 0xffe880], light: 2.6, intensity: 0.9 },
-    drips: { rate: 1.5, color: 0xb0d8b8 },
-    splash: { color: 0xb8d8c0 },
+    mist: { color: 0x8eac98, alpha: 0.34, share: 0.85, height: 2.1 },
+    shafts: { color: 0xc8f0c8, alpha: 0.68, share: 0.35, dust: 3 },
+    flies: { count: 14, colors: [0xd8ff60, 0xb8ff70, 0xffe880], light: 2.6, intensity: 0.9 },
+    drips: { rate: 2.3, color: 0xb0d8b8 },
+    splash: { color: 0xb8d8c0, size: 1.4 },
   },
   wild: {
     rock: ['#2b2a20', '#383626', '#46432c', '#575235', '#6a6440'], warm: ['#4a3a28', '#3a4028'], ground: 'earth',

@@ -11,16 +11,19 @@ import type { Fx } from '../game/fx';
 import type { Body } from '../game/body';
 import type { Lighting } from './lighting';
 import { hash2, rnd } from '../core/util';
+import { tuneFor, type Tune } from '../ui/tune';
 
 /** The station's shafts, as they were: a share of its viewports, one teal. */
 const STATION_SHAFT = { color: 0x8fe8d8, alpha: 0.09, share: 0.3, dust: 0 };
 /** How far a shaft can fall before it fades out (cells), and how much it leans. */
 const SHAFT_MAX = 10, SHAFT_LEAN = 0.32;
 /** Mist banks: how wide each is (cells), how far apart they stand, and how far they sway (cells). */
-const BANK_W = 4.6, BANK_STEP = 3, BANK_SWAY = 0.35;
+const BANK_W = 6.2, BANK_STEP = 3, BANK_SWAY = 0.35;
+/** The tuning panel can raise the fireflies to this many times a place's own count. */
+const FLY_MAX = 3;
 
 interface Shaft { img: Phaser.GameObjects.Image; x: number; y: number; dx: number; dy: number; len: number; half: number; alpha: number; ph: number; acc: number }
-interface Bank { img: Phaser.GameObjects.Image; x: number; y: number; ph: number }
+interface Bank { img: Phaser.GameObjects.Image; x: number; y: number; ph: number; sy: number }
 interface Fly { img: Phaser.GameObjects.Image; halo: Phaser.GameObjects.Image; x: number; y: number; ph: number; color: number; age: number; life: number }
 
 type View = { x: number; y: number; w: number; h: number };
@@ -34,10 +37,13 @@ export class Air {
   private seedAcc = 0;
   private wasGround = true;
   private splashT = 0;
+  /** The tuning panel's values for this place (src/ui/tune.ts), read every frame. */
+  private k: Tune;
 
   constructor(private scene: Phaser.Scene, private level: Level, private fx: Fx, private lighting: Lighting) {
     const L = level;
     this.air = L.look.air ?? {};
+    this.k = tuneFor(L.look.id);
     const sh = this.air.shafts;
     if (!L.look.wild) {
       // the station: shafts through its viewports, as before
@@ -91,9 +97,10 @@ export class Air {
             const k = Math.max(1, Math.round(n / BANK_STEP));
             for (let i = 0; i < k; i++) {
               const cx = x + (n * (i + 0.5)) / k, h = hash2(x + i, y, 502);
+              const by = sy * (0.8 + h * 0.4);
               const img = scene.add.image(cx * CELL, (y + 0.12) * CELL, 'mist').setOrigin(0.5, 0.75).setDepth(DEPTH.frontProps + 1)
-                .setTint(mist.color).setAlpha(mist.alpha).setFlipX(h < 0.5).setScale((Math.min(BANK_W, n + 1.2) * CELL) / 256, sy * (0.8 + h * 0.4)).setVisible(false);
-              this.banks.push({ img, x: cx * CELL, y: (y + 0.12) * CELL, ph: h * 40 });
+                .setTint(mist.color).setAlpha(mist.alpha).setFlipX(h < 0.5).setScale((Math.min(BANK_W, n + 2) * CELL) / 256, by).setVisible(false);
+              this.banks.push({ img, x: cx * CELL, y: (y + 0.12) * CELL, ph: h * 40, sy: by });
             }
           }
           x = x1;
@@ -103,7 +110,7 @@ export class Air {
 
     const flies = this.air.flies;
     if (flies) {
-      for (let i = 0; i < flies.count; i++) {
+      for (let i = 0; i < flies.count * FLY_MAX; i++) {
         const color = flies.colors[i % flies.colors.length];
         const img = scene.add.image(0, 0, 'dot').setDepth(DEPTH.emissive).setBlendMode(Phaser.BlendModes.ADD).setTint(color).setScale(0.42).setVisible(false);
         const halo = scene.add.image(0, 0, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(color).setScale(0.32).setVisible(false);
@@ -114,17 +121,17 @@ export class Air {
 
   /** Once a frame, before the light map is drawn. `dt` is 0 while the picture is held still. */
   update(v: View, dt: number, t: number, hero: Body | null) {
-    const L = this.level, fx = this.fx, air = this.air;
+    const L = this.level, fx = this.fx, air = this.air, k = this.k;
     const inView = (x: number, y: number, m: number) => x > v.x - m && x < v.x + v.w + m && y > v.y - m && y < v.y + v.h + m;
 
     for (const s of this.shafts) {
-      if (s.ph < 0) continue;
-      const on = inView(s.x * CELL, s.y * CELL, s.len * CELL);
+      if (s.ph < 0) { s.img.setAlpha(s.alpha * k.shafts); continue; }
+      const on = k.shafts > 0 && inView(s.x * CELL, s.y * CELL, s.len * CELL);
       s.img.setVisible(on);
       if (!on) continue;
-      s.img.setAlpha(s.alpha * (0.82 + 0.18 * Math.sin(t * 0.55 + s.ph)));
+      s.img.setAlpha(Math.min(1, s.alpha * k.shafts * (0.82 + 0.18 * Math.sin(t * 0.55 + s.ph))));
       // dust turning over in the light
-      s.acc += (air.shafts?.dust ?? 0) * dt;
+      s.acc += (air.shafts?.dust ?? 0) * k.dust * dt;
       while (s.acc >= 1) {
         s.acc--;
         const u = rnd(-0.7, 0.7) * s.half, k = rnd(0.08, 0.85) * s.len;
@@ -135,17 +142,21 @@ export class Air {
     }
 
     if (this.banks.length) {
-      const m = BANK_W * CELL, a = air.mist!.alpha;
+      const m = BANK_W * CELL, a = air.mist!.alpha * k.mist;
       for (const b of this.banks) {
-        const on = inView(b.x, b.y, m);
+        const on = a > 0 && inView(b.x, b.y, m);
         b.img.setVisible(on);
-        if (on) b.img.setPosition(b.x + Math.sin(t * 0.13 + b.ph) * BANK_SWAY * CELL, b.y).setAlpha(a * (0.72 + 0.28 * Math.sin(t * 0.21 + b.ph * 1.7)));
+        if (on) b.img.setPosition(b.x + Math.sin(t * 0.13 + b.ph) * BANK_SWAY * CELL, b.y).setScale(b.img.scaleX, b.sy * k.mistHeight)
+          .setAlpha(Math.min(1, a * (0.72 + 0.28 * Math.sin(t * 0.21 + b.ph * 1.7))));
       }
     }
 
     const fl = air.flies;
     if (fl) {
-      for (const f of this.flies) {
+      const live = Math.round(fl.count * Math.min(FLY_MAX, k.flies));
+      for (let i = 0; i < this.flies.length; i++) {
+        const f = this.flies[i];
+        if (i >= live) { f.img.setVisible(false); f.halo.setVisible(false); f.life = -1; continue; }
         f.age += dt;
         if (f.life < 0 || f.age > f.life || !inView(f.x, f.y, 5 * CELL)) {
           if (!this.place(f, v)) { f.img.setVisible(false); f.halo.setVisible(false); continue; }
@@ -159,14 +170,14 @@ export class Air {
         const beat = Math.max(0, Math.sin(tt * 1.25)), b = (0.2 + 0.8 * beat * beat * beat) * Math.min(1, f.age / 0.8, (f.life - f.age) / 0.8);
         f.img.setVisible(true).setPosition(f.x, f.y).setAlpha(0.35 + 0.65 * b);
         f.halo.setVisible(true).setPosition(f.x, f.y).setAlpha(0.5 * b);
-        this.lighting.add(f.x, f.y, fl.light * CELL, f.color, fl.intensity * b);
+        if (k.flyLight > 0) this.lighting.add(f.x, f.y, fl.light * CELL, f.color, fl.intensity * k.flyLight * b);
       }
     }
     if (dt <= 0) return;
 
     const dr = air.drips;
     if (dr) {
-      this.dripAcc += dr.rate * dt;
+      this.dripAcc += dr.rate * k.drips * dt;
       while (this.dripAcc >= 1) {
         this.dripAcc--;
         // drops fall from the same few places on a ceiling, again and again
@@ -180,7 +191,7 @@ export class Air {
 
     const se = air.seeds;
     if (se) {
-      this.seedAcc += se.rate * dt;
+      this.seedAcc += se.rate * k.seeds * dt;
       while (this.seedAcc >= 1) {
         this.seedAcc--;
         const edge = Math.random() < 0.6, x = edge ? (se.wind > 0 ? v.x - 12 : v.x + v.w + 12) : v.x + Math.random() * v.w, y = v.y + Math.random() * v.h;
@@ -193,11 +204,11 @@ export class Air {
     if (sp && hero) {
       const cx = Math.floor(hero.x), cy = Math.floor(hero.y + 0.02);
       const wet = hero.onGround && L.water(cx, cy);
-      if (wet && !this.wasGround) fx.splash(hero.x * CELL, cy * CELL, sp.color, 3 + Math.min(2, hero.landSpeed / 10));
+      if (wet && !this.wasGround) if (k.splash > 0) fx.splash(hero.x * CELL, cy * CELL, sp.color, (3 + Math.min(2, hero.landSpeed / 10)) * (sp.size ?? 1) * k.splash);
       this.splashT -= dt;
-      if (wet && Math.abs(hero.vx) > 1.5 && this.splashT <= 0) {
+      if (wet && k.splash > 0 && Math.abs(hero.vx) > 1.5 && this.splashT <= 0) {
         this.splashT = 0.12;
-        fx.splash(hero.x * CELL, cy * CELL, sp.color, 1, -Math.sign(hero.vx));
+        fx.splash(hero.x * CELL, cy * CELL, sp.color, (sp.size ?? 1) * k.splash, -Math.sign(hero.vx));
       }
       this.wasGround = hero.onGround;
     }

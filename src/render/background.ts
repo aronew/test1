@@ -21,6 +21,9 @@ export class Background {
   private lastT = 0;
   private fogA: Phaser.GameObjects.TileSprite;
   private fogB: Phaser.GameObjects.TileSprite;
+  /** Scales both fog layers (the tuning panel's 'Drifting fog'). */
+  fogScale = 1;
+  private fogBase: [number, number];
 
   constructor(private scene: Phaser.Scene, private level: Level) {
     // each level looks out on one of the kits' scenes; the last district sees the well under emergency light
@@ -44,6 +47,7 @@ export class Background {
     this.front = fkey ? [0, 1, 2].map(() => scene.add.image(0, 0, fkey).setOrigin(0).setDepth(DEPTH.foreground).setAlpha(0)) : [];
     this.fogA = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.085 * look.fogAlpha).setTint(look.fog[0]);
     this.fogB = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.06 * look.fogAlpha).setTint(look.fog[1]);
+    this.fogBase = [0.085 * look.fogAlpha, 0.06 * look.fogAlpha];
   }
 
   /** `open` says whether the hero stands in a gantry room or under the open well, where the foreground shows. */
@@ -73,6 +77,8 @@ export class Background {
       f.setTileScale(sc, sc);
       f.setTilePosition((viewX * 0.9 + time * sp) / sc, (viewY * 0.9 + time * sp * 0.25) / sc);
     }
+    this.fogA.setAlpha(this.fogBase[0] * this.fogScale);
+    this.fogB.setAlpha(this.fogBase[1] * this.fogScale);
   }
 
   destroy() {
