@@ -191,11 +191,11 @@ const HEATH: Look = {
   ...NO_KIT, id: 'heath',
   strip: [1.0, 0.66, 0.32], caged: [1.0, 0.5, 0.22], cagedShare: 0.4,
   farLight: [1.0, 0.72, 0.46], sky: [0.5, 0.47, 0.52], ambient: [0.5, 0.46, 0.5],
-  fog: [0xe0a070, 0xa080a0], fogAlpha: 0.45,
-  motes: { colors: [0xfff0c8, 0xffe0a0, 0xffffff], rate: 22, vx: [30, 90], vy: [-14, 12], grav: -4, life: 4, size: 0.5, alpha: 0.55 },
+  fog: [0xe0a070, 0xa080a0], fogAlpha: 0.95,
+  motes: { colors: [0xfff0c8, 0xffe0a0, 0xffffff], rate: 45, vx: [30, 90], vy: [-14, 12], grav: -4, life: 4, size: 0.5, alpha: 0.55 },
   air: {
-    shafts: { color: 0xffb47a, alpha: 0.62, share: 0.45, dust: 4 },
-    seeds: { rate: 9, colors: [0xd8d0a0, 0xc8a868, 0xe8dcb8, 0xa8b060], wind: 70 },
+    shafts: { color: 0xffb47a, alpha: 0.62, share: 0.45, dust: 9 },
+    seeds: { rate: 15.75, colors: [0xd8d0a0, 0xc8a868, 0xe8dcb8, 0xa8b060], wind: 70 },
   },
   wild: {
     rock: ['#4a4038', '#5a4e44', '#6c5e50', '#80705e', '#958470'], warm: ['#6e5a48', '#7a6a50'], ground: 'boulder',

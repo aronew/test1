@@ -10,7 +10,7 @@ import { Chunks } from '../render/chunks';
 import { Lighting } from '../render/lighting';
 import { Background } from '../render/background';
 import { Air } from '../render/air';
-import { TunePanel, tuneFor, type Tune } from '../ui/tune';
+import { TunePanel, tuneFor, type Knob, type Tune } from '../ui/tune';
 import { PostFx } from '../render/postfx';
 import { Art, registerArt } from '../render/textures';
 import { preloadKit } from '../render/kit';
@@ -199,7 +199,18 @@ export class GameScene extends Phaser.Scene {
     // mist on the floors, light through the windows, fireflies, drips, seeds and spray
     this.air = new Air(this, level, w.fx, w.lighting);
     this.tune = tuneFor(level.look.id);
-    (this.tunePanel ??= new TunePanel()).setPlace(level.look.id, level.biome.name);
+    {
+      // which of the panel's sliders have anything to scale in this place
+      const a = level.look.air, have = new Set<Knob>(['motes', 'fog', 'ambient']);
+      if (a?.shafts || !level.look.wild) have.add('shafts');
+      if (a?.shafts?.dust) have.add('dust');
+      if (a?.mist) { have.add('mist'); have.add('mistHeight'); }
+      if (a?.flies) { have.add('flies'); have.add('flyLight'); }
+      if (a?.drips) have.add('drips');
+      if (a?.seeds) have.add('seeds');
+      if (a?.splash && (level.look.wild?.wet ?? 0) > 0) have.add('splash');
+      (this.tunePanel ??= new TunePanel()).setPlace(level.look.id, level.biome.name, have);
+    }
 
     w.hud.setDepth(depth, level.biome.name, rest, level.boss, rest && !afterBoss && bossDue(depth));
     w.hud.boss(null);

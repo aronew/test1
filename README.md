@@ -327,7 +327,9 @@ wind; and spray where the hero runs or lands in standing water. The station keep
 A hidden panel tunes all of it while playing: press ` (the key left of 1). Its sliders scale each effect of the place
 the hero is in (light shafts, their dust, floor mist and its height, fireflies and their light, drips, seeds, splashes,
 the specks in the air, the drifting fog and the ambient light) on top of that place's own settings, take effect at once
-and are kept in the browser; "Copy values" gives them back as text to be written into the settings (`src/ui/tune.ts`).
+and are kept in the browser; "Copy values" gives them back as text to be written into the settings (`src/ui/tune.ts`). A
+slider for something the place has none of (mist on the heath, say) is greyed out. The heath's settings already carry
+one round of tuning from the panel: more dust in its shafts, more seeds and specks on the wind, and thicker drifting fog.
 
 Each place's kit also has its own gates and breakable walls (`gate/`, `breakable/`, one cell wide and 3, 4 or 5 cells
 tall, from the side-gates delivery; `walls` and `sideDoorShare` in its settings). The locked and paid gates are its gate:

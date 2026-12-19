@@ -22,7 +22,8 @@ export const KNOBS = {
 export type Knob = keyof typeof KNOBS;
 export type Tune = Record<Knob, number>;
 
-const STORE = 'emberwake.tune.v1';
+/** v2: the heath's tuned values were written into its settings, so the sliders start again from 1. */
+const STORE = 'emberwake.tune.v2';
 const fresh = (): Tune => Object.fromEntries(Object.keys(KNOBS).map(k => [k, 1])) as Tune;
 const all: Record<string, Tune> = (() => {
   try {
@@ -59,8 +60,8 @@ export class TunePanel {
     });
   }
 
-  /** Shows the sliders for the place the hero is now in. */
-  setPlace(id: string, name: string) {
+  /** Shows the sliders for the place the hero is now in. Knobs not in `have` scale nothing there and are greyed out. */
+  setPlace(id: string, name: string, have: Set<Knob>) {
     this.place = id;
     const t = tuneFor(id), b = this.body;
     b.innerHTML = '';
@@ -70,11 +71,11 @@ export class TunePanel {
     b.appendChild(head);
     for (const [k, [label, lo, hi]] of Object.entries(KNOBS) as [Knob, readonly [string, number, number]][]) {
       const row = document.createElement('label');
-      row.style.cssText = 'display:grid;grid-template-columns:1fr 42px;gap:0 8px;margin:5px 0 0';
+      row.style.cssText = 'display:grid;grid-template-columns:1fr 70px;gap:0 8px;margin:5px 0 0';
       const cap = document.createElement('span');
       cap.textContent = label;
       const val = document.createElement('span');
-      val.style.cssText = 'text-align:right;font-variant-numeric:tabular-nums;opacity:.8';
+      val.style.cssText = 'white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;opacity:.8';
       const input = document.createElement('input');
       input.type = 'range';
       input.min = String(lo); input.max = String(hi); input.step = '0.05';
@@ -83,6 +84,12 @@ export class TunePanel {
       const show = () => { val.textContent = '×' + t[k].toFixed(2); };
       input.addEventListener('input', () => { t[k] = Number(input.value); show(); keep(); });
       show();
+      if (!have.has(k)) {
+        input.disabled = true;
+        row.style.opacity = '0.38';
+        val.textContent = 'none here';
+        row.title = 'This place has none of this, so the slider changes nothing here.';
+      }
       row.append(cap, val, input);
       b.appendChild(row);
     }
@@ -98,7 +105,7 @@ export class TunePanel {
     const out = document.createElement('textarea');
     out.readOnly = true;
     out.style.cssText = 'display:none;width:100%;height:110px;margin-top:8px;background:#0d1018;color:#cfd6e0;border:1px solid rgba(255,255,255,0.15);font:11px monospace';
-    button('Reset this place', () => { Object.assign(t, fresh()); keep(); this.setPlace(id, name); });
+    button('Reset this place', () => { Object.assign(t, fresh()); keep(); this.setPlace(id, name, have); });
     button('Copy values', () => {
       const text = JSON.stringify(all, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v), 1);
       out.value = text;
