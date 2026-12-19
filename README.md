@@ -291,7 +291,7 @@ at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?dep
 |---|---|---|
 | `public/assets/pt` | Pressure Transfer: a 47-shape blob tileset (128 px tiles, four finishes), surface runs, corner inserts, backdrop pieces | all terrain; the exit hatch, airlock, cooling bays and shafts |
 | `public/assets/places` | Three Biomes, source-painted: a 47-shape blob tileset in four finishes for each of the heath, the hollows and the fen (`terrain.png`), three growth tufts (`patches/`) and four steel panels (`plates/`) for each | the ground of districts II to IV; the tufts stand on its floors, the panels are set into it |
-| `public/assets/places/<id>/kit` | Futuristic industrial kit for each of the three places: four parallax layers, a seamless room wall, breach frames in three sizes with masks, platform and ladder pieces, spikes, four lights and a cord, breakables with burst frames, three hanging strips, nine growth sprites, a machine, a pipe stump and a broken railing | everything in districts II to IV except the ground |
+| `public/assets/places/<id>/kit` | Futuristic industrial kit for each of the three places: four parallax layers, a seamless room wall, breach frames in three sizes with masks, platform and ladder pieces (the platforms since replaced by the armored service set, graded to each place), spikes, four lights and a cord, breakables with burst frames, three hanging strips, nine growth sprites, a machine, a pipe stump and a broken railing | everything in districts II to IV except the ground |
 | `public/assets/bg` | Relay Zero window kit: a seamless 12 x 7 cell wall base, two window frames and their masks | the main indoor wall; observation windows, triple ports and single portholes cut into any wall |
 | `public/assets/par` | Relay Zero open-deck parallax: one far layer, and a mid and near layer for each of two scenes | the far station, at the kit's scroll factors (0.13, 0.34, 0.61) |
 | `public/assets/dist` | Relay Zero districts and openings: four more wall bases, the gantry lattice, open-bay frames in three sizes with masks, a 9-slice recess frame | one wall per room; gantry rooms; open bays; machinery recesses |
@@ -303,7 +303,12 @@ at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?dep
 The game's copies differ from the kits as delivered in a few places (a repaired wall edge, a completed tank, supports
 added under background structures that stood in mid-air, a colour grade on the framework). Each folder's
 `GAME-NOTES.txt` lists them. The heath's three growth tufts came with the sky painted in behind the grass; the
-game's copies have that sky cut away (the grass and its orange glints are kept). `docs/prompt-book` holds the briefs the last two kits were made from, how each page
+game's copies have that sky cut away (the grass and its orange glints are kept).
+The platforms in `public/assets/places/<id>/kit/traversal` are the armored service platforms (left, right, and three
+middles: plain, reinforced and collar, mixed by `middles` in each kit's settings). They were colour-graded toward each
+place's ground with `tools/art/grade_platforms.py`: the body turned to the ground's hue and saturation, the lights to
+its glow (the fen's from pale green to its yellow-olive; the heath's orange and the hollows' cyan already matched).
+Lightness and the shapes are untouched, and the tool can be run again on a new delivery. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
 turned out, and prompts for a second pass.
 
 Still drawn in code: the hero, the enemies, the two figures at the rest stop, the weapon icons and every effect.

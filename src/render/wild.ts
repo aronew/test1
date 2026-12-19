@@ -525,6 +525,21 @@ export class WildPainter {
     }
   }
 
+  /** Which of the kit's middle pieces a platform cell takes: chosen by the cell, and never two collars side by side. */
+  private middle(x: number, y: number, depth = 0): string {
+    const ms = this.kit!.def.middles;
+    let v = hash2(x, y, 23);
+    for (let i = ms.length - 1; i > 0; i--) {
+      if (v < ms[i].share) {
+        const collar = ms[i].file.endsWith('collar');
+        if (collar && depth === 0 && this.level.at(x - 1, y) === T.OneWay && this.middle(x - 1, y, 1) === ms[i].file) return ms[0].file;
+        return ms[i].file;
+      }
+      v -= ms[i].share;
+    }
+    return ms[0].file;
+  }
+
   /** A one-way platform: planks on brackets, a lashed log, or a slab of stone. */
   private deck(ctx: Ctx, x: number, y: number) {
     const L = this.level, w = this.w;
@@ -538,7 +553,7 @@ export class WildPainter {
       if (freeL && freeR) {
         ctx.drawImage(left, 0, 0, TILE / 2, left.height, px, py, C / 2, dh);
         ctx.drawImage(right, TILE / 2, 0, TILE / 2, right.height, px + C / 2, py, C / 2, dh);
-      } else ctx.drawImage(freeL ? left : freeR ? right : a('traversal/platform-middle'), px, py, C, dh);
+      } else ctx.drawImage(freeL ? left : freeR ? right : a('traversal/' + this.middle(x, y)), px, py, C, dh);
       return;
     }
     const g = ctx.createLinearGradient(0, py + TH, 0, py + TH + 12);

@@ -68,6 +68,7 @@ export function placeKitFiles(kit: PlaceKit): string[] {
     'traversal/platform-left', 'traversal/platform-middle', 'traversal/platform-right', 'traversal/ladder', 'traversal/spikes',
     'hanging-growth/strip-1', 'hanging-growth/strip-2', 'hanging-growth/strip-3', 'lights/cord-segment',
     ...['crate', 'crate-burst', 'barrel', 'barrel-burst', 'pot', 'pot-burst', 'bones', 'loose-stones'].map(n => 'breakables/' + n)];
+  for (const m of kit.middles) if (m.file !== 'platform-middle') out.push('traversal/' + m.file);
   for (const [w, h] of kit.breaches) out.push(`breaches/${w}x${h}-frame`, `breaches/${w}x${h}-opening-mask`);
   for (const l of kit.lights) out.push('lights/' + l);
   for (const list of Object.values(kit.growth)) out.push(...list);

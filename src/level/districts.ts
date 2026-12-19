@@ -24,6 +24,11 @@ export interface PlaceKit {
   lights: [string, string, string, string];
   /** The sizes (cells) its breach frames come in: breaches/<w>x<h>-frame.png with <w>x<h>-opening-mask.png. */
   breaches: [number, number][];
+  /**
+   * The middle pieces of a platform (files in traversal/) and the share of middle cells each takes; the first is the plain
+   * one and takes what is left. Two collars never stand side by side.
+   */
+  middles: { file: string; share: number }[];
 }
 
 /** A place that is not the station: what its ground is, what grows on it, and what it is built with. */
@@ -84,6 +89,7 @@ const plate = (id: string, name: string) => `assets/places/${id}/plates/${name}.
 const three = (name: string) => [1, 2, 3].map(i => `growth/${name}-${i}`);
 const placeKit = (id: string, machine: string, lights: PlaceKit['lights'], growth: PlaceKit['growth']): PlaceKit => ({
   dir: `assets/places/${id}/kit`, lights, breaches: [[4, 3], [6, 4], [8, 5]],
+  middles: [{ file: 'platform-middle', share: 0 }, { file: 'platform-middle-reinforced', share: 0.25 }, { file: 'platform-middle-collar', share: 0.15 }],
   growth: { ...growth, machine: ['set-dressing/' + machine], stump: ['foreground/pipe-stump'], railing: ['foreground/broken-railing'] },
 });
 /** Old machinery left standing in every place: a big machine at the back of a room, a pipe stump, a run of broken railing. */
