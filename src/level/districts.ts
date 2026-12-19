@@ -132,6 +132,27 @@ export interface Look {
   motes: { colors: number[]; rate: number; vx: [number, number]; vy: [number, number]; grav: number; life: number; size: number; alpha: number };
   /** Set for a place that is not the station. The kit fields above (wash, walls, bays, scenes) are then unused. */
   wild?: Wild;
+  /** Mist on the floors, light falling in through the openings, fireflies, drips and spray (src/render/air.ts). */
+  air?: AirLook;
+}
+
+/**
+ * The air of a place, each part of it optional: leave a part out and the place goes without it.
+ * Alphas are how strong it is at its thickest; `share` is the chance any one floor stretch or opening gets it.
+ */
+export interface AirLook {
+  /** Mist lying on the floors: its colour, strength, the share of floor stretches it lies on, and how high it stands (cells). */
+  mist?: { color: number; alpha: number; share: number; height: number };
+  /** Light falling in through windows and openings: colour, strength, the share of openings with a shaft, and specks of dust a second in each. */
+  shafts?: { color: number; alpha: number; share: number; dust: number };
+  /** Fireflies about the hero: how many at once, their colours, how far each one lights (cells) and how brightly. */
+  flies?: { count: number; colors: number[]; light: number; intensity: number };
+  /** Drops falling from the ceilings: how many a second over the view, and their colour. */
+  drips?: { rate: number; color: number };
+  /** Spray where the hero runs or lands in standing water: its colour. */
+  splash?: { color: number };
+  /** Seeds and torn leaves on the wind: how many a second, their colours, and the wind (px/s, + is to the right). */
+  seeds?: { rate: number; colors: number[]; wind: number };
 }
 
 export interface Biome { theme: Theme; size: 'short' | 'normal' | 'long'; name: string; line: string; look: Look }
@@ -164,6 +185,10 @@ const HEATH: Look = {
   farLight: [1.0, 0.72, 0.46], sky: [0.5, 0.47, 0.52], ambient: [0.5, 0.46, 0.5],
   fog: [0xe0a070, 0xa080a0], fogAlpha: 0.45,
   motes: { colors: [0xfff0c8, 0xffe0a0, 0xffffff], rate: 22, vx: [30, 90], vy: [-14, 12], grav: -4, life: 4, size: 0.5, alpha: 0.55 },
+  air: {
+    shafts: { color: 0xffb47a, alpha: 0.32, share: 0.45, dust: 3 },
+    seeds: { rate: 6, colors: [0xd8d0a0, 0xc8a868, 0xe8dcb8, 0xa8b060], wind: 70 },
+  },
   wild: {
     rock: ['#4a4038', '#5a4e44', '#6c5e50', '#80705e', '#958470'], warm: ['#6e5a48', '#7a6a50'], ground: 'boulder',
     back: ['#2e2a34', '#383340', '#423c4a', '#4a4452'], backing: 'blocks',
@@ -191,6 +216,12 @@ const HOLLOW: Look = {
   farLight: [0.4, 0.8, 0.95], sky: [0.22, 0.42, 0.52], ambient: [0.36, 0.4, 0.52],
   fog: [0x5080b0, 0x8060c0], fogAlpha: 0.7,
   motes: { colors: [0x9fe8ff, 0xc8b0ff, 0xffffff], rate: 20, vx: [-8, 8], vy: [-10, 6], grav: -5, life: 4.5, size: 0.5, alpha: 0.5 },
+  air: {
+    mist: { color: 0x7898c8, alpha: 0.32, share: 0.3, height: 1.1 },
+    shafts: { color: 0x8fd8ff, alpha: 0.36, share: 0.4, dust: 2 },
+    drips: { rate: 5, color: 0xa8dcff },
+    splash: { color: 0xa8d0f0 },
+  },
   wild: {
     rock: ['#2c3140', '#383f50', '#465064', '#566178', '#6a7690'], warm: ['#4a4458', '#3c4a52'], ground: 'boulder',
     back: ['#161a24', '#1c2130', '#232a3a', '#2a3244'], backing: 'rock',
@@ -222,6 +253,13 @@ const FEN: Look = {
   farLight: [0.55, 0.8, 0.7], sky: [0.3, 0.42, 0.4], ambient: [0.38, 0.44, 0.44],
   fog: [0x70a090, 0xa0b090], fogAlpha: 1.5,
   motes: { colors: [0xd8ff60, 0xa8ff80, 0xffe880], rate: 14, vx: [-16, 16], vy: [-14, 14], grav: 0, life: 5, size: 0.75, alpha: 0.9 },
+  air: {
+    mist: { color: 0xa8c8b0, alpha: 0.5, share: 0.75, height: 1.5 },
+    shafts: { color: 0xc8f0c8, alpha: 0.36, share: 0.35, dust: 2 },
+    flies: { count: 9, colors: [0xd8ff60, 0xb8ff70, 0xffe880], light: 2.6, intensity: 0.9 },
+    drips: { rate: 1.5, color: 0xb0d8b8 },
+    splash: { color: 0xb8d8c0 },
+  },
   wild: {
     rock: ['#2b2a20', '#383626', '#46432c', '#575235', '#6a6440'], warm: ['#4a3a28', '#3a4028'], ground: 'earth',
     back: ['#141a14', '#1a2218', '#20291c', '#283222'], backing: 'tangle',

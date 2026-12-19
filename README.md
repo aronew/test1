@@ -316,7 +316,14 @@ apart behind its open frame, cut to the doorway's mask, as the hero comes up to 
 windows are among the openings in the wall behind a room: the wall is cut to the window's mask, the glass laid in and
 the frame over it, so the place's view shows through (`windows` and `windowShare`, the share of openings that are
 windows, in each kit's settings). The gates between rooms are still the station's, weathered: they are a cell wide in
-the wall and the door is two. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
+the wall and the door is two.
+
+Each place has its own air (`air` in its look, `src/level/districts.ts`; drawn by `src/render/air.ts`), and any part can
+be left out: mist lying on the floors with headroom over them (thick in the fen, thin in the hollows, none on the heath),
+lit by the lamps it drifts past; shafts of light, in the place's own colour, falling from its windows and from the sky
+over its open rooms as far as the floor, with dust turning in them; fireflies in the fen that light what they pass;
+drops let go from the same few places on a ceiling, splashing where they land; seeds and torn leaves on the heath's
+wind; and spray where the hero runs or lands in standing water. The station keeps its old shafts through the viewports. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
 turned out, and prompts for a second pass.
 
 Still drawn in code: the hero, the enemies, the two figures at the rest stop, the weapon icons and every effect.

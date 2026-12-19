@@ -482,9 +482,7 @@ export class WildPainter {
 
   /** Whether water stands on this floor cell. It lies in stretches, and never where something low has to be rolled under. */
   private pooled(x: number, y: number): boolean {
-    const L = this.level;
-    if (this.w.wet <= 0 || !L.wall(x, y) || L.at(x, y - 1) !== T.Air) return false;
-    return fbm(x * 0.13, y * 0.9, 2, 77) < 0.2 + this.w.wet * 0.36;
+    return this.level.water(x, y);
   }
 
   /** Something hanging under a ledge: a tooth of stone, a few roots, a vine in leaf. Never longer than a cell. */

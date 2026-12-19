@@ -241,6 +241,13 @@ export class Level {
 
   // ---- build steps ------------------------------------------------------------------------------------------------------
 
+  /** Whether water stands on this floor cell, in a place with standing water. It lies in stretches. */
+  water(x: number, y: number): boolean {
+    const wet = this.look.wild?.wet ?? 0;
+    if (wet <= 0 || !this.wall(x, y) || this.at(x, y - 1) !== T.Air) return false;
+    return fbm(x * 0.13, y * 0.9, 2, 77) < 0.2 + wet * 0.36;
+  }
+
   /** Opens a gate: its cells become air. */
   openGate(g: Gate) {
     if (g.open) return;

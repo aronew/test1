@@ -9,6 +9,7 @@ import { Level, type LevelKind } from '../level/Level';
 import { Chunks } from '../render/chunks';
 import { Lighting } from '../render/lighting';
 import { Background } from '../render/background';
+import { Air } from '../render/air';
 import { PostFx } from '../render/postfx';
 import { Art, registerArt } from '../render/textures';
 import { preloadKit } from '../render/kit';
@@ -42,7 +43,7 @@ export class GameScene extends Phaser.Scene {
   private chunks!: Chunks;
   private bg!: Background;
   private post: PostFx | null = null;
-  private shafts: Phaser.GameObjects.Image[] = [];
+  private air: Air | null = null;
   private mode: Mode = 'title';
   private acc = 0;
   private camX = 0;
@@ -191,12 +192,8 @@ export class GameScene extends Phaser.Scene {
     };
     w.pickups.onTeleport = () => { this.snapCamera(); const tv = this.view(); this.chunks.prewarm(tv.x, tv.y, tv.w, tv.h); };
 
-    // shafts of light through the viewports
-    for (const l of level.lights) {
-      if (l.kind !== 'moon' || hash2(l.x, l.y, 7) > 0.3) continue;
-      this.shafts.push(this.add.image(l.x * CELL, (l.y - 3) * CELL, 'shaft').setOrigin(0.5, 0).setDepth(DEPTH.glow)
-        .setBlendMode(Phaser.BlendModes.ADD).setTint(0x8fe8d8).setAlpha(0.09).setRotation(0.32).setScale(1.1, 1.2));
-    }
+    // mist on the floors, light through the windows, fireflies, drips, seeds and spray
+    this.air = new Air(this, level, w.fx, w.lighting);
 
     w.hud.setDepth(depth, level.biome.name, rest, level.boss, rest && !afterBoss && bossDue(depth));
     w.hud.boss(null);
@@ -218,8 +215,8 @@ export class GameScene extends Phaser.Scene {
     this.bg.destroy();
     w.lighting.destroy();
     this.chunks.destroy();
-    for (const s of this.shafts) s.destroy();
-    this.shafts.length = 0;
+    this.air?.destroy();
+    this.air = null;
   }
 
   /**
@@ -434,6 +431,7 @@ export class GameScene extends Phaser.Scene {
     const pre = 340;
     this.chunksPending = this.chunks.update(v.x - pre, v.y - pre, v.w + pre * 2, v.h + pre * 2, 2);
     this.bg.update(v.x - m, v.y - m, v.w + m * 2, v.h + m * 2, this.clock, w.level.openAt(Math.floor(w.player.body.x), Math.floor(w.player.body.y - 0.5)));
+    this.air?.update(v, frozen ? 0 : real, this.clock, p.dead ? null : p.body);
     w.lighting.render(v.x - m, v.y - m, v.w + m * 2, v.h + m * 2, this.clock);
 
     if (this.post) {

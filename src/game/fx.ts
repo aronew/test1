@@ -27,8 +27,9 @@ class Particle {
   a0 = 1; a1 = 0;
   /** Extra length per unit of speed; the sprite also turns to face its velocity. */
   stretch = 0;
-  /** 0 none, 1 blood (splat and die), 2 bounce, 3 die. */
+  /** 0 none, 1 blood (splat and die), 2 bounce, 3 die, 4 a drop of water (splash and die). */
   collide = 0;
+  tint = 0xffffff;
   size = 1;
   /** Fades in over this fraction of its life. */
   fadeIn = 0;
@@ -99,7 +100,7 @@ export class Fx {
     p.life = p.max = life;
     p.grav = 0; p.drag = 0; p.rot = 0; p.vr = 0;
     p.s0 = p.s1 = 1; p.ay = 1; p.a0 = 1; p.a1 = 0;
-    p.stretch = 0; p.collide = 0; p.size = 1; p.fadeIn = 0; p.easeOut = false;
+    p.stretch = 0; p.collide = 0; p.size = 1; p.fadeIn = 0; p.easeOut = false; p.tint = 0xffffff;
     p.img.setTexture(key).setVisible(true).setTint(0xffffff).setFlip(false, false).setOrigin(0.5);
     return p;
   }
@@ -255,6 +256,57 @@ export class Fx {
     return p;
   }
 
+  /** A drop of water let go from a ceiling: it swells for a moment, falls, and splashes where it lands. */
+  drip(x: number, y: number, color: number) {
+    const p = this.emit(LIT, 'drop', x, y, 0, 0, 2.4);
+    p.grav = 1500;
+    p.size = rnd(0.32, 0.5);
+    p.s0 = p.s1 = p.size;
+    p.stretch = 0.0024;
+    p.a0 = 0.85; p.a1 = 0.85;
+    p.fadeIn = 0.06;
+    p.collide = 4;
+    p.tint = color;
+    p.img.setTint(color);
+  }
+
+  /** Water thrown up off a surface: a few drops and a flat ring. `power` 1 is a drip, 3+ a landing. */
+  splash(x: number, y: number, color: number, power = 1, dirX = 0) {
+    const n = Math.round(2 + power * 2.5);
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + rnd(-0.9, 0.9) + dirX * 0.5;
+      const sp = rnd(90, 230) * (0.6 + power * 0.25);
+      const p = this.emit(LIT, 'drop', x + rnd(-5, 5) * power, y - 2, Math.cos(a) * sp, Math.sin(a) * sp, rnd(0.25, 0.5));
+      p.grav = 1700;
+      p.size = rnd(0.2, 0.38);
+      p.s0 = p.s1 = p.size;
+      p.stretch = 0.002;
+      p.a0 = 0.8; p.a1 = 0.4;
+      p.collide = 3;
+      p.img.setTint(color);
+    }
+    const r = this.emit(GLOW, 'ring', x, y, 0, 0, 0.35 + power * 0.06);
+    r.s0 = (6 * power) / 128; r.s1 = (22 + 10 * power) / 128;
+    r.ay = 0.22;
+    r.a0 = 0.22 + 0.05 * power; r.a1 = 0;
+    r.easeOut = true;
+    r.img.setTint(color);
+  }
+
+  /** A seed or a torn leaf on the wind: it turns over as it goes, and is gone when it touches anything. */
+  seed(x: number, y: number, vx: number, color: number) {
+    const p = this.emit(LIT, 'shard', x, y, vx * rnd(0.7, 1.2), rnd(-14, 18), rnd(5, 8));
+    p.grav = rnd(-6, 10);
+    p.rot = rnd(0, TAU);
+    p.vr = rnd(-4, 4);
+    p.s0 = p.s1 = rnd(0.3, 0.5);
+    p.ay = rnd(0.35, 0.6);
+    p.a0 = 0.9; p.a1 = 0.7;
+    p.fadeIn = 0.12;
+    p.collide = 3;
+    p.img.setTint(color);
+  }
+
   /** A soft additive puff: muzzle flashes, spell bursts, pickups. */
   glow(x: number, y: number, scale: number, color: number, life = 0.2, alpha = 1, vx = 0, vy = 0) {
     const p = this.emit(GLOW, 'glow', x, y, vx, vy, life);
@@ -390,6 +442,7 @@ export class Fx {
               else { p.vy *= -0.38; p.vx *= 0.7; p.vr *= 0.5; }
               if (Math.abs(p.vy) < 60 && Math.abs(p.vx) < 60) { p.vx = 0; p.vy = 0; p.grav = 0; p.vr = 0; p.collide = 0; }
             } else {
+              if (p.collide === 4) this.splash(p.x, hard ? Math.floor(ny / CELL) * CELL : cy * CELL, p.tint, 1);
               p.alive = false;
               p.img.setVisible(false);
               continue;
