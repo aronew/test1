@@ -34,7 +34,7 @@ interface Thing {
   item: string;
   gate: Gate | null;
   /** A place's own sliding door: the textures it steps through, how far open it is (0 to 1), and whether it is opening. */
-  door?: { key: string; k: number; want: boolean };
+  door?: { key: string; k: number; want: boolean; color: number; glow: number };
   /** A gate in a place's own art (see Slide). */
   slide?: Slide;
   /** The stats a Mark offers. */
@@ -177,11 +177,14 @@ export class Pickups {
       } else if (m.type === 'ExitDoor' || m.type === 'ExitDoorSealed') {
         const sealed = m.type === 'ExitDoorSealed';
         // the kit's pressure hatch, a little over two cells tall
-        const glow = img('glow', x, y - 1.2, DEPTH.emissive, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(sealed ? 0xffd48a : 0x8fffe0).setScale(2.1).setAlpha(0.16);
-        // a place with a door of its own uses it: two cells wide, three tall, its leaves sliding apart as the hero comes
+        const doorLight = placeDoor ? rgbInt(look.farLight) : sealed ? 0xffd48a : 0x8fffe0;
+        const glow = img('glow', x, y - 1.2, DEPTH.emissive, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(doorLight).setScale(2.1).setAlpha(0.16);
+        // a place with a door of its own uses it: two cells wide, three tall, its leaves sliding apart as the hero comes,
+        // and behind the leaves the light of the way on, which shows as they part and spills out over the floor
         const kd = placeDoor ? prop(placeDoor + '0', x, y + 0.04, DEPTH.interact) : null;
-        const t = this.thing('door', x, y, [kd ?? img(ftex(DRESS.hatch.key), x, y + 0.06, DEPTH.interact).setScale(0.52), glow]);
-        if (placeDoor) t.door = { key: placeDoor, k: 0, want: false };
+        const beyond = placeDoor ? prop(`${look.id}_doorlit`, x, y + 0.04, DEPTH.interact - 0.05).setAlpha(0) : null;
+        const t = this.thing('door', x, y, [kd ?? img(ftex(DRESS.hatch.key), x, y + 0.06, DEPTH.interact).setScale(0.52), glow, ...(beyond ? [beyond] : [])]);
+        if (placeDoor) t.door = { key: placeDoor, k: 0, want: false, color: doorLight, glow: look.air?.door ?? 1 };
         if (sealed) t.item = 'sealed';
         this.things.push(t);
       } else if (m.type === 'Start') {
@@ -1123,8 +1126,17 @@ export class Pickups {
           if (!dr.want && d < 2.4) { dr.want = true; w.sfx.play('door', 0.3, 1.6); }
           else if (dr.want && d > 3.4) { dr.want = false; w.sfx.play('door', 0.22, 1.3); }
           const k = clamp01(dr.k + (dr.want ? dt : -dt) / 0.35);
-          if (k !== dr.k) { dr.k = k; t.imgs[0].setTexture(dr.key + Math.round(k * (DOOR_FRAMES - 1))); }
+          if (k !== dr.k) { dr.k = k; t.imgs[0].setTexture(dr.key + Math.round(k * (DOOR_FRAMES - 1))); t.imgs[2]?.setAlpha(k * k * (3 - 2 * k) * Math.min(1, 0.35 + 0.65 * dr.glow)); }
           open = dr.k > 0.5;
+          // the light of the way on, coming out over the floor and the hero, and haze drifting out with it
+          if (dr.k > 0) {
+            const e = dr.k * dr.k * (3 - 2 * dr.k);
+            w.lighting.add(t.x * CELL, (t.y - 1.1) * CELL, 170 + 90 * e, dr.color, (0.75 + 0.1 * Math.sin(t.t * 2.1)) * e * dr.glow);
+            if (Math.random() < 0.5 * e) {
+              const m = fx.ember(t.x * CELL + rnd(-34, 34), (t.y - rnd(0.2, 2.6)) * CELL, rnd(-36, 36), rnd(-12, 4), 2, dr.color, 0.9);
+              m.grav = -8; m.a0 = 0.7;
+            }
+          }
         } else {
           open = t.imgs[0].texture.key === this.ftex(HATCH_OPEN);
           if (!open && d < 2.4) { t.imgs[0].setTexture(this.ftex(HATCH_OPEN)); w.sfx.play('door', 0.3, 1.6); }
@@ -1132,9 +1144,9 @@ export class Pickups {
           open = t.imgs[0].texture.key === this.ftex(HATCH_OPEN);
         }
         // an open hatch is lit from inside by its own trim, so the halo over it stays faint
-        const lit = open ? 0.14 : 0.42;
+        const lit = t.door ? 0.3 + 0.12 * t.door.k : open ? 0.14 : 0.42;
         t.imgs[1].setAlpha(lit * (1 + 0.3 * Math.sin(t.t * 2.4)));
-        if (Math.random() < 0.3) fx.ember(t.x * CELL + rnd(-40, 40), (t.y - rnd(0.2, 3)) * CELL, 0, -50, 1.4, 0x8fffe0, 1);
+        if (Math.random() < 0.3) fx.ember(t.x * CELL + rnd(-40, 40), (t.y - rnd(0.2, 3)) * CELL, 0, -50, 1.4, t.door?.color ?? 0x8fffe0, 1);
       } else if (t.kind === 'tele' && near) {
         t.imgs[1].setAlpha(0.6 + 0.4 * Math.sin(t.t * 3));
         if (Math.random() < 0.12) fx.ember(t.x * CELL + rnd(-24, 24), (t.y - rnd(0.2, 2.4)) * CELL, 0, -40, 1.2, 0x8fb8ff, 0.9);

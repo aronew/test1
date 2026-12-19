@@ -608,6 +608,11 @@ export class Level {
     const W = this.w, n = W * this.h;
     const glow = new Float32Array(n), taken = new Uint8Array(n);
     const openCell = (i: number) => this.grid[i] === T.Air || this.grid[i] === T.Ladder || this.grid[i] === T.OneWay;
+    // no window or breach behind a door: the start and exit doors stand two cells wide and three tall over their markers
+    for (const m of this.markers) {
+      if (m.type !== 'Start' && m.type !== 'ExitDoor' && m.type !== 'ExitDoorSealed') continue;
+      for (let y = m.y - 3; y <= m.y + 1; y++) for (let x = m.x - 2; x <= m.x + 2; x++) if (x >= 0 && y >= 0 && x < W && y < this.h) taken[y * W + x] = 1;
+    }
     for (const r of this.rooms) {
       const plain = r.type === 'Combat' || r.type === 'Corridor' || r.type === 'Entrance' || r.type === 'Teleport' || r.type === 'Trap';
       if (!plain && !r.outside) continue;

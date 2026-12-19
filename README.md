@@ -312,7 +312,10 @@ Lightness and the shapes are untouched, and the tool can be run again on a new d
 Each place's kit also has its own door and windows (`doors/`, `windows/`, from the doors-and-windows delivery). The
 way out of a level, and the door the hero came in by, are the place's door, 2 x 3 cells: the exit's two leaves slide
 apart behind its open frame, cut to the doorway's mask, as the hero comes up to it (drawn in `DOOR_FRAMES` steps in
-`src/render/wildart.ts`) and close again when they walk off. The kits' observation (4 x 2) and inspection (2 x 2)
+`src/render/wildart.ts`) and close again when they walk off. Behind the leaves is the way on: a hazy glow in the
+place's far-light colour, cut to the doorway, that fades in as they open, lights the floor and the hero, and lets haze
+drift out (`air.door` in a place's look sets how bright it is: 1 as painted, 0.55 in the fen, whose air is already pale).
+No window or breach is put in the wall behind the start door or the exit. The kits' observation (4 x 2) and inspection (2 x 2)
 windows are among the openings in the wall behind a room: the wall is cut to the window's mask, the glass laid in and
 the frame over it, so the place's view shows through (`windows` and `windowShare`, the share of openings that are
 windows, in each kit's settings). The gates between rooms are still the station's, weathered: they are a cell wide in

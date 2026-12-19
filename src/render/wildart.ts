@@ -599,6 +599,38 @@ export function wildSprites(scene: Phaser.Scene, look: Look): (key: string) => s
         ctx.drawImage(work, 0, 0, c.width, c.height);
         scene.textures.addCanvas(key, c);
       }
+      // what shows through the open doorway instead of the wall: the way on, hazed, lit by the place's own far light,
+      // dim at the top and brightening to a glow low in the middle where the light comes from
+      if (!scene.textures.exists(`${id}_doorlit`)) {
+        const fl = look.farLight, m = Math.max(fl[0], fl[1], fl[2], 0.01);
+        const c = (s: number, a: number) => `rgba(${[0, 1, 2].map(i => Math.round(255 * Math.min(1, fl[i] / m) * s)).join(',')},${a})`;
+        wc.clearRect(0, 0, W, H);
+        wc.globalCompositeOperation = 'source-over';
+        const g = wc.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, c(0.2, 1)); g.addColorStop(0.5, c(0.45, 1)); g.addColorStop(1, c(0.9, 1));
+        wc.fillStyle = g;
+        wc.fillRect(0, 0, W, H);
+        const r = new Rng(id.length * 77 + 5);
+        for (let i = 0; i < 28; i++) {
+          const x = r.range(0, W), y = r.range(H * 0.1, H), rr = r.range(W * 0.12, W * 0.34);
+          const rg = wc.createRadialGradient(x, y, 0, x, y, rr);
+          rg.addColorStop(0, `rgba(255,255,255,${r.range(0.06, 0.18)})`);
+          rg.addColorStop(1, 'rgba(255,255,255,0)');
+          wc.fillStyle = rg;
+          wc.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+        }
+        const core = wc.createRadialGradient(W / 2, H * 0.8, 0, W / 2, H * 0.8, W * 0.6);
+        core.addColorStop(0, 'rgba(255,255,255,0.4)'); core.addColorStop(0.35, c(1, 0.6)); core.addColorStop(1, c(1, 0));
+        wc.fillStyle = core;
+        wc.fillRect(0, 0, W, H);
+        wc.globalCompositeOperation = 'destination-in';
+        wc.drawImage(mask, 0, 0);
+        wc.globalCompositeOperation = 'source-over';
+        const out = makeCanvas(Math.round(W * F), Math.round(H * F)), oc = ctxOf(out);
+        oc.imageSmoothingQuality = 'high';
+        oc.drawImage(work, 0, 0, out.width, out.height);
+        scene.textures.addCanvas(`${id}_doorlit`, out);
+      }
     }
     // the gate's two blades and its housings, the breakable wall in each of its states, and the pieces it breaks into
     if (kit.walls) {

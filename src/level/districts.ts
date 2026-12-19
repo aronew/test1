@@ -161,6 +161,8 @@ export interface AirLook {
   splash?: { color: number; size?: number };
   /** Seeds and torn leaves on the wind: how many a second, their colours, and the wind (px/s, + is to the right). */
   seeds?: { rate: number; colors: number[]; wind: number };
+  /** How bright the light through an opened exit door is (1 as painted; lower for a place whose air is already pale and bright). */
+  door?: number;
 }
 
 export interface Biome { theme: Theme; size: 'short' | 'normal' | 'long'; name: string; line: string; look: Look }
@@ -266,6 +268,7 @@ const FEN: Look = {
     shafts: { color: 0xc8f0c8, alpha: 0.68, share: 0.35, dust: 3 },
     flies: { count: 14, colors: [0xd8ff60, 0xb8ff70, 0xffe880], light: 2.6, intensity: 0.9 },
     drips: { rate: 2.3, color: 0xb0d8b8 },
+    door: 0.55,
     splash: { color: 0xb8d8c0, size: 1.4 },
   },
   wild: {
