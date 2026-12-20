@@ -46,6 +46,7 @@ feel: `idle-break`, `run-stop`, `turn`, `land-hard` and `hurt-big`; the game wil
 | 2 | `idle-break` | 60 | 2 s | Plays now and then from idle: a look over the shoulder, rolling the skeletal hand's fingers. Starts and ends on idle's first frame. |
 | 3 | `run-start` | 6 | 0.2 s | Pushing off from standing into the run. |
 | 4 | `run` | 16, loops | one stride (two steps), 0.33 s at full speed | A full run, arms pumping, cloak streaming. The game speeds it up and slows it down with her speed. |
+| 4b | `walk` | 16, loops | one stride, 0.55 s | A purposeful walk. She moves at half speed while drawing the bow, holding a cast or guarding, and walks then. |
 | 5 | `run-stop` | 9 | 0.3 s | Braking from a run: a skid, the cloak swinging forward past her, settling into idle. |
 | 6 | `turn` | 6 | 0.2 s | Reversing while running: plant, pivot, push off the other way. Ends facing left (the game flips it). |
 | 7 | `jump-start` | 3 | 0.1 s | The push off the ground. |
@@ -66,7 +67,16 @@ feel: `idle-break`, `run-stop`, `turn`, `land-hard` and `hurt-big`; the game wil
 | 22 | `death` | 48 | 1.6 s | Staggers, drops to her knees, falls face down; the visor dims and goes dark in the last frames. Ends on a held frame. |
 | 23 | `flask` | 19 | 0.62 s | Takes a small flask from the belt pouch, drinks, puts it back. |
 
+**Split at the waist.** She can use the bow, gun, sigil or shield in any of these: `idle`, `idle-break`, `walk`,
+`run-start`, `run`, `run-stop`, `turn`, the jump set (`jump-start` to `land-hard`). So each of their frames also comes as
+two more images: `legs` (from the waist down) and `upper` (from the waist up, with the cloak and hood), plus a `guide`
+with a **green dot (#00ff00) on the waist**, the middle of the hips. The whole frame is still sent as well; the game uses
+it when she isn't shooting. The cut should fall where the belt hides it.
+
 ## B. Swords (one set for every sword)
+
+Sword strikes stay full-body, as they are now: each strike carries her forward in a short lunge, on the ground and in
+the air, and she can chain the three into a combo.
 
 Each frame comes as **three images**: `body` (everything except the gripping right hand), `hand` (the right hand
 alone, closed as if round a grip), and `guide`, a transparent image with two dots: a **red dot (#ff0000) on the grip** and a
@@ -85,10 +95,14 @@ The game's timing has three parts per strike: the wind-up, the cut, and the reco
 
 ## C. The off-hand: bow, gun, sigil and shield
 
+**She keeps moving while she uses all of these**, as she does now: she walks while drawing, casting or guarding, can jump
+while doing it, and fires the gun at a run. So these are drawn **from the waist up only**, and the game lays them over the
+legs of whatever she is doing (see "Split at the waist" above). Lean the upper body a little forward, as if walking.
+
 Aim goes up to about **50 degrees** above or below straight ahead, toward the nearest foe. For these, each frame comes as
-`body` (without the left arm) and `arm` (the left arm from the shoulder down, holding nothing, pointing straight right),
-plus a `guide` with a **red dot on the shoulder joint** and a **blue dot in the palm**. The game turns the arm about the
-shoulder to the aim and puts the bow, gun, sigil or shield in the palm.
+`upper` (waist up, without the left arm) and `arm` (the left arm from the shoulder down, holding nothing, pointing
+straight right), plus a `guide` with a **green dot on the waist**, a **red dot on the shoulder joint** and a **blue dot in
+the palm**. The game turns the arm about the shoulder to the aim and puts the bow, gun, sigil or shield in the palm.
 
 | # | Folder | Frames | Plays over | What happens |
 |---|---|---|---|---|
@@ -99,15 +113,6 @@ shoulder to the aim and puts the bow, gun, sigil or shield in the palm.
 | 33 | `cast` | 12 | 0.4 s | A throwing cast: the arm swings forward and the hand opens. |
 | 34 | `guard-up`, `guard`, `guard-down` | 5, 8 loop, 5 | 0.15 s, held, 0.15 s | Bracing behind a shield held in front. |
 | 35 | `parry` | 9 | 0.3 s | Turning a blow aside with the shield: a sharp shove forward. |
-
-**Whether she can keep moving while she uses the off-hand is still open.** Today she moves at half speed (a walk)
-while drawing the bow, holding a cast or guarding, can jump while doing it, and fires the gun without slowing. Two ways:
-
-- **She plants.** Each off-hand action is a full-body animation on the ground, plus an air version of each, and she stops
-  moving for the action. Fewer frames to make, but a change to how it plays.
-- **She keeps moving.** The off-hand actions are drawn from the waist up only, and `idle`, `run`, `jump-rise`, `jump-apex`
-  and `fall` are also sent split at the waist into `legs` and `upper`. The game then puts the upper half of the shot over
-  the legs of whatever she is doing. More to make, and it plays as it does now.
 
 ## D. The weapons (one image each)
 
@@ -129,9 +134,9 @@ Send it in parts as each is ready, in zips like the earlier kits:
 ```text
 hero/
   idle/idle-001.png ... idle-060.png
-  run/run-001.png ... run-016.png
+  run/run-001.png ... run-016.png, legs-001.png ..., upper-001.png ..., guide-001.png ...
   sword1/body-001.png ... body-010.png, hand-001.png ..., guide-001.png ...
-  bow-draw/body-001.png ..., arm-001.png ..., guide-001.png ...
+  bow-draw/upper-001.png ..., arm-001.png ..., guide-001.png ...
   ... (one folder per animation)
   weapons/wakeblade.png, wakeblade-guide.png, thornbow.png, thornbow-guide.png, ...
   hero-manifest.json      frame size, anchor, fps, frames per animation
