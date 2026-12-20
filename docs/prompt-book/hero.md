@@ -1,6 +1,7 @@
 # The hero: Ghost Tech animation brief
 
-Reference: [`ref/ghost-tech.webp`](ref/ghost-tech.webp), the character design. She is a hooded figure with a glowing
+Reference: [`ref/ghost-tech-unarmed.webp`](ref/ghost-tech-unarmed.webp), the character as she moves (no weapon), and
+[`ref/ghost-tech.webp`](ref/ghost-tech.webp), the first design with the cleaver. She is a hooded figure with a glowing
 magenta visor, a worn cream cloak, a charcoal body suit with brown leather straps and pouches, and a metal skeletal right
 hand. The art is **painted at full detail, not pixel art**: keep the cloth folds, wear, stitching, scuffs and metal of
 the design.
@@ -99,8 +100,8 @@ shoulder to the aim and puts the bow, gun, sigil or shield in the palm.
 | 34 | `guard-up`, `guard`, `guard-down` | 5, 8 loop, 5 | 0.15 s, held, 0.15 s | Bracing behind a shield held in front. |
 | 35 | `parry` | 9 | 0.3 s | Turning a blow aside with the shield: a sharp shove forward. |
 
-**Whether she can keep moving while she uses the off-hand is still open** (today she can run and jump while drawing or
-shooting). Two ways:
+**Whether she can keep moving while she uses the off-hand is still open.** Today she moves at half speed (a walk)
+while drawing the bow, holding a cast or guarding, can jump while doing it, and fires the gun without slowing. Two ways:
 
 - **She plants.** Each off-hand action is a full-body animation on the ground, plus an air version of each, and she stops
   moving for the action. Fewer frames to make, but a change to how it plays.
