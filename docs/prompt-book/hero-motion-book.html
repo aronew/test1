@@ -254,7 +254,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <div class="table-wrap"><table>
         <thead><tr><th>Card</th><th>What</th><th>Size</th><th>Note</th></tr></thead>
         <tbody>
-          <tr><td><a href="#H1"><code>H1</code></a></td><td>Model sheet: the Ghost Tech in strict side view</td><td>8 views, reference</td><td>First</td></tr>
+          <tr><td><a href="#H1"><code>H1</code></a></td><td>Model sheet: the Ghost Tech in her game view</td><td>8 views, reference</td><td>First</td></tr>
           <tr><td><a href="#H2"><code>H2</code></a></td><td>Key poses: the moves that matter most</td><td>8 views, reference</td><td></td></tr>
           <tr><td><a href="#H3"><code>H3</code></a></td><td>Idle (loop): breathing, alive</td><td>16 drawings, 128 ticks</td><td></td></tr>
           <tr><td><a href="#H4"><code>H4</code></a></td><td>Idle break: looking back, the hand</td><td>16 drawings, 128 ticks</td><td></td></tr>
@@ -328,7 +328,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <h2>How to use this book</h2>
       <div class="pilot">
         <strong>Start with H1, then H2, then H3, H6 and H17.</strong>
-        <p>H1 turns your design into her side view at the game's size: approve it first, since every other card attaches it. H2 locks how she moves. Then the idle and the run (H3, H6), which are on screen most, and strike 1 (H17) as the pilot for the stand-in blade: if it reads, the other strikes follow from it. Make the weapon sheets W1 to W3 before the off-hand cards, which attach them. The rest in any order.</p>
+        <p>H1 turns your design into her game view at the game's size: approve it first, since every other card attaches it. H2 locks how she moves. Then the idle and the run (H3, H6), which are on screen most, and strike 1 (H17) as the pilot for the stand-in blade: if it reads, the other strikes follow from it. Make the weapon sheets W1 to W3 before the off-hand cards, which attach them. The rest in any order.</p>
       </div>
       <ol class="steps">
         <li><div><strong>Attach the images each card lists</strong>: A and B are in <code>docs/prompt-book/hero-attach/</code>, with each approved sheet the card names.</div></li>
@@ -350,7 +350,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
     <section id="keys" class="group-section">
       <span class="eyebrow">Prompts · First</span>
       <h2>The model sheet and the key poses</h2>
-      <p>Two sheets that turn your three-quarter design into the strict side view the game needs and lock how she moves. Approve H1 first, then H2: every other card attaches them.</p>
+      <p>Two sheets that turn your design into the view the game uses (facing right, turned a little toward the viewer so both legs show) and lock how she moves. Approve H1 first, then H2: every other card attaches them.</p>
       <div class="cards" id="cards-keys"></div>
     </section>
 
@@ -402,6 +402,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
         <div class="kv"><h3>Same character</h3><ul class="checks">
           <li>Painted, not pixel art; the same size, colours and details in every cell as H1.</li>
           <li>No face or hair in the hood: only the magenta visor.</li>
+          <li>Both legs and both boots visible when she stands, never one hidden behind the other.</li>
           <li>The boot soles on the same line (y = 430) in every grounded frame, the body in the middle of the cell.</li>
         </ul></div>
         <div class="kv"><h3>The weapons</h3><ul class="checks">
@@ -481,6 +482,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
    "- Straps: brown leather straps with brass buckles across the chest and over one shoulder, a belt at the waist with two leather pouches on the hip, a strap around each thigh, dark cuffs at the wrists.",
    "- Hands: her near hand (the one toward the viewer) is a skeletal metal hand, bare steel finger bones (#B8B0B8 with dark joints) below a dark wrist cuff. Her far hand is a dark gloved hand.",
    "- Boots: heavy charcoal-plum combat boots with thick treaded soles and a strap and buckle at the ankle.",
+   "- Her stance when standing (the idle, and every pose that settles into it): the feet apart a little wider than her hips, the far foot back and the near foot forward, the knees soft, the weight a little on the back leg. Both legs and both boots are always clearly visible side by side, never one hidden behind the other.",
    "- NO WEAPON: in this sheet she carries nothing. Both hands are empty. No sword, no bow, no gun, nothing on her back or belt.",
    "- Never: a face, a mouth, hair or skin showing, a different cloak colour, a weapon on her back or belt, a sheath, pixel art, a pixel grid or dithering."
   ],
@@ -497,6 +499,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
    "- Straps: brown leather straps with brass buckles across the chest and over one shoulder, a belt at the waist with two leather pouches on the hip, a strap around each thigh, dark cuffs at the wrists.",
    "- Hands: her near hand (the one toward the viewer) is a skeletal metal hand, bare steel finger bones (#B8B0B8 with dark joints) below a dark wrist cuff. Her far hand is a dark gloved hand.",
    "- Boots: heavy charcoal-plum combat boots with thick treaded soles and a strap and buckle at the ankle.",
+   "- Her stance when standing (the idle, and every pose that settles into it): the feet apart a little wider than her hips, the far foot back and the near foot forward, the knees soft, the weight a little on the back leg. Both legs and both boots are always clearly visible side by side, never one hidden behind the other.",
    "- THE STAND-IN BLADE: in every frame of this sheet she holds a stand-in, not a real sword: a perfectly straight flat bar of pure green #00FF00, 135 px long and 14 px wide, with square ends, no outline, no shading and no texture, like a placeholder in a storyboard. Its grip end is in her near (skeletal) hand, with her fingers drawn wrapped over it; the other end is the tip. It never bends, never changes length and never vanishes, except in the one smear frame, where it becomes one flat smear shape of the same pure green. Where her body passes in front of it, draw her body over it; where it passes in front of her, draw it over her. The game replaces it with whichever sword she has, so draw no real sword and never use that green anywhere else.",
    "- Clock directions for the stand-in blade (from the hand to the tip): 12 = straight up, 3 = straight ahead to the right, 6 = straight down, 9 = straight behind.",
    "- Never: a face, a mouth, hair or skin showing, a different cloak colour, a weapon on her back or belt, a sheath, pixel art, a pixel grid or dithering."
@@ -514,6 +517,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
    "- Straps: brown leather straps with brass buckles across the chest and over one shoulder, a belt at the waist with two leather pouches on the hip, a strap around each thigh, dark cuffs at the wrists.",
    "- Hands: her near hand (the one toward the viewer) is a skeletal metal hand, bare steel finger bones (#B8B0B8 with dark joints) below a dark wrist cuff. Her far hand is a dark gloved hand.",
    "- Boots: heavy charcoal-plum combat boots with thick treaded soles and a strap and buckle at the ankle.",
+   "- Her stance when standing (the idle, and every pose that settles into it): the feet apart a little wider than her hips, the far foot back and the near foot forward, the knees soft, the weight a little on the back leg. Both legs and both boots are always clearly visible side by side, never one hidden behind the other.",
    "- Only her upper body: hood, cowl, cloak from the shoulders (its long back panel cut off level with the belt), torso, arms and belt. No hips, legs or boots.",
    "- The off-hand weapon the card names is held in her FAR hand, the arm extended forward past her body so it reads against the background. Her near (skeletal) hand helps where the card says (it draws the bow's string). Draw that weapon as the card describes, and nothing else in her hands.",
    "- Never: a face, a mouth, hair or skin showing, a different cloak colour, a weapon on her back or belt, a sheath, pixel art, a pixel grid or dithering."
@@ -539,8 +543,8 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "group": "keys",
   "who": "hero",
   "file": "ghost_model",
-  "title": "Model sheet: the Ghost Tech in strict side view",
-  "about": "Turns the three-quarter design into the strict side view every animation needs, at the game's scale. Approve it first: every other card attaches it.",
+  "title": "Model sheet: the Ghost Tech in her game view",
+  "about": "Turns your design into the view every animation uses (facing right, turned a little toward the viewer so both legs show), at the game's scale. Approve it first: every other card attaches it.",
   "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
   "game": "Reference only",
   "attach": [
@@ -549,16 +553,16 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: a model sheet of the Ghost Tech, one view per cell, all at the same scale with the feet on the same ground line. Strict side view facing right unless a cell says otherwise. No weapon in any cell.",
+   "TASK: a model sheet of the Ghost Tech, one view per cell, all at the same scale with the feet on the same ground line. Three-quarter side view facing right unless a cell says otherwise. No weapon in any cell.",
    "",
-   "1. Standing at ease, strict side view facing right: weight centred, arms relaxed at her sides, the cloak hanging straight down her back.",
+   "1. Standing at ease in her stance, three-quarter side view facing right: the feet apart and staggered (far foot back, near foot forward), both legs and both boots clearly visible side by side, arms relaxed at her sides, the cloak hanging down her back.",
    "2. Standing, seen from directly behind: the hood's peak, the cowl and the long cloak with its ragged, grommeted hem. (The ladder is climbed in this view.)",
    "3. Standing, seen from directly in front: the visor, the cowl, the straps and buckles, both hands (the skeletal one on the left of the image).",
-   "4. Side view, mid-stride in a walk, so the boots, the thigh straps and the cloak's swing read.",
-   "5. Side view, crouched low with one hand on the floor, as after a hard landing.",
-   "6. Side view, both arms raised overhead, the cloak lifting off her back.",
-   "7. Side view, the near (skeletal) hand reaching forward, palm open, fingers spread, so its bones read clearly.",
-   "8. Side view, falling, legs reaching down, the cloak and hood blown up and back."
+   "4. Mid-stride in a walk, so the boots, the thigh straps and the cloak's swing read.",
+   "5. Crouched low with one hand on the floor, as after a hard landing.",
+   "6. Both arms raised overhead, the cloak lifting off her back.",
+   "7. The near (skeletal) hand reaching forward, palm open, fingers spread, so its bones read clearly.",
+   "8. Falling, legs reaching down, the cloak and hood blown up and back."
   ],
   "ticks": null,
   "model": true,
@@ -582,9 +586,9 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: a key-pose sheet of the Ghost Tech in strict side view facing right, one pose per cell, all at the same scale, the feet on the same ground line where she is grounded. Cells 1 to 5 and 8: no weapon, both hands empty (ignore the stand-in blade rule for them). Cells 6 and 7: the stand-in blade in her near hand.",
+   "TASK: a key-pose sheet of the Ghost Tech in three-quarter side view facing right, one pose per cell, all at the same scale, the feet on the same ground line where she is grounded. Cells 1 to 5 and 8: no weapon, both hands empty (ignore the stand-in blade rule for them). Cells 6 and 7: the stand-in blade in her near hand.",
    "",
-   "1. The idle: standing easy, weight a little on the back foot, the near (skeletal) hand loose and slightly open at her side, the far hand resting on the belt pouch, the hood level, the cloak hanging.",
+   "1. The idle: standing easy in her stance, the feet apart and staggered so both legs and both boots show, weight a little on the back foot, the near (skeletal) hand loose and slightly open at her side, the far hand resting on the belt pouch, the hood level, the cloak hanging.",
    "2. The run, passing position: leaning forward about 25 degrees, the near leg driving forward under her, both arms pumping with the hands loose, the cloak streaming flat behind her.",
    "3. The run, contact position: the front boot reaching far ahead, heel to the ground, the back leg extended, the arms opposite to the legs, the cloak rippling.",
    "4. The top of a jump: the knees tucked up, the body opening out, the arms spread for balance, the cloak lifting and floating above her back.",
@@ -615,9 +619,9 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's idle, a seamless loop, strict side view facing right. She stands easy, both hands empty. Calm and alive: something moves in every frame.",
+   "TASK: the Ghost Tech's idle, a seamless loop, three-quarter side view facing right. She stands easy, both hands empty. Calm and alive: something moves in every frame.",
    "",
-   "1. (8) At rest (the idle key pose of H2), breathing in: the chest and the cowl rising a little.",
+   "1. (8) At rest in her stance (the idle key pose of H2: feet apart and staggered, both legs showing), breathing in: the chest and the cowl rising a little.",
    "2. (8) Still breathing in: the shoulders lifting, the cloak's back panel swelling slightly.",
    "3. (8) Top of the breath: the hood tilting up a degree or two.",
    "4. (8) Breathing out: the shoulders settling, the cloak hem swaying back.",
@@ -656,7 +660,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: a one-off idle variation of the Ghost Tech, strict side view facing right, no weapon. Frame 1 and frame 16 must match frame 1 of the idle (H3).",
+   "TASK: a one-off idle variation of the Ghost Tech, three-quarter side view facing right, no weapon. Frame 1 and frame 16 must match frame 1 of the idle (H3).",
    "",
    "1. (8) The idle pose.",
    "2. (8) The hood starting to turn back over the far shoulder.",
@@ -697,7 +701,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech walking, a seamless loop of two steps, strict side view facing right, no weapon. A steady, purposeful walk, upright with a slight forward lean, the arms swinging easily opposite to the legs, the cloak swinging and lagging behind. Keep the belt clear and level in every frame: the game cuts her there.",
+   "TASK: the Ghost Tech walking, a seamless loop of two steps, three-quarter side view facing right, no weapon. A steady, purposeful walk, upright with a slight forward lean, the arms swinging easily opposite to the legs, the cloak swinging and lagging behind. Keep the belt clear and level in every frame: the game cuts her there.",
    "",
    "1. (3) Contact: the near boot heel touching down ahead, the far leg behind, the far arm forward.",
    "2. (3) Loading: the weight coming onto the near foot, the knee bending.",
@@ -738,7 +742,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech running, a seamless loop of two strides, strict side view facing right, no weapon. A fast, athletic sprint: the torso leaning forward about 25 degrees, the arms pumping hard with loose hands, long strides with a clear flight phase, the hood steady, the cloak streaming flat behind her and rippling along its ragged hem. Keep the belt clear and level in every frame: the game cuts her there.",
+   "TASK: the Ghost Tech running, a seamless loop of two strides, three-quarter side view facing right, no weapon. A fast, athletic sprint: the torso leaning forward about 25 degrees, the arms pumping hard with loose hands, long strides with a clear flight phase, the hood steady, the cloak streaming flat behind her and rippling along its ragged hem. Keep the belt clear and level in every frame: the game cuts her there.",
    "",
    "1. (2) Contact: the near boot reaching far ahead, heel just touching the ground line, the far leg extended behind, the far arm forward.",
    "2. (2) Down: the weight landing on the near foot, the knee bent deep, the body at its lowest (a little squash), the cloak dipping.",
@@ -779,7 +783,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: three short animations of the Ghost Tech, strict side view facing right, no weapon. Frames 1 to 5: the start, from the idle into the run's contact pose (H6 frame 1). Frames 6 to 11: the stop, from the run into the idle (H3 frame 1). Frames 12 to 16: the turn, running right, planting, and pushing off running LEFT (frames 15 and 16 face left).",
+   "TASK: three short animations of the Ghost Tech, three-quarter side view facing right, no weapon. Frames 1 to 5: the start, from the idle into the run's contact pose (H6 frame 1). Frames 6 to 11: the stop, from the run into the idle (H3 frame 1). Frames 12 to 16: the turn, running right, planting, and pushing off running LEFT (frames 15 and 16 face left).",
    "",
    "1. (2) Start: the idle, the weight dropping forward, a small anticipation crouch.",
    "2. (2) Start: leaning hard forward, the far foot pushing off, the near knee driving up.",
@@ -820,7 +824,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's jump, strict side view facing right, no weapon. Frames 1 to 3: the take-off from a stand. Frames 4 to 6: rising (a loop). Frames 7 to 10: the top, turning over. Frames 11 to 13: falling (a loop). Frames 14 to 16: a light landing back into the idle. Keep the belt clear and level: the game cuts her there. In the air keep the same feet position as if the ground were still there.",
+   "TASK: the Ghost Tech's jump, three-quarter side view facing right, no weapon. Frames 1 to 3: the take-off from a stand. Frames 4 to 6: rising (a loop). Frames 7 to 10: the top, turning over. Frames 11 to 13: falling (a loop). Frames 14 to 16: a light landing back into the idle. Keep the belt clear and level: the game cuts her there. In the air keep the same feet position as if the ground were still there.",
    "",
    "1. (2) Take-off: a quick crouch, the arms swinging back, the cloak dipping.",
    "2. (2) Take-off: springing up, the legs straightening, the arms swinging up (stretch).",
@@ -861,7 +865,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: two animations of the Ghost Tech in the air, strict side view facing right, no weapon. Frames 1 to 10: the air jump, a full forward flip, from falling back into rising. Frames 11 to 16: the air dash, a fast horizontal lunge forward.",
+   "TASK: two animations of the Ghost Tech in the air, three-quarter side view facing right, no weapon. Frames 1 to 10: the air jump, a full forward flip, from falling back into rising. Frames 11 to 16: the air dash, a fast horizontal lunge forward.",
    "",
    "1. (2) Air jump: falling, then a sharp tuck begins, the knees snapping up, the cloak whipping up.",
    "2. (2) Air jump: tucked tight, rotating forward a quarter turn, the hood leading.",
@@ -902,7 +906,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech landing hard from a long fall, strict side view facing right, no weapon, from the falling pose (H8 frame 11) into the idle (H3 frame 1).",
+   "TASK: the Ghost Tech landing hard from a long fall, three-quarter side view facing right, no weapon, from the falling pose (H8 frame 11) into the idle (H3 frame 1).",
    "",
    "1. (1) The falling pose, the boots just touching the ground line.",
    "2. (2) The impact: the knees driving down, the body compressing hard (strong squash), the cloak still up.",
@@ -939,7 +943,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's dodge roll, strict side view facing right, no weapon, from the run into a forward roll and back into the run (H6 frame 1). Frames 4 to 13 are no taller than 100 px. The cloak wraps around her as she rolls and flies out as she comes up.",
+   "TASK: the Ghost Tech's dodge roll, three-quarter side view facing right, no weapon, from the run into a forward roll and back into the run (H6 frame 1). Frames 4 to 13 are no taller than 100 px. The cloak wraps around her as she rolls and flies out as she comes up.",
    "",
    "1. (1) Diving: low and leaning far forward, the arms reaching ahead.",
    "2. (1) Diving: the body nearly horizontal, the far hand about to touch the floor.",
@@ -1017,7 +1021,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: three short animations of the Ghost Tech, no weapon. Frames 1 to 4: stepping onto a ladder, from the idle in side view facing right to the climbing pose seen from behind (H12 frame 1). Frames 5 to 10: climbing over the top of a ladder onto the deck above, from the climbing pose seen from behind to the idle in side view facing right, standing on the deck at the top (the deck's floor is 150 px above the ground line, at y = 280). Frames 11 to 16: the ledge pull-up in side view facing right: hanging by both hands from a ledge's lip at the top of the cell, then hauling up onto it, ending standing on it with her soles on y = 280.",
+   "TASK: three short animations of the Ghost Tech, no weapon. Frames 1 to 4: stepping onto a ladder, from the idle in three-quarter side view facing right to the climbing pose seen from behind (H12 frame 1). Frames 5 to 10: climbing over the top of a ladder onto the deck above, from the climbing pose seen from behind to the idle in three-quarter side view facing right, standing on the deck at the top (the deck's floor is 150 px above the ground line, at y = 280). Frames 11 to 16: the ledge pull-up in three-quarter side view facing right: hanging by both hands from a ledge's lip at the top of the cell, then hauling up onto it, ending standing on it with her soles on y = 280.",
    "",
    "1. (3) Onto the ladder: the idle, turning toward the ladder, the hood turning away from the viewer.",
    "2. (3) Onto the ladder: her back turned to the viewer, the near hand reaching up.",
@@ -1026,7 +1030,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
    "5. (3) Over the top: from behind, both hands gripping the top, the body rising.",
    "6. (3) Over the top: the chest over the deck's edge, the elbows bending.",
    "7. (3) Over the top: one knee up onto the deck, turning toward the right.",
-   "8. (3) Over the top: kneeling on the deck in side view facing right, the far boot coming up.",
+   "8. (3) Over the top: kneeling on the deck in three-quarter side view facing right, the far boot coming up.",
    "9. (3) Over the top: rising to her feet on the deck.",
    "10. (3) Over the top: the idle, standing on the deck.",
    "11. (2) Ledge: hanging by both hands from the lip, the body straight down, the cloak hanging, swaying a little.",
@@ -1058,7 +1062,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: two hit reactions of the Ghost Tech, strict side view facing right, no weapon, each from the idle and back into it. She is struck from the right. Frames 1 to 7: the quick hurt. Frames 8 to 16: the big hit.",
+   "TASK: two hit reactions of the Ghost Tech, three-quarter side view facing right, no weapon, each from the idle and back into it. She is struck from the right. Frames 1 to 7: the quick hurt. Frames 8 to 16: the big hit.",
    "",
    "1. (1) Hurt: the impact, the hood snapping back, the shoulders jerking back, the arms flung out.",
    "2. (2) Hurt: bent back from the hit, the cloak flung forward.",
@@ -1099,7 +1103,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's death, strict side view facing right, no weapon, from a hurt pose to lying still. The visor dims step by step in the last frames: from its bright magenta to a dark, dull plum in frame 16.",
+   "TASK: the Ghost Tech's death, three-quarter side view facing right, no weapon, from a hurt pose to lying still. The visor dims step by step in the last frames: from its bright magenta to a dark, dull plum in frame 16.",
    "",
    "1. (4) Struck, bent back, the arms out.",
    "2. (4) Staggering forward a step, the hood bowed.",
@@ -1141,7 +1145,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech drinking from her flask (the small dented steel flask with a glowing white window of the attached sheet W3), strict side view facing right, from the idle back into it. The flask appears only while it is in her far hand.",
+   "TASK: the Ghost Tech drinking from her flask (the small dented steel flask with a glowing white window of the attached sheet W3), three-quarter side view facing right, from the idle back into it. The flask appears only while it is in her far hand.",
    "",
    "1. (2) The idle, the far hand moving to the belt pouch.",
    "2. (2) The far hand opening the pouch.",
@@ -1182,7 +1186,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's first strike, strict side view facing right, the stand-in blade in her near hand, from the idle (the blade appears in her hand on frame 1). The blade's tip travels one continuous arc from half past 10 over her back shoulder, over the top, down to half past 4 in front. The feet stay planted: the lunge is the feet spreading and the body leaning.",
+   "TASK: the Ghost Tech's first strike, three-quarter side view facing right, the stand-in blade in her near hand, from the idle (the blade appears in her hand on frame 1). The blade's tip travels one continuous arc from half past 10 over her back shoulder, over the top, down to half past 4 in front. The feet stay planted: the lunge is the feet spreading and the body leaning.",
    "",
    "1. (1) Wind-up: the blade cocked over the back shoulder at half past 10, the elbow high, the weight on the back foot, the torso turned slightly away (the clearest silhouette on the sheet).",
    "2. (2) Wind-up: a tiny further coil, the front foot lifting, the cloak swinging back.",
@@ -1220,7 +1224,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's second strike, strict side view facing right, the stand-in blade in her near hand. Frame 1 continues exactly from the attached strike 1's settle pose (H17 frame 10). The tip travels one arc from 4 o'clock forward and up, over the top, to 11 o'clock behind her head.",
+   "TASK: the Ghost Tech's second strike, three-quarter side view facing right, the stand-in blade in her near hand. Frame 1 continues exactly from the attached strike 1's settle pose (H17 frame 10). The tip travels one arc from 4 o'clock forward and up, over the top, to 11 o'clock behind her head.",
    "",
    "1. (2) Wind-up: from strike 1's settle, the blade dropping to 5, the body coiling low, the near shoulder forward.",
    "2. (2) Wind-up: crouched low, the blade at half past 5 almost at the floor, the weight on the front foot.",
@@ -1258,7 +1262,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's heavy third strike, strict side view facing right, the stand-in blade gripped in BOTH hands. Frame 1 continues exactly from the attached strike 2's settle pose (H18 frame 10). The tip travels one arc from 11 o'clock overhead, forward and down to half past 4, where it bites the floor ahead of her.",
+   "TASK: the Ghost Tech's heavy third strike, three-quarter side view facing right, the stand-in blade gripped in BOTH hands. Frame 1 continues exactly from the attached strike 2's settle pose (H18 frame 10). The tip travels one arc from 11 o'clock overhead, forward and down to half past 4, where it bites the floor ahead of her.",
    "",
    "1. (2) Wind-up: the far hand joining the near one on the grip, the blade rising to 12.",
    "2. (2) Wind-up: the blade straight overhead, tipping back to 11, the body tall.",
@@ -1301,7 +1305,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: two strikes of the Ghost Tech in the air, strict side view facing right, the stand-in blade in her near hand. Frames 1 to 8: air strike 1, the tip from half past 10 over the top to 4 o'clock, flatter than on the ground. Frames 9 to 16: air strike 2, the tip from 4 o'clock rising to 11. Her knees are tucked up, the cloak floating; she keeps the same feet position as if the ground were still there.",
+   "TASK: two strikes of the Ghost Tech in the air, three-quarter side view facing right, the stand-in blade in her near hand. Frames 1 to 8: air strike 1, the tip from half past 10 over the top to 4 o'clock, flatter than on the ground. Frames 9 to 16: air strike 2, the tip from 4 o'clock rising to 11. Her knees are tucked up, the cloak floating; she keeps the same feet position as if the ground were still there.",
    "",
    "1. (1) Air 1, wind-up: the blade cocked over the back shoulder at half past 10, the knees tucked, the cloak lifting.",
    "2. (2) Air 1, wind-up: coiled, the torso turned slightly away.",
@@ -1343,7 +1347,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's third strike in the air, strict side view facing right, the stand-in blade gripped in both hands, the tip from 11 o'clock overhead forward and down to 4 o'clock. Her body jack-knifes forward with the blow; the cloak whips up.",
+   "TASK: the Ghost Tech's third strike in the air, three-quarter side view facing right, the stand-in blade gripped in both hands, the tip from 11 o'clock overhead forward and down to 4 o'clock. Her body jack-knifes forward with the blow; the cloak whips up.",
    "",
    "1. (2) Wind-up: from air strike 2's settle, the far hand joining on the grip, the blade overhead at 12.",
    "2. (2) Wind-up: the blade tipping back to 11, the body arching back, the knees drawn up.",
@@ -1380,7 +1384,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's down-slam, strict side view facing right, the stand-in blade in both hands. Frames 1 to 5: in the air, a half flip forward into a plunge with the blade pointing straight down (6 o'clock) below her. Frames 6 to 8: the plunge, a loop held while she falls. Frames 9 to 16: the impact, the blade driven into the floor at her feet, then rising out of the crouch.",
+   "TASK: the Ghost Tech's down-slam, three-quarter side view facing right, the stand-in blade in both hands. Frames 1 to 5: in the air, a half flip forward into a plunge with the blade pointing straight down (6 o'clock) below her. Frames 6 to 8: the plunge, a loop held while she falls. Frames 9 to 16: the impact, the blade driven into the floor at her feet, then rising out of the crouch.",
    "",
    "1. (2) In the air, the knees snapping up, the blade raised.",
    "2. (2) Flipping forward, the hood leading, the blade swinging over.",
@@ -1424,7 +1428,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: four short joins of the Ghost Tech, strict side view facing right, the stand-in blade in her near hand. Frames 1 to 4: from strike 1's settle (H17 frame 10) into the run's contact pose (H6 frame 1). Frames 5 to 8: from strike 2's settle (H18 frame 10) into the run. Frames 9 to 12: from strike 3's settle (H19 frame 16) into the run. Frames 13 to 16: from the run's contact pose straight into strike 1's wind-up (H17 frame 1). The blade fades out of the joins into the run: draw it in frames 1 to 3, 5 to 7 and 9 to 11, and in frames 14 to 16 (the game dissolves it).",
+   "TASK: four short joins of the Ghost Tech, three-quarter side view facing right, the stand-in blade in her near hand. Frames 1 to 4: from strike 1's settle (H17 frame 10) into the run's contact pose (H6 frame 1). Frames 5 to 8: from strike 2's settle (H18 frame 10) into the run. Frames 9 to 12: from strike 3's settle (H19 frame 16) into the run. Frames 13 to 16: from the run's contact pose straight into strike 1's wind-up (H17 frame 1). The blade fades out of the joins into the run: draw it in frames 1 to 3, 5 to 7 and 9 to 11, and in frames 14 to 16 (the game dissolves it).",
    "",
    "1. (2) From strike 1's settle, leaning forward, the back foot pushing off.",
    "2. (2) The first stride, the blade swinging back low.",
@@ -1466,7 +1470,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's bow, from the belt up, strict side view facing right. The bow is the Thornbow of the attached sheet W2: a short recurve bow of dark steel with white light along its limbs, held upright in her far hand. Her near (skeletal) hand draws the string. Frames 1 to 8: the draw. Frames 9 to 12: holding at full draw (a loop). Frames 13 to 16: the release.",
+   "TASK: the Ghost Tech's bow, from the belt up, three-quarter side view facing right. The bow is the Thornbow of the attached sheet W2: a short recurve bow of dark steel with white light along its limbs, held upright in her far hand. Her near (skeletal) hand draws the string. Frames 1 to 8: the draw. Frames 9 to 12: holding at full draw (a loop). Frames 13 to 16: the release.",
    "",
    "1. (3) The bow appearing in her far hand at her side, the shoulders turning toward it.",
    "2. (4) The far arm raising the bow in front, the near hand reaching for the string.",
@@ -1509,7 +1513,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech's bow aimed up and down, from the belt up, strict side view facing right, matching the attached bow sheet H24. Frames 1 to 4: aimed 45 degrees UP (the bow arm and the arrow pointing up and to the right). Frames 5 to 8: aimed 45 degrees DOWN. The upper body turns with the aim; the belt stays level at the same place.",
+   "TASK: the Ghost Tech's bow aimed up and down, from the belt up, three-quarter side view facing right, matching the attached bow sheet H24. Frames 1 to 4: aimed 45 degrees UP (the bow arm and the arrow pointing up and to the right). Frames 5 to 8: aimed 45 degrees DOWN. The upper body turns with the aim; the belt stays level at the same place.",
    "",
    "1. (6) Up: full draw aimed 45 degrees up.",
    "2. (6) Up: holding, a faint tremor.",
@@ -1543,7 +1547,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech firing her gun, from the belt up, strict side view facing right. The gun is the Emberlock of the attached sheet W2: a heavy two-barrel hand cannon of dark steel with white-lit vents, in her far hand, the arm extended. No muzzle flash or smoke: the game adds them. Frames 1 to 8: the level shot. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
+   "TASK: the Ghost Tech firing her gun, from the belt up, three-quarter side view facing right. The gun is the Emberlock of the attached sheet W2: a heavy two-barrel hand cannon of dark steel with white-lit vents, in her far hand, the arm extended. No muzzle flash or smoke: the game adds them. Frames 1 to 8: the level shot. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
    "",
    "1. (2) Level: the gun appearing in her far hand, swinging up.",
    "2. (1) Level: the arm extended level, the near hand bracing the far wrist.",
@@ -1585,7 +1589,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech casting her sigil, from the belt up, strict side view facing right. The sigil is the Cinder Sigil of the attached sheet W3: a small rune disc of white light that hangs above her far hand's open palm. Paint it only in frames 2 to 5 (and 10 to 11, 14 to 15), in pure white with no halo; the game lights it. Frames 1 to 8: the level cast. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
+   "TASK: the Ghost Tech casting her sigil, from the belt up, three-quarter side view facing right. The sigil is the Cinder Sigil of the attached sheet W3: a small rune disc of white light that hangs above her far hand's open palm. Paint it only in frames 2 to 5 (and 10 to 11, 14 to 15), in pure white with no halo; the game lights it. Frames 1 to 8: the level cast. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
    "",
    "1. (3) Level: the far arm drawing back, the palm turning up.",
    "2. (3) Level: the rune disc forming above the palm.",
@@ -1627,7 +1631,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Ghost Tech guarding with her shield, from the belt up, strict side view facing right. The shield is the Hatchplate of the attached sheet W2: a tall rectangular plate of salvaged hatch steel with a white-lit seam, held upright in front of her in her far hand. Frames 1 to 4: raising it. Frames 5 to 8: holding the guard (a loop). Frames 9 to 14: the parry. Frames 15 and 16: lowering it.",
+   "TASK: the Ghost Tech guarding with her shield, from the belt up, three-quarter side view facing right. The shield is the Hatchplate of the attached sheet W2: a tall rectangular plate of salvaged hatch steel with a white-lit seam, held upright in front of her in her far hand. Frames 1 to 4: raising it. Frames 5 to 8: holding the guard (a loop). Frames 9 to 14: the parry. Frames 15 and 16: lowering it.",
    "",
    "1. (2) Raise: the shield appearing in her far hand, swinging up.",
    "2. (2) Raise: coming up in front of her chest.",
@@ -1857,6 +1861,10 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "Draw her from the belt up only: remove the hips, legs and boots, and cut the cloak's long back panel off level with the belt. Keep the belt a clear level band with its middle at x = 256, y = 330 in every cell. Keep the upper body's poses."
  ],
  [
+  "Her legs hide behind each other",
+  "She is drawn in pure profile, so one leg hides behind the other. Turn her body about 30 degrees toward the viewer in every frame (the hood and visor still looking straight ahead to the right), and when she stands put her feet apart and staggered, the far foot back and the near foot forward, so both legs and both boots are clearly visible side by side. Keep the poses and the canvas."
+ ],
+ [
   "The character changes between frames",
   "She must be identical in every cell: the same size, proportions, colours and details as the approved model sheet H1. Only the pose changes. Redraw the frames that drift, keeping the poses."
  ],
@@ -1889,7 +1897,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       "Look",
       "- A detailed, hand-painted HD 2D illustration matching the attached design (image A) in every shape, colour and detail, but painted, NOT pixel art: smooth painted forms with soft shading and crisp edges, the cloth's folds and wear, the leather's scuffs, the metal's shine. No pixel grid, no blocky pixels, no dithering, no limited palette.",
       "- A dark outline #190E1A round the whole figure and its main shapes, one even weight: " + outline + ".",
-      "- Strict orthographic side view, like a 2D platformer: no perspective, no camera tilt, no floor plane, no three-quarter view (unless a frame says she turns toward or away from the viewer).",
+      "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. She faces right in a three-quarter side view: her body turned about 30 degrees toward the viewer from a pure profile, so the viewer sees a little of her chest, both shoulders, both legs and both boots, while the hood and visor look straight ahead to the right. Keep that same turn in every frame unless a frame says she turns further toward or away from the viewer.",
       "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
       "- Colours: her design's own. The magenta visor (#DC4BB3) is her one bright colour. Never use pure green #00FF00, pure red #FF0000 or pure blue #0000FF anywhere on her: the game reserves them as markers.",
       "",
@@ -1910,6 +1918,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
     "- Overlap and follow-through: the long cloak, its ragged hem and the hood's peak lag one or two frames behind her body and overshoot when it stops. They are what makes her read as fluid at game size.",
     "- Weight: she is light and quick, with real weight on landings and strikes. Squash on landings and impacts, stretch on take-offs and lunges, keeping the volume the same.",
     "- Arcs: the hood, hands, feet and the blade's tip travel on curves, never in straight lines.",
+    "- Legs: both legs read as two separate shapes in every frame. Never let one leg hide behind the other, even standing still.",
     "- Silhouette: every key pose reads if filled solid black.",
     "- Strikes have five phases: a wind-up that reads clearly (the clearest silhouette on the sheet), a smear on release, contact at full extension, an overshoot past balance, and a recovery.",
     "- Loops: the last frame leads back into the first without a hitch, as if the sheet went round forever."
@@ -1917,7 +1926,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
 
   var STYLE_LOCK = [
     "MATCH HER DESIGN",
-    "- Image A is canon: her shapes, proportions, colours and details exactly, turned into the view each frame asks for. When the approved model sheet H1 is attached, match it for her side view and size.",
+    "- Image A is canon: her shapes, proportions, colours and details exactly, turned into the view each frame asks for. When the approved model sheet H1 is attached, match it for her view and size.",
     "- Paint her as an illustration, by hand, at full detail. Do not build her from vector shapes or repeated copies of one part, and never turn her into pixel art."
   ].join("\n");
 

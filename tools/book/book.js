@@ -28,7 +28,7 @@
       "Look",
       "- A detailed, hand-painted HD 2D illustration matching the attached design (image A) in every shape, colour and detail, but painted, NOT pixel art: smooth painted forms with soft shading and crisp edges, the cloth's folds and wear, the leather's scuffs, the metal's shine. No pixel grid, no blocky pixels, no dithering, no limited palette.",
       "- A dark outline #190E1A round the whole figure and its main shapes, one even weight: " + outline + ".",
-      "- Strict orthographic side view, like a 2D platformer: no perspective, no camera tilt, no floor plane, no three-quarter view (unless a frame says she turns toward or away from the viewer).",
+      "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. She faces right in a three-quarter side view: her body turned about 30 degrees toward the viewer from a pure profile, so the viewer sees a little of her chest, both shoulders, both legs and both boots, while the hood and visor look straight ahead to the right. Keep that same turn in every frame unless a frame says she turns further toward or away from the viewer.",
       "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
       "- Colours: her design's own. The magenta visor (#DC4BB3) is her one bright colour. Never use pure green #00FF00, pure red #FF0000 or pure blue #0000FF anywhere on her: the game reserves them as markers.",
       "",
@@ -49,6 +49,7 @@
     "- Overlap and follow-through: the long cloak, its ragged hem and the hood's peak lag one or two frames behind her body and overshoot when it stops. They are what makes her read as fluid at game size.",
     "- Weight: she is light and quick, with real weight on landings and strikes. Squash on landings and impacts, stretch on take-offs and lunges, keeping the volume the same.",
     "- Arcs: the hood, hands, feet and the blade's tip travel on curves, never in straight lines.",
+    "- Legs: both legs read as two separate shapes in every frame. Never let one leg hide behind the other, even standing still.",
     "- Silhouette: every key pose reads if filled solid black.",
     "- Strikes have five phases: a wind-up that reads clearly (the clearest silhouette on the sheet), a smear on release, contact at full extension, an overshoot past balance, and a recovery.",
     "- Loops: the last frame leads back into the first without a hitch, as if the sheet went round forever."
@@ -56,7 +57,7 @@
 
   var STYLE_LOCK = [
     "MATCH HER DESIGN",
-    "- Image A is canon: her shapes, proportions, colours and details exactly, turned into the view each frame asks for. When the approved model sheet H1 is attached, match it for her side view and size.",
+    "- Image A is canon: her shapes, proportions, colours and details exactly, turned into the view each frame asks for. When the approved model sheet H1 is attached, match it for her view and size.",
     "- Paint her as an illustration, by hand, at full detail. Do not build her from vector shapes or repeated copies of one part, and never turn her into pixel art."
   ].join("\n");
 

@@ -39,7 +39,7 @@ NAMES = {
 
 GROUPS = [
     ("keys", "Prompts · First", "The model sheet and the key poses",
-     "Two sheets that turn your three-quarter design into the strict side view the game needs and lock how she moves. Approve H1 first, then H2: every other card attaches them."),
+     "Two sheets that turn your design into the view the game uses (facing right, turned a little toward the viewer so both legs show) and lock how she moves. Approve H1 first, then H2: every other card attaches them."),
     ("move", "Prompts · Empty-handed", "Movement",
      "Everything she does without a weapon: the idle, the walk, the run, starting, stopping and turning, the jump, the air jump and dash, landings, the roll, the ladder and the ledge, getting hurt, death and the flask."),
     ("swords", "Prompts · The stand-in blade", "Strikes",
@@ -78,6 +78,8 @@ FIXES = [
      "Frame 1 of this strike must continue exactly from the attached strike's settle frame: the same feet, the same blade direction, the same cloak. Redraw the first frames so the two sheets join with no pop."],
     ["The off-hand sheet has legs",
      "Draw her from the belt up only: remove the hips, legs and boots, and cut the cloak's long back panel off level with the belt. Keep the belt a clear level band with its middle at x = 256, y = 330 in every cell. Keep the upper body's poses."],
+    ["Her legs hide behind each other",
+     "She is drawn in pure profile, so one leg hides behind the other. Turn her body about 30 degrees toward the viewer in every frame (the hood and visor still looking straight ahead to the right), and when she stands put her feet apart and staggered, the far foot back and the near foot forward, so both legs and both boots are clearly visible side by side. Keep the poses and the canvas."],
     ["The character changes between frames",
      "She must be identical in every cell: the same size, proportions, colours and details as the approved model sheet H1. Only the pose changes. Redraw the frames that drift, keeping the poses."],
     ["She drifts around the cells",
@@ -285,7 +287,7 @@ __TABLE__
       <h2>How to use this book</h2>
       <div class="pilot">
         <strong>Start with H1, then H2, then H3, H6 and H17.</strong>
-        <p>H1 turns your design into her side view at the game's size: approve it first, since every other card attaches it. H2 locks how she moves. Then the idle and the run (H3, H6), which are on screen most, and strike 1 (H17) as the pilot for the stand-in blade: if it reads, the other strikes follow from it. Make the weapon sheets W1 to W3 before the off-hand cards, which attach them. The rest in any order.</p>
+        <p>H1 turns your design into her game view at the game's size: approve it first, since every other card attaches it. H2 locks how she moves. Then the idle and the run (H3, H6), which are on screen most, and strike 1 (H17) as the pilot for the stand-in blade: if it reads, the other strikes follow from it. Make the weapon sheets W1 to W3 before the off-hand cards, which attach them. The rest in any order.</p>
       </div>
       <ol class="steps">
         <li><div><strong>Attach the images each card lists</strong>: A and B are in <code>docs/prompt-book/hero-attach/</code>, with each approved sheet the card names.</div></li>
@@ -318,6 +320,7 @@ __GROUPS__
         <div class="kv"><h3>Same character</h3><ul class="checks">
           <li>Painted, not pixel art; the same size, colours and details in every cell as H1.</li>
           <li>No face or hair in the hood: only the magenta visor.</li>
+          <li>Both legs and both boots visible when she stands, never one hidden behind the other.</li>
           <li>The boot soles on the same line (y = 430) in every grounded frame, the body in the middle of the cell.</li>
         </ul></div>
         <div class="kv"><h3>The weapons</h3><ul class="checks">

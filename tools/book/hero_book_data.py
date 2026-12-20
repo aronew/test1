@@ -39,6 +39,7 @@ _BODY = [
     "- Straps: brown leather straps with brass buckles across the chest and over one shoulder, a belt at the waist with two leather pouches on the hip, a strap around each thigh, dark cuffs at the wrists.",
     "- Hands: her near hand (the one toward the viewer) is a skeletal metal hand, bare steel finger bones (#B8B0B8 with dark joints) below a dark wrist cuff. Her far hand is a dark gloved hand.",
     "- Boots: heavy charcoal-plum combat boots with thick treaded soles and a strap and buckle at the ankle.",
+    "- Her stance when standing (the idle, and every pose that settles into it): the feet apart a little wider than her hips, the far foot back and the near foot forward, the knees soft, the weight a little on the back leg. Both legs and both boots are always clearly visible side by side, never one hidden behind the other.",
 ]
 
 _NEVER = "- Never: a face, a mouth, hair or skin showing, a different cloak colour, a weapon on her back or belt, a sheath, pixel art, a pixel grid or dithering."
@@ -112,26 +113,26 @@ CARDS = []
 
 # ---- First: the model sheet and the key poses ---------------------------------------
 CARDS += [
-    card("H1", "keys", "hero", "ghost_model", "Model sheet: the Ghost Tech in strict side view",
-         "Turns the three-quarter design into the strict side view every animation needs, at the game's scale. Approve it first: every other card attaches it.",
+    card("H1", "keys", "hero", "ghost_model", "Model sheet: the Ghost Tech in her game view",
+         "Turns your design into the view every animation uses (facing right, turned a little toward the viewer so both legs show), at the game's scale. Approve it first: every other card attaches it.",
          EIGHT, ["A", "B"], views(
-             "TASK: a model sheet of the Ghost Tech, one view per cell, all at the same scale with the feet on the same ground line. Strict side view facing right unless a cell says otherwise. No weapon in any cell.",
+             "TASK: a model sheet of the Ghost Tech, one view per cell, all at the same scale with the feet on the same ground line. Three-quarter side view facing right unless a cell says otherwise. No weapon in any cell.",
              [
-                 "Standing at ease, strict side view facing right: weight centred, arms relaxed at her sides, the cloak hanging straight down her back.",
+                 "Standing at ease in her stance, three-quarter side view facing right: the feet apart and staggered (far foot back, near foot forward), both legs and both boots clearly visible side by side, arms relaxed at her sides, the cloak hanging down her back.",
                  "Standing, seen from directly behind: the hood's peak, the cowl and the long cloak with its ragged, grommeted hem. (The ladder is climbed in this view.)",
                  "Standing, seen from directly in front: the visor, the cowl, the straps and buckles, both hands (the skeletal one on the left of the image).",
-                 "Side view, mid-stride in a walk, so the boots, the thigh straps and the cloak's swing read.",
-                 "Side view, crouched low with one hand on the floor, as after a hard landing.",
-                 "Side view, both arms raised overhead, the cloak lifting off her back.",
-                 "Side view, the near (skeletal) hand reaching forward, palm open, fingers spread, so its bones read clearly.",
-                 "Side view, falling, legs reaching down, the cloak and hood blown up and back.",
+                 "Mid-stride in a walk, so the boots, the thigh straps and the cloak's swing read.",
+                 "Crouched low with one hand on the floor, as after a hard landing.",
+                 "Both arms raised overhead, the cloak lifting off her back.",
+                 "The near (skeletal) hand reaching forward, palm open, fingers spread, so its bones read clearly.",
+                 "Falling, legs reaching down, the cloak and hood blown up and back.",
              ]), game=REF, model=True, pilot=True),
     card("H2", "keys", "striker", "ghost_keys", "Key poses: the moves that matter most",
          "Locks how she moves before the full sheets: the idle, the run, a jump, the roll, two strike poses with the stand-in blade and a bow draw. Approve it after H1; the animation cards attach both.",
          EIGHT, [H1, "A", "B"], views(
-             "TASK: a key-pose sheet of the Ghost Tech in strict side view facing right, one pose per cell, all at the same scale, the feet on the same ground line where she is grounded. Cells 1 to 5 and 8: no weapon, both hands empty (ignore the stand-in blade rule for them). Cells 6 and 7: the stand-in blade in her near hand.",
+             "TASK: a key-pose sheet of the Ghost Tech in three-quarter side view facing right, one pose per cell, all at the same scale, the feet on the same ground line where she is grounded. Cells 1 to 5 and 8: no weapon, both hands empty (ignore the stand-in blade rule for them). Cells 6 and 7: the stand-in blade in her near hand.",
              [
-                 "The idle: standing easy, weight a little on the back foot, the near (skeletal) hand loose and slightly open at her side, the far hand resting on the belt pouch, the hood level, the cloak hanging.",
+                 "The idle: standing easy in her stance, the feet apart and staggered so both legs and both boots show, weight a little on the back foot, the near (skeletal) hand loose and slightly open at her side, the far hand resting on the belt pouch, the hood level, the cloak hanging.",
                  "The run, passing position: leaning forward about 25 degrees, the near leg driving forward under her, both arms pumping with the hands loose, the cloak streaming flat behind her.",
                  "The run, contact position: the front boot reaching far ahead, heel to the ground, the back leg extended, the arms opposite to the legs, the cloak rippling.",
                  "The top of a jump: the knees tucked up, the body opening out, the arms spread for balance, the cloak lifting and floating above her back.",
@@ -147,9 +148,9 @@ CARDS += [
     card("H3", "move", "hero", "ghost_idle", "Idle (loop): breathing, alive",
          "Standing at rest, never frozen: breathing under the cowl, the weight easing between the feet, the cloak stirring, the skeletal fingers flexing once. 16 drawings, 128 ticks.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: the Ghost Tech's idle, a seamless loop, strict side view facing right. She stands easy, both hands empty. Calm and alive: something moves in every frame.",
+             "TASK: the Ghost Tech's idle, a seamless loop, three-quarter side view facing right. She stands easy, both hands empty. Calm and alive: something moves in every frame.",
              [
-                 (8, "At rest (the idle key pose of H2), breathing in: the chest and the cowl rising a little."),
+                 (8, "At rest in her stance (the idle key pose of H2: feet apart and staggered, both legs showing), breathing in: the chest and the cowl rising a little."),
                  (8, "Still breathing in: the shoulders lifting, the cloak's back panel swelling slightly."),
                  (8, "Top of the breath: the hood tilting up a degree or two."),
                  (8, "Breathing out: the shoulders settling, the cloak hem swaying back."),
@@ -169,7 +170,7 @@ CARDS += [
     card("H4", "move", "hero", "ghost_idle_break", "Idle break: looking back, the hand",
          "Plays now and then from the idle: she glances back over her shoulder, then lifts the skeletal hand and turns it, flexing its fingers. Starts and ends on the idle's first frame. 16 drawings, 128 ticks.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: a one-off idle variation of the Ghost Tech, strict side view facing right, no weapon. Frame 1 and frame 16 must match frame 1 of the idle (H3).",
+             "TASK: a one-off idle variation of the Ghost Tech, three-quarter side view facing right, no weapon. Frame 1 and frame 16 must match frame 1 of the idle (H3).",
              [
                  (8, "The idle pose."),
                  (8, "The hood starting to turn back over the far shoulder."),
@@ -191,7 +192,7 @@ CARDS += [
     card("H5", "move", "hero", "ghost_walk", "Walk (loop): when she aims",
          "A purposeful, steady walk: she walks at half speed while drawing the bow, holding a cast or guarding, and the off-hand sheets are laid over these legs. Two steps, 16 drawings, 48 ticks (the game matches it to her speed).",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: the Ghost Tech walking, a seamless loop of two steps, strict side view facing right, no weapon. A steady, purposeful walk, upright with a slight forward lean, the arms swinging easily opposite to the legs, the cloak swinging and lagging behind. Keep the belt clear and level in every frame: the game cuts her there.",
+             "TASK: the Ghost Tech walking, a seamless loop of two steps, three-quarter side view facing right, no weapon. A steady, purposeful walk, upright with a slight forward lean, the arms swinging easily opposite to the legs, the cloak swinging and lagging behind. Keep the belt clear and level in every frame: the game cuts her there.",
              [
                  (3, "Contact: the near boot heel touching down ahead, the far leg behind, the far arm forward."),
                  (3, "Loading: the weight coming onto the near foot, the knee bending."),
@@ -213,7 +214,7 @@ CARDS += [
     card("H6", "move", "hero", "ghost_run", "Run (loop): fast and light",
          "A full sprint: leaning forward, arms pumping, long strides, the cloak streaming flat behind and rippling. Two strides, 16 drawings, 32 ticks (the game matches it to her speed, about 10 cells a second).",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: the Ghost Tech running, a seamless loop of two strides, strict side view facing right, no weapon. A fast, athletic sprint: the torso leaning forward about 25 degrees, the arms pumping hard with loose hands, long strides with a clear flight phase, the hood steady, the cloak streaming flat behind her and rippling along its ragged hem. Keep the belt clear and level in every frame: the game cuts her there.",
+             "TASK: the Ghost Tech running, a seamless loop of two strides, three-quarter side view facing right, no weapon. A fast, athletic sprint: the torso leaning forward about 25 degrees, the arms pumping hard with loose hands, long strides with a clear flight phase, the hood steady, the cloak streaming flat behind her and rippling along its ragged hem. Keep the belt clear and level in every frame: the game cuts her there.",
              [
                  (2, "Contact: the near boot reaching far ahead, heel just touching the ground line, the far leg extended behind, the far arm forward."),
                  (2, "Down: the weight landing on the near foot, the knee bent deep, the body at its lowest (a little squash), the cloak dipping."),
@@ -235,7 +236,7 @@ CARDS += [
     card("H7", "move", "hero", "ghost_run_start_stop_turn", "Run start, skid stop and turn",
          "Three short pieces on one sheet: pushing off from standing into the run, braking from a full run into the idle with a skid and the cloak swinging past her, and reversing in the middle of a run.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: three short animations of the Ghost Tech, strict side view facing right, no weapon. Frames 1 to 5: the start, from the idle into the run's contact pose (H6 frame 1). Frames 6 to 11: the stop, from the run into the idle (H3 frame 1). Frames 12 to 16: the turn, running right, planting, and pushing off running LEFT (frames 15 and 16 face left).",
+             "TASK: three short animations of the Ghost Tech, three-quarter side view facing right, no weapon. Frames 1 to 5: the start, from the idle into the run's contact pose (H6 frame 1). Frames 6 to 11: the stop, from the run into the idle (H3 frame 1). Frames 12 to 16: the turn, running right, planting, and pushing off running LEFT (frames 15 and 16 face left).",
              [
                  (2, "Start: the idle, the weight dropping forward, a small anticipation crouch."),
                  (2, "Start: leaning hard forward, the far foot pushing off, the near knee driving up."),
@@ -257,7 +258,7 @@ CARDS += [
     card("H8", "move", "hero", "ghost_jump", "Jump: take-off, rise, top, fall and landing",
          "The whole jump on one sheet. The rise and the fall loop for as long as she is going up or coming down; the game picks each part by her speed.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: the Ghost Tech's jump, strict side view facing right, no weapon. Frames 1 to 3: the take-off from a stand. Frames 4 to 6: rising (a loop). Frames 7 to 10: the top, turning over. Frames 11 to 13: falling (a loop). Frames 14 to 16: a light landing back into the idle. Keep the belt clear and level: the game cuts her there. In the air keep the same feet position as if the ground were still there.",
+             "TASK: the Ghost Tech's jump, three-quarter side view facing right, no weapon. Frames 1 to 3: the take-off from a stand. Frames 4 to 6: rising (a loop). Frames 7 to 10: the top, turning over. Frames 11 to 13: falling (a loop). Frames 14 to 16: a light landing back into the idle. Keep the belt clear and level: the game cuts her there. In the air keep the same feet position as if the ground were still there.",
              [
                  (2, "Take-off: a quick crouch, the arms swinging back, the cloak dipping."),
                  (2, "Take-off: springing up, the legs straightening, the arms swinging up (stretch)."),
@@ -279,7 +280,7 @@ CARDS += [
     card("H9", "move", "hero", "ghost_air_jump_dash", "Air jump and air dash",
          "The second jump in mid-air, a tucked forward flip with a kick of the legs, and the dodge in the air, a fast flat lunge forward.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: two animations of the Ghost Tech in the air, strict side view facing right, no weapon. Frames 1 to 10: the air jump, a full forward flip, from falling back into rising. Frames 11 to 16: the air dash, a fast horizontal lunge forward.",
+             "TASK: two animations of the Ghost Tech in the air, three-quarter side view facing right, no weapon. Frames 1 to 10: the air jump, a full forward flip, from falling back into rising. Frames 11 to 16: the air dash, a fast horizontal lunge forward.",
              [
                  (2, "Air jump: falling, then a sharp tuck begins, the knees snapping up, the cloak whipping up."),
                  (2, "Air jump: tucked tight, rotating forward a quarter turn, the hood leading."),
@@ -301,7 +302,7 @@ CARDS += [
     card("H10", "move", "hero", "ghost_land_hard", "Hard landing",
          "After a long fall: she hits the floor in a deep crouch with one hand down, the cloak thrown forward over her, then rises. 12 drawings, 24 ticks.",
          TWELVE, [H1, H2, "A"], frames(
-             "TASK: the Ghost Tech landing hard from a long fall, strict side view facing right, no weapon, from the falling pose (H8 frame 11) into the idle (H3 frame 1).",
+             "TASK: the Ghost Tech landing hard from a long fall, three-quarter side view facing right, no weapon, from the falling pose (H8 frame 11) into the idle (H3 frame 1).",
              [
                  (1, "The falling pose, the boots just touching the ground line."),
                  (2, "The impact: the knees driving down, the body compressing hard (strong squash), the cloak still up."),
@@ -319,7 +320,7 @@ CARDS += [
     card("H11", "move", "hero", "ghost_roll", "Roll: the dodge",
          "The dodge roll along the floor: she dives forward, rolls over her shoulder in a tight ball and comes up running. 16 drawings in 24 ticks. No taller than 100 px in the middle frames: she must fit through low gaps.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: the Ghost Tech's dodge roll, strict side view facing right, no weapon, from the run into a forward roll and back into the run (H6 frame 1). Frames 4 to 13 are no taller than 100 px. The cloak wraps around her as she rolls and flies out as she comes up.",
+             "TASK: the Ghost Tech's dodge roll, three-quarter side view facing right, no weapon, from the run into a forward roll and back into the run (H6 frame 1). Frames 4 to 13 are no taller than 100 px. The cloak wraps around her as she rolls and flies out as she comes up.",
              [
                  (1, "Diving: low and leaning far forward, the arms reaching ahead."),
                  (1, "Diving: the body nearly horizontal, the far hand about to touch the floor."),
@@ -359,7 +360,7 @@ CARDS += [
     card("H13", "move", "hero", "ghost_ladder_ends_mantle", "Onto a ladder, over its top, and the ledge pull-up",
          "Stepping onto a ladder from the floor, climbing over the top onto the deck, and catching a ledge's lip to haul herself up onto it.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: three short animations of the Ghost Tech, no weapon. Frames 1 to 4: stepping onto a ladder, from the idle in side view facing right to the climbing pose seen from behind (H12 frame 1). Frames 5 to 10: climbing over the top of a ladder onto the deck above, from the climbing pose seen from behind to the idle in side view facing right, standing on the deck at the top (the deck's floor is 150 px above the ground line, at y = 280). Frames 11 to 16: the ledge pull-up in side view facing right: hanging by both hands from a ledge's lip at the top of the cell, then hauling up onto it, ending standing on it with her soles on y = 280.",
+             "TASK: three short animations of the Ghost Tech, no weapon. Frames 1 to 4: stepping onto a ladder, from the idle in three-quarter side view facing right to the climbing pose seen from behind (H12 frame 1). Frames 5 to 10: climbing over the top of a ladder onto the deck above, from the climbing pose seen from behind to the idle in three-quarter side view facing right, standing on the deck at the top (the deck's floor is 150 px above the ground line, at y = 280). Frames 11 to 16: the ledge pull-up in three-quarter side view facing right: hanging by both hands from a ledge's lip at the top of the cell, then hauling up onto it, ending standing on it with her soles on y = 280.",
              [
                  (3, "Onto the ladder: the idle, turning toward the ladder, the hood turning away from the viewer."),
                  (3, "Onto the ladder: her back turned to the viewer, the near hand reaching up."),
@@ -368,7 +369,7 @@ CARDS += [
                  (3, "Over the top: from behind, both hands gripping the top, the body rising."),
                  (3, "Over the top: the chest over the deck's edge, the elbows bending."),
                  (3, "Over the top: one knee up onto the deck, turning toward the right."),
-                 (3, "Over the top: kneeling on the deck in side view facing right, the far boot coming up."),
+                 (3, "Over the top: kneeling on the deck in three-quarter side view facing right, the far boot coming up."),
                  (3, "Over the top: rising to her feet on the deck."),
                  (3, "Over the top: the idle, standing on the deck."),
                  (2, "Ledge: hanging by both hands from the lip, the body straight down, the cloak hanging, swaying a little."),
@@ -381,7 +382,7 @@ CARDS += [
     card("H14", "move", "hero", "ghost_hurt", "Hurt and the big hit",
          "Two reactions to being struck from the front: a quick hurt (15 ticks) she shakes off, and a heavy blow (27 ticks) that knocks her off balance so she staggers back and catches herself.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: two hit reactions of the Ghost Tech, strict side view facing right, no weapon, each from the idle and back into it. She is struck from the right. Frames 1 to 7: the quick hurt. Frames 8 to 16: the big hit.",
+             "TASK: two hit reactions of the Ghost Tech, three-quarter side view facing right, no weapon, each from the idle and back into it. She is struck from the right. Frames 1 to 7: the quick hurt. Frames 8 to 16: the big hit.",
              [
                  (1, "Hurt: the impact, the hood snapping back, the shoulders jerking back, the arms flung out."),
                  (2, "Hurt: bent back from the hit, the cloak flung forward."),
@@ -403,7 +404,7 @@ CARDS += [
     card("H15", "move", "hero", "ghost_death", "Death",
          "She staggers, drops to her knees, falls face down, and the visor's light dies. It ends on a held frame. 16 drawings, 96 ticks.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: the Ghost Tech's death, strict side view facing right, no weapon, from a hurt pose to lying still. The visor dims step by step in the last frames: from its bright magenta to a dark, dull plum in frame 16.",
+             "TASK: the Ghost Tech's death, three-quarter side view facing right, no weapon, from a hurt pose to lying still. The visor dims step by step in the last frames: from its bright magenta to a dark, dull plum in frame 16.",
              [
                  (4, "Struck, bent back, the arms out."),
                  (4, "Staggering forward a step, the hood bowed."),
@@ -425,7 +426,7 @@ CARDS += [
     card("H16", "move", "hero", "ghost_flask", "Drinking the flask",
          "She takes a small flask from the belt pouch, drinks under the hood and puts it back. 16 drawings, 37 ticks (she cannot move while she drinks).",
          SIXTEEN, [H1, H2, "A", "Your approved W3"], frames(
-             "TASK: the Ghost Tech drinking from her flask (the small dented steel flask with a glowing white window of the attached sheet W3), strict side view facing right, from the idle back into it. The flask appears only while it is in her far hand.",
+             "TASK: the Ghost Tech drinking from her flask (the small dented steel flask with a glowing white window of the attached sheet W3), three-quarter side view facing right, from the idle back into it. The flask appears only while it is in her far hand.",
              [
                  (2, "The idle, the far hand moving to the belt pouch."),
                  (2, "The far hand opening the pouch."),
@@ -451,7 +452,7 @@ CARDS += [
     card("H17", "swords", "striker", "ghost_sword1", "Strike 1: high to low",
          "A quick forward slash, high over the back shoulder down to low in front. 12 drawings in 20 ticks; the cut lands on tick 3 (wind-up 3 ticks, cut 5, recovery 12), the game's own timing.",
          TWELVE, [H1, H2, "A"], frames(
-             "TASK: the Ghost Tech's first strike, strict side view facing right, the stand-in blade in her near hand, from the idle (the blade appears in her hand on frame 1). The blade's tip travels one continuous arc from half past 10 over her back shoulder, over the top, down to half past 4 in front. The feet stay planted: the lunge is the feet spreading and the body leaning.",
+             "TASK: the Ghost Tech's first strike, three-quarter side view facing right, the stand-in blade in her near hand, from the idle (the blade appears in her hand on frame 1). The blade's tip travels one continuous arc from half past 10 over her back shoulder, over the top, down to half past 4 in front. The feet stay planted: the lunge is the feet spreading and the body leaning.",
              [
                  (1, "Wind-up: the blade cocked over the back shoulder at half past 10, the elbow high, the weight on the back foot, the torso turned slightly away (the clearest silhouette on the sheet)."),
                  (2, "Wind-up: a tiny further coil, the front foot lifting, the cloak swinging back."),
@@ -469,7 +470,7 @@ CARDS += [
     card("H18", "swords", "striker", "ghost_sword2", "Strike 2: the backhand, low to high",
          "A backhand slash rising from low in front to high over her head, starting from strike 1's settle pose. 12 drawings in 22 ticks; the cut lands on tick 4 (wind-up 4, cut 5, recovery 13).",
          TWELVE, [H1, H2, "A", "Your approved H17"], frames(
-             "TASK: the Ghost Tech's second strike, strict side view facing right, the stand-in blade in her near hand. Frame 1 continues exactly from the attached strike 1's settle pose (H17 frame 10). The tip travels one arc from 4 o'clock forward and up, over the top, to 11 o'clock behind her head.",
+             "TASK: the Ghost Tech's second strike, three-quarter side view facing right, the stand-in blade in her near hand. Frame 1 continues exactly from the attached strike 1's settle pose (H17 frame 10). The tip travels one arc from 4 o'clock forward and up, over the top, to 11 o'clock behind her head.",
              [
                  (2, "Wind-up: from strike 1's settle, the blade dropping to 5, the body coiling low, the near shoulder forward."),
                  (2, "Wind-up: crouched low, the blade at half past 5 almost at the floor, the weight on the front foot."),
@@ -487,7 +488,7 @@ CARDS += [
     card("H19", "swords", "striker", "ghost_sword3", "Strike 3: the overhead chop",
          "The finisher: both hands raise the blade overhead and drive it down in front, biting into the floor, then pull it free. 16 drawings in 37 ticks; the blow lands on tick 9 (wind-up 9, cut 6, recovery 22). Its trail and the game's shake reach about 3 cells ahead.",
          SIXTEEN, [H1, H2, "A", "Your approved H18"], frames(
-             "TASK: the Ghost Tech's heavy third strike, strict side view facing right, the stand-in blade gripped in BOTH hands. Frame 1 continues exactly from the attached strike 2's settle pose (H18 frame 10). The tip travels one arc from 11 o'clock overhead, forward and down to half past 4, where it bites the floor ahead of her.",
+             "TASK: the Ghost Tech's heavy third strike, three-quarter side view facing right, the stand-in blade gripped in BOTH hands. Frame 1 continues exactly from the attached strike 2's settle pose (H18 frame 10). The tip travels one arc from 11 o'clock overhead, forward and down to half past 4, where it bites the floor ahead of her.",
              [
                  (2, "Wind-up: the far hand joining the near one on the grip, the blade rising to 12."),
                  (2, "Wind-up: the blade straight overhead, tipping back to 11, the body tall."),
@@ -509,7 +510,7 @@ CARDS += [
     card("H20", "swords", "striker", "ghost_air_sword12", "Air strikes 1 and 2",
          "Strikes 1 and 2 in the air: the legs tucked, the cuts flatter, at the same timing as on the ground (20 and 22 ticks, landing on ticks 3 and 4).",
          SIXTEEN, [H1, H2, "A", "Your approved H17", "Your approved H18"], frames(
-             "TASK: two strikes of the Ghost Tech in the air, strict side view facing right, the stand-in blade in her near hand. Frames 1 to 8: air strike 1, the tip from half past 10 over the top to 4 o'clock, flatter than on the ground. Frames 9 to 16: air strike 2, the tip from 4 o'clock rising to 11. Her knees are tucked up, the cloak floating; she keeps the same feet position as if the ground were still there.",
+             "TASK: two strikes of the Ghost Tech in the air, three-quarter side view facing right, the stand-in blade in her near hand. Frames 1 to 8: air strike 1, the tip from half past 10 over the top to 4 o'clock, flatter than on the ground. Frames 9 to 16: air strike 2, the tip from 4 o'clock rising to 11. Her knees are tucked up, the cloak floating; she keeps the same feet position as if the ground were still there.",
              [
                  (1, "Air 1, wind-up: the blade cocked over the back shoulder at half past 10, the knees tucked, the cloak lifting."),
                  (2, "Air 1, wind-up: coiled, the torso turned slightly away."),
@@ -531,7 +532,7 @@ CARDS += [
     card("H21", "swords", "striker", "ghost_air_sword3", "Air strike 3",
          "The finisher in the air: both hands bring the blade overhead and down in a flat, heavy chop with no floor to bite. 12 drawings in 37 ticks, landing on tick 9.",
          TWELVE, [H1, H2, "A", "Your approved H19"], frames(
-             "TASK: the Ghost Tech's third strike in the air, strict side view facing right, the stand-in blade gripped in both hands, the tip from 11 o'clock overhead forward and down to 4 o'clock. Her body jack-knifes forward with the blow; the cloak whips up.",
+             "TASK: the Ghost Tech's third strike in the air, three-quarter side view facing right, the stand-in blade gripped in both hands, the tip from 11 o'clock overhead forward and down to 4 o'clock. Her body jack-knifes forward with the blow; the cloak whips up.",
              [
                  (2, "Wind-up: from air strike 2's settle, the far hand joining on the grip, the blade overhead at 12."),
                  (2, "Wind-up: the blade tipping back to 11, the body arching back, the knees drawn up."),
@@ -549,7 +550,7 @@ CARDS += [
     card("H22", "swords", "striker", "ghost_slam", "The slam",
          "Pressing down in the air: she flips over into a plunge with the blade pointed straight down, drops (a loop held while falling), and hits the floor with the blade driven into it.",
          SIXTEEN, [H1, H2, "A"], frames(
-             "TASK: the Ghost Tech's down-slam, strict side view facing right, the stand-in blade in both hands. Frames 1 to 5: in the air, a half flip forward into a plunge with the blade pointing straight down (6 o'clock) below her. Frames 6 to 8: the plunge, a loop held while she falls. Frames 9 to 16: the impact, the blade driven into the floor at her feet, then rising out of the crouch.",
+             "TASK: the Ghost Tech's down-slam, three-quarter side view facing right, the stand-in blade in both hands. Frames 1 to 5: in the air, a half flip forward into a plunge with the blade pointing straight down (6 o'clock) below her. Frames 6 to 8: the plunge, a loop held while she falls. Frames 9 to 16: the impact, the blade driven into the floor at her feet, then rising out of the crouch.",
              [
                  (2, "In the air, the knees snapping up, the blade raised."),
                  (2, "Flipping forward, the hood leading, the blade swinging over."),
@@ -571,7 +572,7 @@ CARDS += [
     card("H23", "swords", "striker", "ghost_sword_runs", "Into and out of the strikes",
          "Short joins so the string flows into movement: each strike's settle running out into the run, and the run going straight into strike 1 without stopping.",
          SIXTEEN, [H1, H2, "A", "Your approved H17", "Your approved H18", "Your approved H19"], frames(
-             "TASK: four short joins of the Ghost Tech, strict side view facing right, the stand-in blade in her near hand. Frames 1 to 4: from strike 1's settle (H17 frame 10) into the run's contact pose (H6 frame 1). Frames 5 to 8: from strike 2's settle (H18 frame 10) into the run. Frames 9 to 12: from strike 3's settle (H19 frame 16) into the run. Frames 13 to 16: from the run's contact pose straight into strike 1's wind-up (H17 frame 1). The blade fades out of the joins into the run: draw it in frames 1 to 3, 5 to 7 and 9 to 11, and in frames 14 to 16 (the game dissolves it).",
+             "TASK: four short joins of the Ghost Tech, three-quarter side view facing right, the stand-in blade in her near hand. Frames 1 to 4: from strike 1's settle (H17 frame 10) into the run's contact pose (H6 frame 1). Frames 5 to 8: from strike 2's settle (H18 frame 10) into the run. Frames 9 to 12: from strike 3's settle (H19 frame 16) into the run. Frames 13 to 16: from the run's contact pose straight into strike 1's wind-up (H17 frame 1). The blade fades out of the joins into the run: draw it in frames 1 to 3, 5 to 7 and 9 to 11, and in frames 14 to 16 (the game dissolves it).",
              [
                  (2, "From strike 1's settle, leaning forward, the back foot pushing off."),
                  (2, "The first stride, the blade swinging back low."),
@@ -597,7 +598,7 @@ CARDS += [
     card("H24", "offhand", "shooter", "ghost_bow", "Bow: draw, hold and loose",
          "From the belt up, laid over her legs: raising the bow and drawing to full (37 ticks), holding the draw (a loop), and the release and recoil (18 ticks). The game turns the shot to the aim; these are drawn level.",
          SIXTEEN, [H1, H2, "A", "Your approved W2"], frames(
-             "TASK: the Ghost Tech's bow, from the belt up, strict side view facing right. The bow is the Thornbow of the attached sheet W2: a short recurve bow of dark steel with white light along its limbs, held upright in her far hand. Her near (skeletal) hand draws the string. Frames 1 to 8: the draw. Frames 9 to 12: holding at full draw (a loop). Frames 13 to 16: the release.",
+             "TASK: the Ghost Tech's bow, from the belt up, three-quarter side view facing right. The bow is the Thornbow of the attached sheet W2: a short recurve bow of dark steel with white light along its limbs, held upright in her far hand. Her near (skeletal) hand draws the string. Frames 1 to 8: the draw. Frames 9 to 12: holding at full draw (a loop). Frames 13 to 16: the release.",
              [
                  (3, "The bow appearing in her far hand at her side, the shoulders turning toward it."),
                  (4, "The far arm raising the bow in front, the near hand reaching for the string."),
@@ -619,7 +620,7 @@ CARDS += [
     card("H25", "offhand", "shooter", "ghost_bow_aim", "Bow: aiming up and down",
          "The full draw and the release aimed 45 degrees up and 45 degrees down. The game uses the nearest of level, up and down for the aim.",
          EIGHT, [H1, H2, "A", "Your approved W2", "Your approved H24"], frames(
-             "TASK: the Ghost Tech's bow aimed up and down, from the belt up, strict side view facing right, matching the attached bow sheet H24. Frames 1 to 4: aimed 45 degrees UP (the bow arm and the arrow pointing up and to the right). Frames 5 to 8: aimed 45 degrees DOWN. The upper body turns with the aim; the belt stays level at the same place.",
+             "TASK: the Ghost Tech's bow aimed up and down, from the belt up, three-quarter side view facing right, matching the attached bow sheet H24. Frames 1 to 4: aimed 45 degrees UP (the bow arm and the arrow pointing up and to the right). Frames 5 to 8: aimed 45 degrees DOWN. The upper body turns with the aim; the belt stays level at the same place.",
              [
                  (6, "Up: full draw aimed 45 degrees up."),
                  (6, "Up: holding, a faint tremor."),
@@ -633,7 +634,7 @@ CARDS += [
     card("H26", "offhand", "shooter", "ghost_gun", "Gun: the shot, level, up and down",
          "From the belt up: raising the two-barrel hand cannon, firing with a hard kick back through the arm and shoulder, lowering (24 ticks); then the shot aimed 45 degrees up and down.",
          SIXTEEN, [H1, H2, "A", "Your approved W2"], frames(
-             "TASK: the Ghost Tech firing her gun, from the belt up, strict side view facing right. The gun is the Emberlock of the attached sheet W2: a heavy two-barrel hand cannon of dark steel with white-lit vents, in her far hand, the arm extended. No muzzle flash or smoke: the game adds them. Frames 1 to 8: the level shot. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
+             "TASK: the Ghost Tech firing her gun, from the belt up, three-quarter side view facing right. The gun is the Emberlock of the attached sheet W2: a heavy two-barrel hand cannon of dark steel with white-lit vents, in her far hand, the arm extended. No muzzle flash or smoke: the game adds them. Frames 1 to 8: the level shot. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
              [
                  (2, "Level: the gun appearing in her far hand, swinging up."),
                  (1, "Level: the arm extended level, the near hand bracing the far wrist."),
@@ -655,7 +656,7 @@ CARDS += [
     card("H27", "offhand", "shooter", "ghost_cast", "Sigil: the cast, level, up and down",
          "From the belt up: the far hand opens, a rune disc forms above the palm and is thrown with a swing of the arm (24 ticks); then the cast aimed 45 degrees up and down.",
          SIXTEEN, [H1, H2, "A", "Your approved W3"], frames(
-             "TASK: the Ghost Tech casting her sigil, from the belt up, strict side view facing right. The sigil is the Cinder Sigil of the attached sheet W3: a small rune disc of white light that hangs above her far hand's open palm. Paint it only in frames 2 to 5 (and 10 to 11, 14 to 15), in pure white with no halo; the game lights it. Frames 1 to 8: the level cast. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
+             "TASK: the Ghost Tech casting her sigil, from the belt up, three-quarter side view facing right. The sigil is the Cinder Sigil of the attached sheet W3: a small rune disc of white light that hangs above her far hand's open palm. Paint it only in frames 2 to 5 (and 10 to 11, 14 to 15), in pure white with no halo; the game lights it. Frames 1 to 8: the level cast. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
              [
                  (3, "Level: the far arm drawing back, the palm turning up."),
                  (3, "Level: the rune disc forming above the palm."),
@@ -677,7 +678,7 @@ CARDS += [
     card("H28", "offhand", "shooter", "ghost_shield", "Shield: raise, guard, parry and lower",
          "From the belt up: bracing behind a shield held in front, holding the guard (a loop), the parry (a sharp shove that turns a blow aside, 18 ticks) and lowering it.",
          SIXTEEN, [H1, H2, "A", "Your approved W2"], frames(
-             "TASK: the Ghost Tech guarding with her shield, from the belt up, strict side view facing right. The shield is the Hatchplate of the attached sheet W2: a tall rectangular plate of salvaged hatch steel with a white-lit seam, held upright in front of her in her far hand. Frames 1 to 4: raising it. Frames 5 to 8: holding the guard (a loop). Frames 9 to 14: the parry. Frames 15 and 16: lowering it.",
+             "TASK: the Ghost Tech guarding with her shield, from the belt up, three-quarter side view facing right. The shield is the Hatchplate of the attached sheet W2: a tall rectangular plate of salvaged hatch steel with a white-lit seam, held upright in front of her in her far hand. Frames 1 to 4: raising it. Frames 5 to 8: holding the guard (a loop). Frames 9 to 14: the parry. Frames 15 and 16: lowering it.",
              [
                  (2, "Raise: the shield appearing in her far hand, swinging up."),
                  (2, "Raise: coming up in front of her chest."),
