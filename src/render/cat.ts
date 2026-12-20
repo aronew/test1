@@ -1,14 +1,15 @@
 // The Cat: the hero drawn from his SOL sheets (cards H3 to H16 of docs/prompt-book/hero-motion-book.html)
 // instead of the code-drawn puppet.
 //
-// The movement and sword sheets are in. In the strikes the game draws the sword he has along the line of the book's
-// stand-in blade, measured in every frame by the cutting tool. The off-hand weapons are not drawn yet: while he aims
+// The movement and sword sheets are in. In the strikes the game draws the sword he has (its own drawing, card W1, cut
+// by tools/art/cut_hero_gear.py) along the line of the book's stand-in blade, measured in every frame by the cutting tool. The off-hand weapons are not drawn yet: while he aims
 // he keeps his legs' frame and the puppet still draws the bow, gun, sigil or shield. The old hero is untouched: H swaps between the two,
 // and the choice is remembered. tools/art/cut_hero_sheet.py cuts the sheets into public/assets/hero/cat/ and writes
 // src/data/hero-cat.json (frame sizes, the feet point and each frame's ticks, taken from the book).
 
 import * as Phaser from 'phaser';
 import meta from '../data/hero-cat.json';
+import gearArt from '../data/hero-gear.json';
 
 /** Tunables of the drawn hero. */
 export const CAT_HERO = {
@@ -30,6 +31,10 @@ export const CAT_HERO = {
   hardLandSpeed: 15,
   /** Plays the run start, the skid stop and the turn (H7). Off: straight from one loop to the next. */
   transitions: true,
+  /** The drawn swords' size against him (1: as the book draws them, at his scale). */
+  swordScale: 1,
+  /** How far along the stand-in blade from its grip end his fist closes, in world px: the drawn sword's grip goes there. */
+  gripIn: 3,
 };
 
 export type CatAnim = keyof typeof meta.sheets;
@@ -44,7 +49,15 @@ export function preloadCat(scene: Phaser.Scene) {
   for (const [name, s] of Object.entries(SHEETS)) {
     scene.load.spritesheet(texKey(name as CatAnim), `assets/hero/cat/${s.file}`, { frameWidth: s.fw, frameHeight: s.fh });
   }
+  for (const [id, gp] of Object.entries(CAT_GEAR)) scene.load.image(`catgear_${id}`, `assets/hero/cat/${gp.file}`);
 }
+
+/** A piece of gear drawn for him (W1 to W3): its image, size and grip (the pivot), in stored px. */
+interface GearArt { file: string; name: string; w: number; h: number; ox: number; oy: number; len?: number; ang?: number }
+export const CAT_GEAR = gearArt.gear as Record<string, GearArt>;
+export const CAT_GEAR_SCALE = gearArt.scale;
+/** The texture of a piece of gear drawn for him, or null if it has none. */
+export const catGearKey = (id: string) => (CAT_GEAR[id] ? `catgear_${id}` : null);
 
 export const catLoaded = (scene: Phaser.Scene) => (Object.keys(SHEETS) as CatAnim[]).every(a => scene.textures.exists(texKey(a)));
 

@@ -1,0 +1,65 @@
+{
+ "scale": 0.5,
+ "gear": {
+  "sword": {
+   "file": "gear/sword.webp",
+   "name": "Wakeblade",
+   "w": 115,
+   "h": 39,
+   "ox": 27.06,
+   "oy": 17.22,
+   "len": 43.02,
+   "ang": -0.1338
+  },
+  "rasp": {
+   "file": "gear/rasp.webp",
+   "name": "Gutting Rasp",
+   "w": 111,
+   "h": 32,
+   "ox": 21.32,
+   "oy": 15.58,
+   "len": 43.65,
+   "ang": -0.0941
+  },
+  "fang": {
+   "file": "gear/fang.webp",
+   "name": "Mire Fang",
+   "w": 112,
+   "h": 43,
+   "ox": 21.32,
+   "oy": 18.86,
+   "len": 42.14,
+   "ang": 0.1859
+  },
+  "slag": {
+   "file": "gear/slag.webp",
+   "name": "Slagbrand",
+   "w": 119,
+   "h": 38,
+   "ox": 22.14,
+   "oy": 18.86,
+   "len": 47.45,
+   "ang": -0.1126
+  },
+  "pike": {
+   "file": "gear/pike.webp",
+   "name": "Longarm",
+   "w": 151,
+   "h": 26,
+   "ox": 33.62,
+   "oy": 13.12,
+   "len": 57.82,
+   "ang": -0.0213
+  },
+  "shiv": {
+   "file": "gear/shiv.webp",
+   "name": "Backbiter",
+   "w": 78,
+   "h": 28,
+   "ox": 15.58,
+   "oy": 13.12,
+   "len": 30.03,
+   "ang": -0.082
+  }
+ }
+}

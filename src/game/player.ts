@@ -5,7 +5,7 @@ import { CELL, DEPTH, LOADOUT, RangedKind } from '../config';
 import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, PartName, blendPose, copyPose } from '../render/rig';
-import { CAT_HERO, CatSprite, catLoaded, catWanted, clipTicks, type CatAnim } from '../render/cat';
+import { CAT_GEAR, CAT_GEAR_SCALE, CAT_HERO, CatSprite, catGearKey, catLoaded, catWanted, clipTicks, type CatAnim } from '../render/cat';
 import * as poses from './poses';
 import { KNACKS, RIPOSTE_SECS } from './perks';
 import { GEAR, TIER_MULT } from './gear';
@@ -1160,6 +1160,8 @@ export class Player {
     if (!this.cat) return;
     this.catOn = on;
     this.rig.only = on ? CAT_PARTS : null;
+    // the old hero's sword back in his hand (the Cat's own drawing of it is put on in each strike frame)
+    if (!on) this.rig.setPartTexture('weapon', 'hero_sword');
     this.cat.img.setVisible(on);
     this.eye.setVisible(!on);
     if (on) this.scarf.clear();
@@ -1278,8 +1280,17 @@ export class Player {
     img.setDepth(DEPTH.hero + 0.09);
     if (!g.bladed) return;
     if (!bl || bl.k !== 'bar') { img.setVisible(false); return; }
-    const a = bl.ang!, sx = Math.abs(img.scaleX), sy = Math.abs(img.scaleY);
-    img.setPosition(x + f * bl.gx!, y + bl.gy!);
+    const a = bl.ang!, key = catGearKey(this.blade);
+    let sx = Math.abs(img.scaleX), sy = Math.abs(img.scaleY), gx = bl.gx!, gy = bl.gy!;
+    if (key && img.scene.textures.exists(key)) {
+      // his own drawing of the sword he has, its grip in his fist
+      const art = CAT_GEAR[this.blade];
+      if (img.texture.key !== key) img.setTexture(key);
+      img.setOrigin(art.ox / art.w, art.oy / art.h);
+      sx = sy = CAT_GEAR_SCALE * CAT_HERO.swordScale;
+      gx += Math.cos(a) * CAT_HERO.gripIn; gy += Math.sin(a) * CAT_HERO.gripIn;
+    }
+    img.setPosition(x + f * gx, y + gy);
     img.setRotation(f > 0 ? a : Math.PI - a);
     img.setScale(sx, f > 0 ? sy : -sy);
     img.setVisible(visible && !(img as any)._hidden);
