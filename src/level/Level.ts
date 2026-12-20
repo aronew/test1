@@ -854,7 +854,7 @@ export class Level {
       this.placePlates(wild);
       if (wild.kit?.walls) this.placeSideDoors(wild.kit.sideDoorShare);
       for (const b of this.breaches) this.lights.push({ x: b.x, y: b.y, r: 4 + b.r, color: this.look.farLight, intensity: 0.3, flicker: false, kind: 'moon' });
-    }
+    } else if (this.look.gates) this.placeSideDoors(this.look.gates.sideDoorShare);
     // the far station's glow spilling in through the windows and the open bays
     for (const b of this.bays) {
       if (b.kind === 'deep' || b.kind === 'cooling' || b.kind === 'shaft') continue;

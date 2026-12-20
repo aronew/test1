@@ -142,6 +142,13 @@ export interface Look {
   wild?: Wild;
   /** Mist on the floors, light falling in through the openings, fireflies, drips and spray (src/render/air.ts). */
   air?: AirLook;
+  /**
+   * A gate-and-wall kit for a station look (gate/ and breakable/ under `dir`, laid out as in a place's kit; see
+   * PlaceKit.walls): its locked and paid gates slide into the ceiling and floor, its walled-up way cracks and breaks, and
+   * `sideDoorShare` of the plain doorways between rooms get a gate that opens as anyone comes near. Leave it out to keep
+   * the station's pressure gate and bulkhead.
+   */
+  gates?: { dir: string; sideDoorShare: number };
 }
 
 /**
@@ -178,6 +185,7 @@ const DECKS: Look = {
   far: 'far', scenes: ['transfer-span', 'tank-farm'], backWash: '#2fa89a', backAmt: 0, backTone: '#ffffff',
   fog: [0x7fb4c8, 0xc8a078], fogAlpha: 1,
   motes: { colors: [0x9fb8e0, 0x9fb8e0, 0xffc890], rate: 30, vx: [-14, 14], vy: [-4, 22], grav: -70, life: 3.2, size: 0.55, alpha: 0.35 },
+  gates: { dir: 'assets/places/decks/kit', sideDoorShare: 0.5 },
 };
 
 /** A station look's fields, for places that are not the station and use none of them. */

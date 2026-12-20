@@ -472,6 +472,31 @@ const f255 = (c: [number, number, number]): RGB => { const m = Math.max(c[0], c[
  * Paints the place's fittings if they are not there yet, and returns the name each of the station's goes by here.
  * A station fitting with no counterpart keeps its own name.
  */
+/**
+ * A kit's gates and breakable walls (gate/, breakable/, loaded under the look's id), brought down to the size sprites are
+ * kept at: `<id>_gateU<n>` and `_gateL<n>` (the blades), `_gateCeil`, `_gateFloor`, `_wall<n>_<state>` and `_debris<k>`.
+ * For a place's own kit and for a station look's gate kit alike.
+ */
+export function gateSprites(scene: Phaser.Scene, id: string) {
+  const F = U / TILE;
+  const cp = (key: string, file: string) => {
+    if (scene.textures.exists(key)) return;
+    const img = kitImage(scene, placeKey(id, file));
+    const c = makeCanvas(Math.round(img.width * F), Math.round(img.height * F)), ctx = ctxOf(c);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    scene.textures.addCanvas(key, c);
+  };
+  for (const n of GATE_SIZES) {
+    cp(`${id}_gateU${n}`, `gate/${n}-cells/upper-blade`);
+    cp(`${id}_gateL${n}`, `gate/${n}-cells/lower-blade`);
+    for (const s of WALL_STATES) cp(`${id}_wall${n}_${s}`, `breakable/${n}-cells/${s}`);
+  }
+  cp(`${id}_gateCeil`, 'gate/ceiling-housing');
+  cp(`${id}_gateFloor`, 'gate/floor-housing');
+  for (let k = 1; k <= WALL_DEBRIS; k++) cp(`${id}_debris${k}`, `breakable/debris-0${k}`);
+}
+
 export function wildSprites(scene: Phaser.Scene, look: Look): (key: string) => string {
   const id = look.id, wild = look.wild!;
   const mk = (key: string, w: number, h: number, fn: (ctx: Ctx, r: Rng) => void, seed: number) => {
@@ -633,16 +658,7 @@ export function wildSprites(scene: Phaser.Scene, look: Look): (key: string) => s
       }
     }
     // the gate's two blades and its housings, the breakable wall in each of its states, and the pieces it breaks into
-    if (kit.walls) {
-      for (const n of GATE_SIZES) {
-        cp(`${id}_gateU${n}`, `gate/${n}-cells/upper-blade`);
-        cp(`${id}_gateL${n}`, `gate/${n}-cells/lower-blade`);
-        for (const s of WALL_STATES) cp(`${id}_wall${n}_${s}`, `breakable/${n}-cells/${s}`);
-      }
-      cp(`${id}_gateCeil`, 'gate/ceiling-housing');
-      cp(`${id}_gateFloor`, 'gate/floor-housing');
-      for (let k = 1; k <= WALL_DEBRIS; k++) cp(`${id}_debris${k}`, `breakable/debris-0${k}`);
-    }
+    if (kit.walls) gateSprites(scene, id);
   }
   if (!built.has(id)) {
     built.add(id);

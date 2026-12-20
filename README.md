@@ -340,7 +340,11 @@ two blades meeting across the doorway, with a light where they meet in the colou
 the ceiling and down into the floor when it opens, cut off where they go into the stone. Half of the plain doorways
 between rooms get one too, opening as the hero (or an awake mob) comes near and shutting once nobody is in the doorway;
 those never block the way. The walled-up way is its breakable wall: the first blow cracks it, the next brings it down,
-leaving the stubs at top and bottom and throwing the kit's loose pieces, which bounce, settle and fade. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
+leaving the stubs at top and bottom and throwing the kit's loose pieces, which bounce, settle and fade. The Transfer
+Decks have their own set too (`public/assets/places/decks/kit`, from the Transfer Decks side-gates delivery), in
+the station's teal steel: the station look's `gates` setting points at it, and the Transfer Decks use it the same way in
+place of the old pressure gate and cracked bulkhead (take `gates` out of its look to put those back). The Ash Pit keeps
+the old ones. `docs/prompt-book` holds the briefs the last two kits were made from, how each page
 turned out, and prompts for a second pass.
 
 Still drawn in code: the hero, the enemies, the two figures at the rest stop, the weapon icons and every effect.

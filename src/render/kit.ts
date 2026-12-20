@@ -68,6 +68,15 @@ export const GATE_SIZES = [3, 4, 5], WALL_STATES = ['intact', 'cracked', 'broken
 /** The gate's housings are 29 px deep at 128 px a cell. */
 export const HOUSING = 29 / 128;
 
+/** The files of a gate-and-wall kit (gate/ and breakable/), in a place's kit or a station look's. */
+export function gateKitFiles(): string[] {
+  const out: string[] = [];
+  for (const n of GATE_SIZES) out.push(`gate/${n}-cells/upper-blade`, `gate/${n}-cells/lower-blade`, ...WALL_STATES.map(s => `breakable/${n}-cells/${s}`));
+  out.push('gate/ceiling-housing', 'gate/floor-housing');
+  for (let k = 1; k <= WALL_DEBRIS; k++) out.push(`breakable/debris-0${k}`);
+  return out;
+}
+
 export function placeKitFiles(kit: PlaceKit): string[] {
   const out = ['parallax/far', 'parallax/middle', 'parallax/near', 'parallax/front', 'background/room-back',
     'traversal/platform-left', 'traversal/platform-middle', 'traversal/platform-right', 'traversal/ladder', 'traversal/spikes',
@@ -76,11 +85,7 @@ export function placeKitFiles(kit: PlaceKit): string[] {
   for (const m of kit.middles) if (m.file !== 'platform-middle') out.push('traversal/' + m.file);
   for (const win of kit.windows) out.push(...['frame', 'glass', 'opening-mask'].map(p => `windows/${win.name}-${p}`));
   if (kit.door) out.push('doors/door-open', 'doors/leaf-left', 'doors/leaf-right', 'doors/opening-mask');
-  if (kit.walls) {
-    for (const n of GATE_SIZES) out.push(`gate/${n}-cells/upper-blade`, `gate/${n}-cells/lower-blade`, ...WALL_STATES.map(s => `breakable/${n}-cells/${s}`));
-    out.push('gate/ceiling-housing', 'gate/floor-housing');
-    for (let k = 1; k <= WALL_DEBRIS; k++) out.push(`breakable/debris-0${k}`);
-  }
+  if (kit.walls) out.push(...gateKitFiles());
   for (const [w, h] of kit.breaches) out.push(`breaches/${w}x${h}-frame`, `breaches/${w}x${h}-opening-mask`);
   for (const l of kit.lights) out.push('lights/' + l);
   for (const list of Object.values(kit.growth)) out.push(...list);
@@ -145,6 +150,8 @@ export function preloadKit(scene: Phaser.Scene) {
     (w?.patches ?? []).forEach((file, i) => scene.load.image(patchKey(b.look.id, i), file));
     for (const file of [...(w?.tufts ?? []), ...(w?.plates ?? []).map(p => p.file)]) scene.load.image(groundKey(file), file);
     if (w?.kit) for (const file of placeKitFiles(w.kit)) scene.load.image(placeKey(b.look.id, file), `${w.kit.dir}/${file}.png`);
+    const g = b.look.gates;
+    if (g && !w?.kit?.walls) for (const file of gateKitFiles()) scene.load.image(placeKey(b.look.id, file), `${g.dir}/${file}.png`);
   }
   for (const r of Object.values(RUNS)) scene.load.image(r.key, DIR + r.file);
   for (const c of CORNERS) scene.load.image(cornerKey(c), DIR + 'corners/' + c + '.png');

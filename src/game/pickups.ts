@@ -10,8 +10,8 @@ import { KNACKS } from './perks';
 import { save } from './save';
 import { boon, forSale, gearOpen, knackOpen } from './unlocks';
 import { Card, clock } from '../ui/hud';
-import { ANCHOR, DRESS, GATE_SIZES, HATCH_OPEN, HOUSING, U, WALL_DEBRIS, basinBox, doorway, washedTexture } from '../render/kit';
-import { DOOR_FRAMES, wildSprites } from '../render/wildart';
+import { ANCHOR, DRESS, GATE_SIZES, HATCH_OPEN, HOUSING, U, WALL_DEBRIS, basinBox, doorway, placeKey, washedTexture } from '../render/kit';
+import { DOOR_FRAMES, gateSprites, wildSprites } from '../render/wildart';
 import type { Gate } from '../level/Level';
 import type { RGB } from '../level/districts';
 import type { World } from './world';
@@ -121,7 +121,9 @@ export class Pickups {
     const own = look.wild ? wildSprites(scene, look) : null;
     const relic = look.wild?.relic;
     const placeDoor = own && look.wild?.kit?.door && scene.textures.exists(`${look.id}_door0`) ? `${look.id}_door` : null;
-    const pw = this.placeId = own && look.wild?.kit?.walls && scene.textures.exists(`${look.id}_gateU${GATE_SIZES[0]}`) ? look.id : null;
+    // a station look with a gate kit of its own bakes it here; a place's kit was baked with its other fittings
+    if (!own && look.gates && scene.textures.exists(placeKey(look.id, `gate/${GATE_SIZES[0]}-cells/upper-blade`))) gateSprites(scene, look.id);
+    const pw = this.placeId = (own ? look.wild?.kit?.walls : look.gates) && scene.textures.exists(`${look.id}_gateU${GATE_SIZES[0]}`) ? look.id : null;
     const ftex = this.ftex = relic ? (key: string) => washedTexture(scene, key, relic, 0.8) : (key: string) => key;
     this.chips = own ? WILD_BREAK_TINT : BREAK_TINT;
     const wtex = this.wtex = own ?? ((key: string) => washedTexture(scene, key, look.wash, look.washAmt, look.tone));
