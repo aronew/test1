@@ -16,8 +16,9 @@ NAME is the card's animation: idle (H3), idle_break (H4), walk (H5), run (H6),
 run_turn (H7), jump (H8), air (H9), land_hard (H10), roll (H11), ladder (H12),
 ladder_ends (H13), hurt (H14), death (H15), flask (H16), and the strikes:
 sword1 (H17), sword2 (H18), sword3 (H19), air_sword12 (H20), air_sword3 (H21),
-slam (H22), sword_runs (H23); and the off-hand weapons, drawn from the waist
-up: bow (H24), bow_aim (H25), gun (H26), cast (H27), shield (H28). Those are
+slam (H22), sword_runs (H23); the sigil's rift cast, rift (H27), the whole of
+him; and the off-hand weapons, drawn from the waist up: bow (H24), bow_aim
+(H25), gun (H26), shield (H28). Those are
 cut the same way (their feet point lies below the frame) and marked "upper":
 the game lays them over his legs' frame, cut off at the waist, which each
 one's "waistUp" gives in world px above his feet (see UPPER_SCALE).
@@ -54,8 +55,8 @@ CARD = {"idle": "H3", "idle_break": "H4", "walk": "H5", "run": "H6", "run_turn":
         "air": "H9", "land_hard": "H10", "roll": "H11", "ladder": "H12", "ladder_ends": "H13",
         "hurt": "H14", "death": "H15", "flask": "H16", "sword1": "H17", "sword2": "H18", "sword3": "H19",
         "air_sword12": "H20", "air_sword3": "H21", "slam": "H22", "sword_runs": "H23",
-        "bow": "H24", "bow_aim": "H25", "gun": "H26", "cast": "H27", "shield": "H28"}
-UPPER = {"H24", "H25", "H26", "H27", "H28"}   # drawn from the waist up, to lay over his legs' frame
+        "bow": "H24", "bow_aim": "H25", "gun": "H26", "rift": "H27", "shield": "H28"}
+UPPER = {"H24", "H25", "H26", "H28"}   # drawn from the waist up, to lay over his legs' frame
 # The upper-body sheets came out drawing him smaller than the rest of the book (his ring 11 px across against 14,
 # eyes to ear tips 46 px against 60), with a dark outline inked along the cut at his waist. The tool paints that
 # outline out and scales them back up to his size about the top of his head (UPPER_PIVOT, nudged UPPER_DX to the
@@ -64,6 +65,9 @@ UPPER_SCALE = 1.28
 UPPER_PIVOT = (256, 222)
 UPPER_DX = 6
 UPPER_CUT = 325            # where the inked outline along the cut starts, in the sheets as drawn
+# The duelist H26 came drawn the same size but cut clean at y = 330, with no outline along it, so there is
+# nothing to paint out (painting would eat the gun where it hangs below the waist).
+UPPER_CUTS = {"H26": (330, False)}
 FEATHER = 5                # rows above it that fade out over his legs
 BLADE = 135                # the stand-in blade's length in the sheet, as the book draws it
 SMEAR = (232, 236, 242, 205)  # the colour a smear frame's green becomes
@@ -128,21 +132,22 @@ def blade_of(cell):
     return cell, {"k": "bar", "grip": grip, "tip": tip, "seen": len(core)}
 
 
-def fix_upper(cell):
+def fix_upper(cell, card_id):
     """Paints out the outline inked along an upper-body sheet's cut, and scales the drawing up to his size."""
     d = cell.load()
-    xs = [x for x in range(CELL) if d[x, UPPER_CUT - 3][3] > 128]
+    cut_y, inked = UPPER_CUTS.get(card_id, (UPPER_CUT, True))
+    xs = [x for x in range(CELL) if d[x, cut_y - 3][3] > 128]
     if xs:
         x0, x1 = max(0, min(xs) - 12), min(CELL, max(xs) + 13)
-        for y in range(UPPER_CUT, UPPER_CUT + 12):
+        for y in range(cut_y, cut_y + 12) if inked else ():
             for x in range(x0, x1):
                 p = d[x, y]
                 if p[3] and max(p[:3]) < 48:
                     d[x, y] = (0, 0, 0, 0)
         # and the robe's last few rows above it fade out, so it melts into the robe of his legs' frame (drawn under
         # it there). Only the red of the robe: a hand, an arrow or the dark top crossing the line keep their edge.
-        for y in range(UPPER_CUT - FEATHER, UPPER_CUT):
-            k = (UPPER_CUT - y) / (FEATHER + 1)
+        for y in range(cut_y - FEATHER, cut_y):
+            k = (cut_y - y) / (FEATHER + 1)
             for x in range(x0, x1):
                 p = d[x, y]
                 if p[3] and p[0] > p[1] + 25 and p[0] > p[2] + 15:
@@ -160,7 +165,7 @@ def cut(path, name):
     if len(ticks) != len(cells):
         raise SystemExit("%s: %d cells, but card %s has %d frames" % (path, len(cells), CARD[name], len(ticks)))
     if CARD[name] in UPPER:
-        cells = [fix_upper(c) for c in cells]
+        cells = [fix_upper(c, CARD[name]) for c in cells]
     blades = None
     if CARD[name] in BLADED:
         found = [blade_of(c) for c in cells]
@@ -185,7 +190,8 @@ def cut(path, name):
            "feetX": round((FEET[0] - x0) * k, 2), "feetY": round((FEET[1] - y0) * k, 2), "ticks": ticks}
     if CARD[name] in UPPER:
         out["upper"] = True
-        out["waistUp"] = round((FEET[1] - (UPPER_PIVOT[1] + UPPER_SCALE * (UPPER_CUT - UPPER_PIVOT[1]))) * GAME, 2)
+        cut_y = UPPER_CUTS.get(CARD[name], (UPPER_CUT, True))[0]
+        out["waistUp"] = round((FEET[1] - (UPPER_PIVOT[1] + UPPER_SCALE * (cut_y - UPPER_PIVOT[1]))) * GAME, 2)
     if blades is not None:
         out["blade"] = [blade_json(b, cells[i]) for i, b in enumerate(blades)]
     return out
@@ -221,6 +227,7 @@ def main(args):
     if os.path.exists(meta_path):
         meta = json.load(open(meta_path))
     meta.pop("waistUp", None)
+    meta["sheets"].pop("cast", None)   # the coal throw's upper body (old H27), gone with the rift
     for path, name in zip(args[::2], args[1::2]):
         if name not in CARD:
             raise SystemExit("unknown animation %r (one of %s)" % (name, ", ".join(CARD)))

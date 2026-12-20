@@ -67,14 +67,14 @@ type State = 'normal' | 'roll' | 'attack' | 'ladder' | 'mantle' | 'hurt' | 'flas
 /**
  * The sigil's rift, after the Hit Lab prototype's spell. Times are 60 Hz ticks from the cast; lengths are cells.
  * The world stops for `freeze` as the circle opens, power gathers until `windup`, then one cut crosses the room at
- * `cutY` above his feet as far as the next wall (traced at `traceY`, up to `reach`): it strikes everything in a band
+ * `cutY` above his feet, from his fingertips (`handX` ahead of him, where H27 draws them), as far as the next wall (traced at `traceY`, up to `reach`): it strikes everything in a band
  * `up` above and `down` below it, through any guard, and holds it until `burstAt`, when the rift bursts and throws
  * them. He hangs where he is and nothing touches him until it ends at `end`; a roll, a jump or a strike may cut the
  * end short from `burstAt + cancelAfter`. Damage is the sigil's shot damage times `cut` and `burst`.
  */
 export const RIFT = {
   cooldown: 2.6, freeze: 7, windup: 13, burstAt: 37, end: 56, cancelAfter: 6,
-  reach: 12.5, cutY: 1.1, traceY: 1.55, up: 3.7, down: 1.5, margin: 0.55,
+  reach: 12.5, cutY: 1.1, handX: 0.68, traceY: 1.55, up: 3.7, down: 1.5, margin: 0.55,
   cut: 12, burst: 34, knock: 13, kickBack: 5, slowmo: 0.24, slowRate: 0.35,
 };
 
@@ -757,7 +757,8 @@ export class Player {
     }
     w.pickups.smash(Math.min(b.x, b.x + R.dir * len), cy - 0.6, Math.max(b.x, b.x + R.dir * len), cy + 0.6, R.dir);
     fx.hitstop((this.riftHeld.length ? 9 : 5) / 60);
-    this.riftFx!.cut({ dir: R.dir, x: b.x * CELL, y: cy * CELL, len: len * CELL });
+    const hx = S.handX * R.dir;
+    this.riftFx!.cut({ dir: R.dir, x: (b.x + hx) * CELL, y: cy * CELL, len: Math.max(0.5, len - S.handX) * CELL });
     w.sfx.play('cast', 1.1, 0.7);
     w.sfx.play('swingHeavy', 0.8, 1.3);
   }
@@ -777,7 +778,7 @@ export class Player {
       if (R.pool && R.effect) w.pools.spawn(eb.x, eb.y, 2.3, R.effect as never, 5, R.power);
     }
     this.riftHeld = [];
-    this.riftFx!.release({ dir: R.dir, x: b.x * CELL, y: (b.y - S.cutY) * CELL, len: R.len * CELL }, n);
+    this.riftFx!.release({ dir: R.dir, x: (b.x + S.handX * R.dir) * CELL, y: (b.y - S.cutY) * CELL, len: Math.max(0.5, R.len - S.handX) * CELL }, n);
     w.sfx.play(n ? 'explode' : 'cast', n ? 0.9 : 0.6, n ? 1.25 : 1.5);
     if (n) { fx.hitstop(13 / 60); fx.punch(0.04, 1); fx.slowmo(S.slowmo, S.slowRate); }
     // the release kicks him back a step
@@ -1353,8 +1354,9 @@ export class Player {
       if (this.stateT < flip) g.scrub('slam', 0, 4, this.stateT / flip);
       else g.play('slam', 5, 7, true, dt);
     } else if (st === 'cast') {
-      // until the rift cast has its own sheet (H27), he stands, or hangs, under the old cast's upper body
-      g.hold(ground ? 'idle' : 'jump', ground ? 0 : 7);
+      // the rift cast (H27), on the ground or hanging in the air: its ticks are the rift's own, gathering to the
+      // cut at 13, holding it to the burst at 37, the recoil and the settle to 56
+      g.scrub('rift', 0, 15, this.stateT * 60 / clipTicks('rift', 0, 15));
     } else if (st !== 'normal') {
       g.hold('idle', 0);
     } else if (!ground) {
@@ -1416,22 +1418,13 @@ export class Player {
   }
 
   /**
-   * Picks his upper body for the off-hand weapon (H24 to H28), laid over whatever his legs are doing, or returns false
-   * when the legs' frame shows the whole of him. The bow's draw follows the draw's own clock (a full draw is the
-   * drawing's full draw); the shot, the throw and the parry play from the moment they go off; the shield follows the
-   * button. Aimed steeply, the bow, gun and sigil show their 45-degree frames.
+   * Picks his upper body for the off-hand weapon (H24, H25, H26, H28), laid over whatever his legs are doing, or
+   * returns false when the legs' frame shows the whole of him. The bow's draw follows the draw's own clock (a full
+   * draw is the drawing's full draw); the shot and the parry play from the moment they go off; the shield follows the
+   * button. Aimed steeply, the bow and gun show their 45-degree frames.
    */
   private renderCatUpper(dt: number): boolean {
     const u = this.catUp!, k = this.ranged;
-    if (k === 'cast' && this.state === 'cast' && !this.dead) {
-      // the rift on the old throw's frames: drawn back through the gathering, thrust out at the cut, then let go
-      const t = this.stateT * 60, S = RIFT;
-      if (t < S.windup) u.scrub('cast', 0, 2, t / S.windup);
-      else if (t < S.windup + 4) u.scrub('cast', 3, 4, (t - S.windup) / 4);
-      else if (t < S.burstAt) u.hold('cast', 4);
-      else u.scrub('cast', 5, 7, (t - S.burstAt) / (S.end - S.burstAt));
-      return true;
-    }
     if (!k || this.state !== 'normal' || this.dead) return false;
     const dirNow = this.aimDir(this.aimTilt), d = this.offDir, sec = (a: CatAnim, i: number, j: number) => clipTicks(a, i, j) / 60;
     // just taken up: he shows it off for a moment
@@ -1463,18 +1456,8 @@ export class Player {
       else return false;
       return true;
     }
-    if (k === 'cast') {
-      if (this.casting) {
-        if (dirNow === 0) u.scrub('cast', 0, 2, this.castT / 0.34);
-        else u.hold('cast', dirNow < 0 ? 8 : 12);
-        return true;
-      }
-      const [t0, t1] = d === 0 ? [3, 7] : d < 0 ? [9, 11] : [13, 15];
-      const throwT = sec('cast', t0, t1);
-      if (this.offT < throwT) { u.scrub('cast', t0, t1, this.offT / throwT); return true; }
-      if (showing) { u.hold('cast', 0); return true; }
-      return false;
-    }
+    // the sigil has no upper body: the rift (H27) is the whole of him, drawn as a state of its own
+    if (k === 'cast') return false;
     // the shield
     const parryT = sec('shield', 8, 13), raiseT = sec('shield', 0, 3), lowerT = sec('shield', 14, 15);
     if (this.guarding) {
