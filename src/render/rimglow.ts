@@ -9,7 +9,7 @@ import { DEPTH } from '../config';
 export const RIM_GLOW = {
   on: true,
   quality: 8,
-  hero: { color: 0xffd2a0, outer: 1.5, distance: 7 },
+  hero: { color: 0xffd2a0, outer: 0.8, distance: 5 },
   foe: { color: 0xb4d4ff, outer: 1.2, distance: 6 },
 };
 
