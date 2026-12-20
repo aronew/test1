@@ -1303,7 +1303,7 @@ export class Player {
       } else g.play('idle', 0, 15, true, dt);
     }
     const up = this.renderCatUpper(dt);
-    g.place(px, py, f, { visible, flash, waist: up });
+    g.place(px, py, f, { visible, flash, waist: up ? this.catUp!.sheet.waistUp : undefined });
     if (up) this.catUp!.place(px, py, f, { visible, flash });
     this.catUp!.img.setVisible(up && visible);
     this.eye.setVisible(false);

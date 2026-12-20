@@ -39,8 +39,9 @@ export const CAT_HERO = {
   swordScale: 1,
   /** How far along the stand-in blade from its grip end his fist closes, in world px: the drawn sword's grip goes there. */
   gripIn: 3,
-  /** His legs' frame is cut off this far (world px) above the waist under the upper-body sheets, so no gap opens. */
-  waistSeam: 1.5,
+  /** His legs' frame is cut off this far (world px) above the waist under the upper-body sheets, so no gap opens: the
+   *  upper body's last rows fade out over it (FEATHER in tools/art/cut_hero_sheet.py). */
+  waistSeam: 3,
   /** Aim steeper than this (radians from level) shows the bow, gun or sigil aimed 45 degrees up or down. */
   aimSteep: 0.39,
   /** The drawn slash trails (X1): their size against the drawing (1: the arc the sword's tip draws) and how long a
@@ -67,7 +68,7 @@ export const CAT_SHOULDER = 130 * 0.41;
 export type CatAnim = keyof typeof meta.sheets;
 /** Where the sword goes in a strike frame: its grip relative to his feet and its angle (world px, facing right). */
 export interface Blade { k: 'bar' | 'smear'; gx?: number; gy?: number; ang?: number; front?: boolean }
-interface Sheet { file: string; fw: number; fh: number; frames: number; feetX: number; feetY: number; ticks: number[]; blade?: (Blade | null)[]; upper?: boolean }
+interface Sheet { file: string; fw: number; fh: number; frames: number; feetX: number; feetY: number; ticks: number[]; blade?: (Blade | null)[]; upper?: boolean; waistUp?: number }
 const SHEETS = meta.sheets as Record<CatAnim, Sheet>;
 const texKey = (a: CatAnim) => `cat_${a}`;
 const STORE_KEY = 'emberwake-hero-cat';
@@ -182,11 +183,11 @@ export class CatSprite {
   }
 
   /** Places his feet (the sheet's ground point) at (x, y), facing `facing`; `sx`/`sy` squash and stretch him. */
-  place(x: number, y: number, facing: number, o: { rot?: number; sx?: number; sy?: number; alpha?: number; visible?: boolean; flash?: boolean; waist?: boolean } = {}) {
+  place(x: number, y: number, facing: number, o: { rot?: number; sx?: number; sy?: number; alpha?: number; visible?: boolean; flash?: boolean; waist?: number } = {}) {
     const s = this.sheet, k = meta.scale, img = this.img;
-    // only what is below his waist, for an upper-body sheet laid over it
+    // only what is below `waist` (world px above his feet), for an upper-body sheet laid over it
     if (o.waist) {
-      const top = Math.max(0, s.feetY - (meta.waistUp + CAT_HERO.waistSeam) / k);
+      const top = Math.max(0, s.feetY - (o.waist + CAT_HERO.waistSeam) / k);
       img.setCrop(0, top, s.fw, s.fh - top);
     } else if (img.isCropped) img.setCrop();
     img.setOrigin(s.feetX / s.fw, s.feetY / s.fh);

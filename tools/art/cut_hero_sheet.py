@@ -19,8 +19,8 @@ sword1 (H17), sword2 (H18), sword3 (H19), air_sword12 (H20), air_sword3 (H21),
 slam (H22), sword_runs (H23); and the off-hand weapons, drawn from the waist
 up: bow (H24), bow_aim (H25), gun (H26), cast (H27), shield (H28). Those are
 cut the same way (their feet point lies below the frame) and marked "upper":
-the game lays them over his legs' frame, cut off at the waist, which
-"waistUp" gives in world px above his feet.
+the game lays them over his legs' frame, cut off at the waist, which each
+one's "waistUp" gives in world px above his feet (see UPPER_SCALE).
 
 In the strike sheets he holds the book's stand-in blade, a flat bar of pure
 green. In each frame the tool finds it: where its grip end is, which way it
@@ -56,7 +56,15 @@ CARD = {"idle": "H3", "idle_break": "H4", "walk": "H5", "run": "H6", "run_turn":
         "air_sword12": "H20", "air_sword3": "H21", "slam": "H22", "sword_runs": "H23",
         "bow": "H24", "bow_aim": "H25", "gun": "H26", "cast": "H27", "shield": "H28"}
 UPPER = {"H24", "H25", "H26", "H27", "H28"}   # drawn from the waist up, to lay over his legs' frame
-WAIST = 330                # where the book puts his waist in every cell (the upper-body sheets stop there)
+# The upper-body sheets came out drawing him smaller than the rest of the book (his ring 11 px across against 14,
+# eyes to ear tips 46 px against 60), with a dark outline inked along the cut at his waist. The tool paints that
+# outline out and scales them back up to his size about the top of his head (UPPER_PIVOT, nudged UPPER_DX to the
+# right, where the full-body sheets put his head); each one then records where its cut lies above his feet.
+UPPER_SCALE = 1.28
+UPPER_PIVOT = (256, 222)
+UPPER_DX = 6
+UPPER_CUT = 325            # where the inked outline along the cut starts, in the sheets as drawn
+FEATHER = 5                # rows above it that fade out over his legs
 BLADE = 135                # the stand-in blade's length in the sheet, as the book draws it
 SMEAR = (232, 236, 242, 205)  # the colour a smear frame's green becomes
 BLADED = {"H17", "H18", "H19", "H20", "H21", "H22", "H23"}
@@ -120,6 +128,30 @@ def blade_of(cell):
     return cell, {"k": "bar", "grip": grip, "tip": tip, "seen": len(core)}
 
 
+def fix_upper(cell):
+    """Paints out the outline inked along an upper-body sheet's cut, and scales the drawing up to his size."""
+    d = cell.load()
+    xs = [x for x in range(CELL) if d[x, UPPER_CUT - 3][3] > 128]
+    if xs:
+        x0, x1 = max(0, min(xs) - 12), min(CELL, max(xs) + 13)
+        for y in range(UPPER_CUT, UPPER_CUT + 12):
+            for x in range(x0, x1):
+                p = d[x, y]
+                if p[3] and max(p[:3]) < 48:
+                    d[x, y] = (0, 0, 0, 0)
+        # and the robe's last few rows above it fade out, so it melts into the robe of his legs' frame (drawn under
+        # it there). Only the red of the robe: a hand, an arrow or the dark top crossing the line keep their edge.
+        for y in range(UPPER_CUT - FEATHER, UPPER_CUT):
+            k = (UPPER_CUT - y) / (FEATHER + 1)
+            for x in range(x0, x1):
+                p = d[x, y]
+                if p[3] and p[0] > p[1] + 25 and p[0] > p[2] + 15:
+                    d[x, y] = p[:3] + (round(p[3] * k),)
+    a, (px, py) = 1 / UPPER_SCALE, UPPER_PIVOT
+    # each pixel of the result is read from the drawing at the pivot plus its offset shrunk back
+    return cell.transform(cell.size, Image.AFFINE, (a, 0, px - (px + UPPER_DX) * a, 0, a, py - py * a), resample=Image.BICUBIC)
+
+
 def cut(path, name):
     sheet = Image.open(path).convert("RGBA")
     cols, rows = sheet.width // CELL, sheet.height // CELL
@@ -127,6 +159,8 @@ def cut(path, name):
     ticks = ticks_of(CARD[name])
     if len(ticks) != len(cells):
         raise SystemExit("%s: %d cells, but card %s has %d frames" % (path, len(cells), CARD[name], len(ticks)))
+    if CARD[name] in UPPER:
+        cells = [fix_upper(c) for c in cells]
     blades = None
     if CARD[name] in BLADED:
         found = [blade_of(c) for c in cells]
@@ -151,6 +185,7 @@ def cut(path, name):
            "feetX": round((FEET[0] - x0) * k, 2), "feetY": round((FEET[1] - y0) * k, 2), "ticks": ticks}
     if CARD[name] in UPPER:
         out["upper"] = True
+        out["waistUp"] = round((FEET[1] - (UPPER_PIVOT[1] + UPPER_SCALE * (UPPER_CUT - UPPER_PIVOT[1]))) * GAME, 2)
     if blades is not None:
         out["blade"] = [blade_json(b, cells[i]) for i, b in enumerate(blades)]
     return out
@@ -185,7 +220,7 @@ def main(args):
     meta = {"scale": 1 / STORE, "sheets": {}}
     if os.path.exists(meta_path):
         meta = json.load(open(meta_path))
-    meta["waistUp"] = round((FEET[1] - WAIST) * GAME, 2)
+    meta.pop("waistUp", None)
     for path, name in zip(args[::2], args[1::2]):
         if name not in CARD:
             raise SystemExit("unknown animation %r (one of %s)" % (name, ", ".join(CARD)))

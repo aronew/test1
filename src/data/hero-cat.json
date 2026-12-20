@@ -1217,11 +1217,11 @@
   "bow": {
    "file": "bow.webp",
    "card": "H24",
-   "fw": 130,
-   "fh": 93,
+   "fw": 166,
+   "fh": 116,
    "frames": 16,
-   "feetX": 51.66,
-   "feetY": 170.56,
+   "feetX": 60.68,
+   "feetY": 169.74,
    "ticks": [
     3,
     4,
@@ -1240,16 +1240,17 @@
     4,
     9
    ],
-   "upper": true
+   "upper": true,
+   "waistUp": 31.23
   },
   "bow_aim": {
    "file": "bow_aim.webp",
    "card": "H25",
-   "fw": 98,
-   "fh": 98,
+   "fw": 125,
+   "fh": 116,
    "frames": 8,
-   "feetX": 41.82,
-   "feetY": 170.56,
+   "feetX": 48.38,
+   "feetY": 169.74,
    "ticks": [
     6,
     6,
@@ -1260,16 +1261,17 @@
     3,
     9
    ],
-   "upper": true
+   "upper": true,
+   "waistUp": 31.23
   },
   "gun": {
    "file": "gun.webp",
    "card": "H26",
-   "fw": 80,
-   "fh": 93,
+   "fw": 102,
+   "fh": 115,
    "frames": 16,
-   "feetX": 31.16,
-   "feetY": 168.92,
+   "feetX": 34.44,
+   "feetY": 168.1,
    "ticks": [
     2,
     1,
@@ -1288,16 +1290,17 @@
     3,
     4
    ],
-   "upper": true
+   "upper": true,
+   "waistUp": 31.23
   },
   "cast": {
    "file": "cast.webp",
    "card": "H27",
-   "fw": 134,
-   "fh": 151,
+   "fw": 171,
+   "fh": 192,
    "frames": 16,
-   "feetX": 36.08,
-   "feetY": 192.7,
+   "feetX": 41.0,
+   "feetY": 198.44,
    "ticks": [
     3,
     3,
@@ -1316,16 +1319,17 @@
     3,
     5
    ],
-   "upper": true
+   "upper": true,
+   "waistUp": 31.23
   },
   "shield": {
    "file": "shield.webp",
    "card": "H28",
-   "fw": 127,
-   "fh": 122,
+   "fw": 162,
+   "fh": 155,
    "frames": 16,
-   "feetX": 50.02,
-   "feetY": 167.28,
+   "feetX": 58.22,
+   "feetY": 165.64,
    "ticks": [
     2,
     2,
@@ -1344,8 +1348,8 @@
     4,
     5
    ],
-   "upper": true
+   "upper": true,
+   "waistUp": 31.23
   }
- },
- "waistUp": 41.0
+ }
 }
