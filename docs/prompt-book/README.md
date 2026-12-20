@@ -11,6 +11,9 @@ stay here as the record of what was asked.
 [What came back](#what-came-back) lists how each page turned out, and [Second pass](#second-pass) has the prompts
 for the pieces worth redoing.
 
+The hero's own page is [`hero.md`](hero.md): the animation brief for the Ghost Tech character, the design the hero
+is to be redrawn as.
+
 ## How to use a page
 
 1. Attach two style anchors: the tileset preview and one preview from the window or parallax kit.
