@@ -5,7 +5,7 @@ import { CELL, DEPTH, LOADOUT, RangedKind } from '../config';
 import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, PartName, blendPose, copyPose } from '../render/rig';
-import { CAT_GEAR, CAT_GEAR_SCALE, CAT_HERO, CatSprite, catGearKey, catLoaded, catWanted, clipTicks, type CatAnim } from '../render/cat';
+import { CAT_FX, CAT_GEAR, CAT_GEAR_SCALE, CAT_HERO, CAT_SHOULDER, CAT_TRAILS, CatSprite, catGearKey, catLoaded, catWanted, clipTicks, type CatAnim } from '../render/cat';
 import * as poses from './poses';
 import { KNACKS, RIPOSTE_SECS } from './perks';
 import { GEAR, TIER_MULT } from './gear';
@@ -183,6 +183,9 @@ export class Player {
    *  (-1 up, 0 level, 1 down). */
   private offT = 9;
   private offDir = 0;
+  /** Whether his frame holds a sword, and where its grip was and which way it pointed when it last showed. */
+  private catArmed = false;
+  private catBladeAt = { x: 0, y: 0, a: 0, f: 1 };
   catOn = false;
   private catRun = false;
   private stillT = 0;
@@ -856,7 +859,15 @@ export class Player {
           this.swung = true;
           const f = this.facing;
           const g = GEAR[this.blade];
-          fx.slash((b.x + f * 0.35) * CELL, (b.y - 1.12) * CELL, f > 0 ? s.rot : -s.rot, s.reach * this.reachMul() * CELL * 1.02, f < 0, s.flipY, s.heavy, g.base ? 0xfff1d6 : g.tint);
+          const col = g.base ? 0xfff1d6 : g.tint;
+          if (this.cat && this.catOn) {
+            // his drawn trail round the shoulder, and a warm echo of it, as the old crescent had
+            const T = CAT_HERO, fs = CAT_FX.sheets.slash, tr = (this.atkAir ? CAT_TRAILS.air : CAT_TRAILS.ground)[this.atk];
+            const fr = [tr[0], tr[1], tr[1], tr[2], tr[2]], life = T.trailLife * (s.heavy ? 1.33 : 1), k = CAT_FX.scale * T.trailScale;
+            const tx = b.x * CELL, ty = b.y * CELL - CAT_SHOULDER;
+            fx.drawn('catfx_slash', fr, tx, ty, fs.px / fs.fw, fs.py / fs.fh, 0, k * 1.06, f < 0, 0xff9a4a, life * 1.5, 0.45);
+            fx.drawn('catfx_slash', fr, tx, ty, fs.px / fs.fw, fs.py / fs.fh, 0, k, f < 0, col, life);
+          } else fx.slash((b.x + f * 0.35) * CELL, (b.y - 1.12) * CELL, f > 0 ? s.rot : -s.rot, s.reach * this.reachMul() * CELL * 1.02, f < 0, s.flipY, s.heavy, col);
           // the Slagbrand's third stroke leaves the floor burning in front of the hero
           if (g.rule === 'slag' && s.heavy) w.pools.spawn(b.x + f * 1.7, b.y, 1.7, 'burn', 3.5, TIER_MULT[this.bladeTier] * this.gearMul(this.blade));
           fx.kick(f * (s.heavy ? 10 : 4), 0);
@@ -1162,7 +1173,7 @@ export class Player {
     rig.apply(x, y, this.facing, dt);
 
     if (this.cat && this.catOn) {
-      this.renderCat(dt, x, y, speedK);
+      this.renderCat(dt, x, y, speedK, w);
     } else {
       this.eye.setPosition(rig.headPos.x + this.facing * 7, rig.headPos.y - 1).setVisible(rig.visible && !this.dead);
       this.eye.setAlpha(0.7 + 0.2 * Math.sin(this.animT * 7));
@@ -1195,7 +1206,7 @@ export class Player {
    * ladder follow the ground he covers. The strikes are scrubbed by the strike's clock, with his drawing of the sword
    * he has laid on the stand-in blade; the off-hand weapons lay his upper body over the legs (renderCatUpper).
    */
-  private renderCat(dt: number, x: number, y: number, speedK: number) {
+  private renderCat(dt: number, x: number, y: number, speedK: number, w: World) {
     const g = this.cat!, b = this.body, st = this.state, T = CAT_HERO;
     const flash = this.rig.flashT > 0, visible = this.rig.visible;
     let f = this.facing, px = x, py = y;
@@ -1297,6 +1308,23 @@ export class Player {
     this.catUp!.img.setVisible(up && visible);
     this.eye.setVisible(false);
     this.placeCatBlade(px, py, f, visible);
+    // the sword forms out of ember-light as a strike starts, and fades back into it when he is done
+    if (g.bladed !== this.catArmed) {
+      this.catArmed = g.bladed;
+      this.catEmber(w, g.bladed);
+    }
+  }
+
+  /** The ember-light (X2) along his sword: forming it (`form`) or fading it, where the sword is or last was. */
+  private catEmber(w: World, form: boolean) {
+    const T = CAT_HERO, fs = CAT_FX.sheets.ember, at = this.catBladeAt, art = CAT_GEAR[this.blade];
+    if (!art) return;
+    // the middle of the drawn sword, and its length against the 150 px the card draws the light at
+    const k = CAT_GEAR_SCALE * T.swordScale, along = (art.w / 2 - art.ox) * k + T.gripIn;
+    const dx = Math.cos(at.a) * along, dy = Math.sin(at.a) * along;
+    const scale = CAT_FX.scale * (art.w * k) / (150 * 0.41);
+    w.fx.drawn('catfx_ember', form ? [0, 1, 2, 3] : [4, 5, 6, 7], at.x + at.f * dx, at.y + dy, fs.px / fs.fw, fs.py / fs.fh,
+      at.f > 0 ? at.a : Math.PI - at.a, scale, false, T.emberTint, form ? T.emberForm : T.emberFade);
   }
 
   /**
@@ -1381,6 +1409,7 @@ export class Player {
     }
     img.setPosition(x + f * gx, y + gy);
     img.setRotation(f > 0 ? a : Math.PI - a);
+    this.catBladeAt = { x: x + f * bl.gx!, y: y + bl.gy!, a, f };
     img.setScale(sx, f > 0 ? sy : -sy);
     img.setVisible(visible && !(img as any)._hidden);
     // in front of him (as drawn), or just behind his frame

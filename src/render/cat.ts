@@ -2,7 +2,8 @@
 // instead of the code-drawn puppet.
 //
 // In the strikes the game draws the sword he has (its own drawing, card W1, cut by tools/art/cut_hero_gear.py) along
-// the line of the book's stand-in blade, measured in every frame by the cutting tool. The bow, gun, sigil and shield
+// the line of the book's stand-in blade, measured in every frame by the cutting tool; it forms out of ember-light and
+// fades back into it (X2), and the strikes leave his drawn trails (X1, both cut by tools/art/cut_hero_fx.py). The bow, gun, sigil and shield
 // (H24 to H28) are drawn from the waist up: a second sprite lays them over his legs' frame, which is cut off at the
 // waist, so he can run, jump and shoot at once. Those sheets draw the plain piece of each kind; the other bows, guns
 // and shields look like it for now. The old hero is untouched: H swaps between the two, and the choice is
@@ -12,6 +13,7 @@
 import * as Phaser from 'phaser';
 import meta from '../data/hero-cat.json';
 import gearArt from '../data/hero-gear.json';
+import fxArt from '../data/hero-fx.json';
 
 /** Tunables of the drawn hero. */
 export const CAT_HERO = {
@@ -41,7 +43,26 @@ export const CAT_HERO = {
   waistSeam: 1.5,
   /** Aim steeper than this (radians from level) shows the bow, gun or sigil aimed 45 degrees up or down. */
   aimSteep: 0.39,
+  /** The drawn slash trails (X1): their size against the drawing (1: the arc the sword's tip draws) and how long a
+   *  trail lasts (s); the heavy strokes last a third longer. */
+  trailScale: 1.25,
+  trailLife: 0.2,
+  /** The ember-light (X2) his sword forms out of when a strike starts and fades back into when he is done: its
+   *  colour, and how long forming and fading take (s). */
+  emberTint: 0xffc860,
+  emberForm: 0.12,
+  emberFade: 0.4,
 };
+
+/** The drawn effects' sheets: frame size and pivot, in stored px. */
+export const CAT_FX = fxArt as { scale: number; sheets: Record<'slash' | 'ember', { file: string; fw: number; fh: number; frames: number; px: number; py: number }> };
+/** Each strike's trail, as X1 draws them: release, contact, fading. Ground strikes 1 to 3, then the air strikes. */
+export const CAT_TRAILS = {
+  ground: [[0, 1, 2], [3, 4, 5], [6, 7, 8]],
+  air: [[9, 9, 11], [10, 10, 11], [6, 9, 11]],
+};
+/** Height of his shoulder above his feet (world px): the pivot the trails are drawn round. */
+export const CAT_SHOULDER = 130 * 0.41;
 
 export type CatAnim = keyof typeof meta.sheets;
 /** Where the sword goes in a strike frame: its grip relative to his feet and its angle (world px, facing right). */
@@ -56,6 +77,7 @@ export function preloadCat(scene: Phaser.Scene) {
     scene.load.spritesheet(texKey(name as CatAnim), `assets/hero/cat/${s.file}`, { frameWidth: s.fw, frameHeight: s.fh });
   }
   for (const [id, gp] of Object.entries(CAT_GEAR)) scene.load.image(`catgear_${id}`, `assets/hero/cat/${gp.file}`);
+  for (const [name, fs] of Object.entries(CAT_FX.sheets)) scene.load.spritesheet(`catfx_${name}`, `assets/hero/cat/${fs.file}`, { frameWidth: fs.fw, frameHeight: fs.fh });
 }
 
 /** A piece of gear drawn for him (W1 to W3): its image, size and grip (the pivot), in stored px. */

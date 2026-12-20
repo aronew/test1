@@ -34,6 +34,8 @@ class Particle {
   /** Fades in over this fraction of its life. */
   fadeIn = 0;
   easeOut = false;
+  /** Frames of its sheet shown in turn over its life (a drawn effect), or null. */
+  frames: number[] | null = null;
 }
 
 interface Gib { img: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; vr: number; life: number; rest: boolean; bleed: number; r: number; stone?: boolean }
@@ -100,7 +102,7 @@ export class Fx {
     p.life = p.max = life;
     p.grav = 0; p.drag = 0; p.rot = 0; p.vr = 0;
     p.s0 = p.s1 = 1; p.ay = 1; p.a0 = 1; p.a1 = 0;
-    p.stretch = 0; p.collide = 0; p.size = 1; p.fadeIn = 0; p.easeOut = false; p.tint = 0xffffff;
+    p.stretch = 0; p.collide = 0; p.size = 1; p.fadeIn = 0; p.easeOut = false; p.tint = 0xffffff; p.frames = null;
     p.img.setTexture(key).setVisible(true).setTint(0xffffff).setFlip(false, false).setOrigin(0.5);
     return p;
   }
@@ -214,6 +216,21 @@ export class Fx {
       p.easeOut = true;
       p.img.setTint(i ? 0xff9a4a : color).setFlip(flipX, flipY);
     }
+  }
+
+  /**
+   * A drawn effect (white art, tinted and added as light): `frames` of the sheet `key` are shown in turn over its
+   * life, pivoting on (ox, oy) (0 to 1 of a frame), mirrored about the pivot when `flipX`.
+   */
+  drawn(key: string, frames: number[], x: number, y: number, ox: number, oy: number, rot: number, scale: number, flipX: boolean, color: number, life: number, alpha = 1) {
+    const p = this.emit(GLOW, key, x, y, 0, 0, life);
+    p.frames = frames;
+    // the image is mirrored within its frame, so the pivot is mirrored with it
+    p.img.setFrame(frames[0]).setOrigin(flipX ? 1 - ox : ox, oy).setFlip(flipX, false).setTint(color);
+    p.rot = rot;
+    p.s0 = p.s1 = scale;
+    p.a0 = alpha; p.a1 = 0;
+    return p;
   }
 
   dust(x: number, y: number, n = 5, dirX = 0, speed = 1, color = 0x9aa0b4) {
@@ -472,6 +489,7 @@ export class Fx {
         let a = lerp(p.a0, p.a1, t * t);
         if (p.fadeIn && t < p.fadeIn) a *= t / p.fadeIn;
         const img = p.img;
+        if (p.frames) img.setFrame(p.frames[Math.min(p.frames.length - 1, Math.floor(t * p.frames.length))]);
         if (p.stretch) {
           const sp = Math.hypot(p.vx, p.vy);
           img.setRotation(Math.atan2(p.vy, p.vx));
