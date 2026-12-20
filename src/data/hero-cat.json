@@ -1213,6 +1213,139 @@
      "front": true
     }
    ]
+  },
+  "bow": {
+   "file": "bow.webp",
+   "card": "H24",
+   "fw": 130,
+   "fh": 93,
+   "frames": 16,
+   "feetX": 51.66,
+   "feetY": 170.56,
+   "ticks": [
+    3,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    6,
+    6,
+    6,
+    6,
+    6,
+    2,
+    3,
+    4,
+    9
+   ],
+   "upper": true
+  },
+  "bow_aim": {
+   "file": "bow_aim.webp",
+   "card": "H25",
+   "fw": 98,
+   "fh": 98,
+   "frames": 8,
+   "feetX": 41.82,
+   "feetY": 170.56,
+   "ticks": [
+    6,
+    6,
+    3,
+    9,
+    6,
+    6,
+    3,
+    9
+   ],
+   "upper": true
+  },
+  "gun": {
+   "file": "gun.webp",
+   "card": "H26",
+   "fw": 80,
+   "fh": 93,
+   "frames": 16,
+   "feetX": 31.16,
+   "feetY": 168.92,
+   "ticks": [
+    2,
+    1,
+    2,
+    3,
+    3,
+    4,
+    4,
+    5,
+    2,
+    3,
+    3,
+    4,
+    2,
+    3,
+    3,
+    4
+   ],
+   "upper": true
+  },
+  "cast": {
+   "file": "cast.webp",
+   "card": "H27",
+   "fw": 134,
+   "fh": 151,
+   "frames": 16,
+   "feetX": 36.08,
+   "feetY": 192.7,
+   "ticks": [
+    3,
+    3,
+    2,
+    1,
+    2,
+    3,
+    4,
+    6,
+    3,
+    1,
+    3,
+    5,
+    3,
+    1,
+    3,
+    5
+   ],
+   "upper": true
+  },
+  "shield": {
+   "file": "shield.webp",
+   "card": "H28",
+   "fw": 127,
+   "fh": 122,
+   "frames": 16,
+   "feetX": 50.02,
+   "feetY": 167.28,
+   "ticks": [
+    2,
+    2,
+    2,
+    3,
+    6,
+    6,
+    6,
+    6,
+    1,
+    2,
+    3,
+    3,
+    4,
+    5,
+    4,
+    5
+   ],
+   "upper": true
   }
- }
+ },
+ "waistUp": 41.0
 }

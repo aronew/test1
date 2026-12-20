@@ -1,10 +1,12 @@
-// The Cat: the hero drawn from his SOL sheets (cards H3 to H16 of docs/prompt-book/hero-motion-book.html)
+// The Cat: the hero drawn from his SOL sheets (cards H3 to H28 of docs/prompt-book/hero-motion-book.html)
 // instead of the code-drawn puppet.
 //
-// The movement and sword sheets are in. In the strikes the game draws the sword he has (its own drawing, card W1, cut
-// by tools/art/cut_hero_gear.py) along the line of the book's stand-in blade, measured in every frame by the cutting tool. The off-hand weapons are not drawn yet: while he aims
-// he keeps his legs' frame and the puppet still draws the bow, gun, sigil or shield. The old hero is untouched: H swaps between the two,
-// and the choice is remembered. tools/art/cut_hero_sheet.py cuts the sheets into public/assets/hero/cat/ and writes
+// In the strikes the game draws the sword he has (its own drawing, card W1, cut by tools/art/cut_hero_gear.py) along
+// the line of the book's stand-in blade, measured in every frame by the cutting tool. The bow, gun, sigil and shield
+// (H24 to H28) are drawn from the waist up: a second sprite lays them over his legs' frame, which is cut off at the
+// waist, so he can run, jump and shoot at once. Those sheets draw the plain piece of each kind; the other bows, guns
+// and shields look like it for now. The old hero is untouched: H swaps between the two, and the choice is
+// remembered. tools/art/cut_hero_sheet.py cuts the sheets into public/assets/hero/cat/ and writes
 // src/data/hero-cat.json (frame sizes, the feet point and each frame's ticks, taken from the book).
 
 import * as Phaser from 'phaser';
@@ -35,12 +37,16 @@ export const CAT_HERO = {
   swordScale: 1,
   /** How far along the stand-in blade from its grip end his fist closes, in world px: the drawn sword's grip goes there. */
   gripIn: 3,
+  /** His legs' frame is cut off this far (world px) above the waist under the upper-body sheets, so no gap opens. */
+  waistSeam: 1.5,
+  /** Aim steeper than this (radians from level) shows the bow, gun or sigil aimed 45 degrees up or down. */
+  aimSteep: 0.39,
 };
 
 export type CatAnim = keyof typeof meta.sheets;
 /** Where the sword goes in a strike frame: its grip relative to his feet and its angle (world px, facing right). */
 export interface Blade { k: 'bar' | 'smear'; gx?: number; gy?: number; ang?: number; front?: boolean }
-interface Sheet { file: string; fw: number; fh: number; frames: number; feetX: number; feetY: number; ticks: number[]; blade?: (Blade | null)[] }
+interface Sheet { file: string; fw: number; fh: number; frames: number; feetX: number; feetY: number; ticks: number[]; blade?: (Blade | null)[]; upper?: boolean }
 const SHEETS = meta.sheets as Record<CatAnim, Sheet>;
 const texKey = (a: CatAnim) => `cat_${a}`;
 const STORE_KEY = 'emberwake-hero-cat';
@@ -154,8 +160,13 @@ export class CatSprite {
   }
 
   /** Places his feet (the sheet's ground point) at (x, y), facing `facing`; `sx`/`sy` squash and stretch him. */
-  place(x: number, y: number, facing: number, o: { rot?: number; sx?: number; sy?: number; alpha?: number; visible?: boolean; flash?: boolean } = {}) {
+  place(x: number, y: number, facing: number, o: { rot?: number; sx?: number; sy?: number; alpha?: number; visible?: boolean; flash?: boolean; waist?: boolean } = {}) {
     const s = this.sheet, k = meta.scale, img = this.img;
+    // only what is below his waist, for an upper-body sheet laid over it
+    if (o.waist) {
+      const top = Math.max(0, s.feetY - (meta.waistUp + CAT_HERO.waistSeam) / k);
+      img.setCrop(0, top, s.fw, s.fh - top);
+    } else if (img.isCropped) img.setCrop();
     img.setOrigin(s.feetX / s.fw, s.feetY / s.fh);
     img.setPosition(x, y);
     img.setScale(k * (o.sx ?? 1) * facing, k * (o.sy ?? 1));

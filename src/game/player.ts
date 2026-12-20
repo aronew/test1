@@ -15,7 +15,7 @@ import type { Enemy } from './enemies';
 import type { World } from './world';
 
 /** The puppet's parts still drawn while the Cat is shown: his weapons, until their own sheets arrive. */
-const CAT_PARTS: ReadonlySet<PartName> = new Set<PartName>(['weapon', 'offhand']);
+const CAT_PARTS: ReadonlySet<PartName> = new Set<PartName>(['weapon']);
 
 // ---- tuning (cells, seconds) ---------------------------------------------------------------------------------------------
 const RUN = 9.86;
@@ -177,6 +177,12 @@ export class Player {
   private animT = 0;
   /** The Cat's drawn frames, when loaded; `catOn` says whether they or the puppet are shown. */
   private cat: CatSprite | null = null;
+  /** His upper body with the off-hand weapon (H24 to H28), laid over the legs' frame. */
+  private catUp: CatSprite | null = null;
+  /** Seconds since the off-hand last went off (an arrow loosed, a shot, a throw, a parry), and which way it was aimed
+   *  (-1 up, 0 level, 1 down). */
+  private offT = 9;
+  private offDir = 0;
   catOn = false;
   private catRun = false;
   private stillT = 0;
@@ -208,6 +214,8 @@ export class Player {
     this.eye = scene.add.image(0, 0, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff9a40).setScale(0.2).setAlpha(0.85);
     if (catLoaded(scene)) {
       this.cat = new CatSprite(scene, DEPTH.hero + 0.055);
+      this.catUp = new CatSprite(scene, DEPTH.hero + 0.057);
+      this.catUp.img.setVisible(false);
       this.setCat(catWanted());
     }
     for (let i = 0; i < SCARF_N; i++) {
@@ -298,6 +306,7 @@ export class Player {
       if (this.parryArmed && this.guardT <= LOADOUT.parryWindow) {
         // turned aside: nothing gets through, and whoever swung is left reeling
         this.guardHit = 'parry';
+        this.offT = 0;
         if (this.has('riposte')) this.riposteT = RIPOSTE_SECS;
         src?.parried(w);
         if (src && this.off && GEAR[this.off].rule === 'thorns') { const pw = TIER_MULT[this.offTier] * this.gearMul(this.off); src.afflict('bleed', w, pw); src.afflict('bleed', w, pw); }
@@ -578,6 +587,14 @@ export class Player {
     this.rangedReady = 1;
   }
 
+  /** The off-hand just went off, aimed at `tilt`: the Cat's upper body plays the shot from here. */
+  private offWent(tilt: number) {
+    this.offT = 0;
+    this.offDir = this.aimDir(tilt);
+  }
+
+  private aimDir(tilt: number) { return tilt < -CAT_HERO.aimSteep ? -1 : tilt > CAT_HERO.aimSteep ? 1 : 0; }
+
   private fireRanged(w: World, dt: number) {
     const b = this.body, inp = w.input, fx = w.fx;
     if (inp.hit('shoot')) this.shootBuf = 0.18;
@@ -633,6 +650,7 @@ export class Player {
           this.ammo--;
           this.regenT = 0;
           this.drawing = false;
+          this.offWent(aim.tilt);
           this.rangedCd = 0.14;
           fx.kick(-ax * (3 + power * 6), -ay * (3 + power * 6));
           if (power >= 0.98) { fx.ring(mx * CELL, my * CELL, 50, 0xffd9a0, 0.18, 0.6); fx.shake(0.12); }
@@ -650,6 +668,7 @@ export class Player {
         this.shootBuf = 0;
         this.aimShowT = 0.6;
         w.shots.spawn('bullet', mx, my, aim.vx, aim.vy, 38 * odmg, 1, mod);
+        this.offWent(aim.tilt);
         this.ammo--;
         this.rangedCd = 0.26;
         if (this.ammo <= 0) this.reloadT = 1.15;
@@ -689,6 +708,7 @@ export class Player {
           this.casting = false;
           this.rangedCd = 1.3;
           w.shots.spawn('orb', mx, my, aim.vx, aim.vy, 46 * odmg, 1, mod);
+          this.offWent(aim.tilt);
           fx.glow(px, py, 1.5, 0xffa050, 0.2, 1);
           fx.ring(px, py, 70, 0xffc890, 0.2, 0.7);
           fx.kick(-ax * 10, -ay * 10);
@@ -717,6 +737,7 @@ export class Player {
     this.coyote -= dt;
     this.jumpT += dt;
     this.aimShowT -= dt;
+    this.offT += dt;
     this.guardInv -= dt;
     this.riposteT -= dt;
     this.hasteT -= dt;
@@ -1163,6 +1184,7 @@ export class Player {
     // the old hero's sword back in his hand (the Cat's own drawing of it is put on in each strike frame)
     if (!on) this.rig.setPartTexture('weapon', 'hero_sword');
     this.cat.img.setVisible(on);
+    if (!on) this.catUp?.img.setVisible(false);
     this.eye.setVisible(!on);
     if (on) this.scarf.clear();
   }
@@ -1170,8 +1192,8 @@ export class Player {
   /**
    * Picks and places the Cat's frame. Moves with a clock of their own (the roll, the air dash, the ledge pull-up,
    * a hurt, the flask, the death) are scrubbed by it, so the drawing ends when the move does; the walk, run and
-   * ladder follow the ground he covers. Strikes, the slam and the off-hand weapons have no sheets yet: he holds a
-   * still frame and the puppet draws the weapon.
+   * ladder follow the ground he covers. The strikes are scrubbed by the strike's clock, with his drawing of the sword
+   * he has laid on the stand-in blade; the off-hand weapons lay his upper body over the legs (renderCatUpper).
    */
   private renderCat(dt: number, x: number, y: number, speedK: number) {
     const g = this.cat!, b = this.body, st = this.state, T = CAT_HERO;
@@ -1269,9 +1291,76 @@ export class Player {
         g.play('idle_break', 0, 15, false, dt);
       } else g.play('idle', 0, 15, true, dt);
     }
-    g.place(px, py, f, { visible, flash });
+    const up = this.renderCatUpper(dt);
+    g.place(px, py, f, { visible, flash, waist: up });
+    if (up) this.catUp!.place(px, py, f, { visible, flash });
+    this.catUp!.img.setVisible(up && visible);
     this.eye.setVisible(false);
     this.placeCatBlade(px, py, f, visible);
+  }
+
+  /**
+   * Picks his upper body for the off-hand weapon (H24 to H28), laid over whatever his legs are doing, or returns false
+   * when the legs' frame shows the whole of him. The bow's draw follows the draw's own clock (a full draw is the
+   * drawing's full draw); the shot, the throw and the parry play from the moment they go off; the shield follows the
+   * button. Aimed steeply, the bow, gun and sigil show their 45-degree frames.
+   */
+  private renderCatUpper(dt: number): boolean {
+    const u = this.catUp!, k = this.ranged;
+    if (!k || this.state !== 'normal' || this.dead) return false;
+    const dirNow = this.aimDir(this.aimTilt), d = this.offDir, sec = (a: CatAnim, i: number, j: number) => clipTicks(a, i, j) / 60;
+    // just taken up: he shows it off for a moment
+    const showing = this.aimShowT > 0.3 && this.offT > 1;
+    if (k === 'bow') {
+      if (this.drawing) {
+        if (this.drawT < 0.62) u.scrub('bow', 0, 7, this.drawT / 0.62);
+        else if (dirNow === 0) u.play('bow', 8, 11, true, dt);
+        else u.play('bow_aim', dirNow < 0 ? 0 : 4, dirNow < 0 ? 1 : 5, true, dt);
+        return true;
+      }
+      const rel = d === 0 ? sec('bow', 12, 15) : sec('bow_aim', 2, 3);
+      if (this.offT < rel) {
+        if (d === 0) u.scrub('bow', 12, 15, this.offT / rel);
+        else u.scrub('bow_aim', d < 0 ? 2 : 6, d < 0 ? 3 : 7, this.offT / rel);
+        return true;
+      }
+      if (showing) { u.hold('bow', 2); return true; }
+      return false;
+    }
+    if (k === 'gun') {
+      // the shot and its kick, the aim held while the gun is up, then lowering it
+      const dd = this.offT < 1 ? d : dirNow;
+      const [s0, s1, hold, l0, l1] = dd === 0 ? [2, 5, 5, 6, 7] : dd < 0 ? [9, 10, 8, 11, 11] : [13, 14, 12, 15, 15];
+      const shotT = sec('gun', s0, s1), lowT = sec('gun', l0, l1);
+      if (this.offT < shotT) u.scrub('gun', s0, s1, this.offT / shotT);
+      else if (this.aimShowT > lowT) u.hold('gun', this.offT < 1 ? hold : dd === 0 ? 1 : hold);
+      else if (this.aimShowT > 0) u.scrub('gun', l0, l1, 1 - this.aimShowT / lowT);
+      else return false;
+      return true;
+    }
+    if (k === 'cast') {
+      if (this.casting) {
+        if (dirNow === 0) u.scrub('cast', 0, 2, this.castT / 0.34);
+        else u.hold('cast', dirNow < 0 ? 8 : 12);
+        return true;
+      }
+      const [t0, t1] = d === 0 ? [3, 7] : d < 0 ? [9, 11] : [13, 15];
+      const throwT = sec('cast', t0, t1);
+      if (this.offT < throwT) { u.scrub('cast', t0, t1, this.offT / throwT); return true; }
+      if (showing) { u.hold('cast', 0); return true; }
+      return false;
+    }
+    // the shield
+    const parryT = sec('shield', 8, 13), raiseT = sec('shield', 0, 3), lowerT = sec('shield', 14, 15);
+    if (this.guarding) {
+      if (this.offT < parryT) u.scrub('shield', 8, 13, this.offT / parryT);
+      else if (this.guardT < raiseT) u.scrub('shield', 0, 3, this.guardT / raiseT);
+      else u.play('shield', 4, 7, true, dt);
+      return true;
+    }
+    if (this.guardDownT < lowerT) { u.scrub('shield', 14, 15, this.guardDownT / lowerT); return true; }
+    if (showing) { u.hold('shield', 4); return true; }
+    return false;
   }
 
   /** Puts the puppet's sword on the line of the stand-in blade drawn in the Cat's frame, or hides it. */
@@ -1358,5 +1447,6 @@ export class Player {
     this.scarf.destroy();
     this.eye.destroy();
     this.cat?.destroy();
+    this.catUp?.destroy();
   }
 }

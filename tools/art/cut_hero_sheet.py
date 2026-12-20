@@ -16,7 +16,11 @@ NAME is the card's animation: idle (H3), idle_break (H4), walk (H5), run (H6),
 run_turn (H7), jump (H8), air (H9), land_hard (H10), roll (H11), ladder (H12),
 ladder_ends (H13), hurt (H14), death (H15), flask (H16), and the strikes:
 sword1 (H17), sword2 (H18), sword3 (H19), air_sword12 (H20), air_sword3 (H21),
-slam (H22), sword_runs (H23).
+slam (H22), sword_runs (H23); and the off-hand weapons, drawn from the waist
+up: bow (H24), bow_aim (H25), gun (H26), cast (H27), shield (H28). Those are
+cut the same way (their feet point lies below the frame) and marked "upper":
+the game lays them over his legs' frame, cut off at the waist, which
+"waistUp" gives in world px above his feet.
 
 In the strike sheets he holds the book's stand-in blade, a flat bar of pure
 green. In each frame the tool finds it: where its grip end is, which way it
@@ -49,7 +53,10 @@ MARGIN = 4                 # px kept round the frames' box, in the sheet's pixel
 CARD = {"idle": "H3", "idle_break": "H4", "walk": "H5", "run": "H6", "run_turn": "H7", "jump": "H8",
         "air": "H9", "land_hard": "H10", "roll": "H11", "ladder": "H12", "ladder_ends": "H13",
         "hurt": "H14", "death": "H15", "flask": "H16", "sword1": "H17", "sword2": "H18", "sword3": "H19",
-        "air_sword12": "H20", "air_sword3": "H21", "slam": "H22", "sword_runs": "H23"}
+        "air_sword12": "H20", "air_sword3": "H21", "slam": "H22", "sword_runs": "H23",
+        "bow": "H24", "bow_aim": "H25", "gun": "H26", "cast": "H27", "shield": "H28"}
+UPPER = {"H24", "H25", "H26", "H27", "H28"}   # drawn from the waist up, to lay over his legs' frame
+WAIST = 330                # where the book puts his waist in every cell (the upper-body sheets stop there)
 BLADE = 135                # the stand-in blade's length in the sheet, as the book draws it
 SMEAR = (232, 236, 242, 205)  # the colour a smear frame's green becomes
 BLADED = {"H17", "H18", "H19", "H20", "H21", "H22", "H23"}
@@ -142,6 +149,8 @@ def cut(path, name):
     atlas.save(os.path.join(OUT, name + ".webp"), quality=92, method=6)
     out = {"file": name + ".webp", "card": CARD[name], "fw": fw, "fh": fh, "frames": len(cells),
            "feetX": round((FEET[0] - x0) * k, 2), "feetY": round((FEET[1] - y0) * k, 2), "ticks": ticks}
+    if CARD[name] in UPPER:
+        out["upper"] = True
     if blades is not None:
         out["blade"] = [blade_json(b, cells[i]) for i, b in enumerate(blades)]
     return out
@@ -176,6 +185,7 @@ def main(args):
     meta = {"scale": 1 / STORE, "sheets": {}}
     if os.path.exists(meta_path):
         meta = json.load(open(meta_path))
+    meta["waistUp"] = round((FEET[1] - WAIST) * GAME, 2)
     for path, name in zip(args[::2], args[1::2]):
         if name not in CARD:
             raise SystemExit("unknown animation %r (one of %s)" % (name, ", ".join(CARD)))
