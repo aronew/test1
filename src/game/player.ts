@@ -4,7 +4,8 @@ import * as Phaser from 'phaser';
 import { CELL, DEPTH, LOADOUT, RangedKind } from '../config';
 import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
-import { HERO_SPEC, Rig, Pose, blendPose, copyPose } from '../render/rig';
+import { HERO_SPEC, Rig, Pose, PartName, blendPose, copyPose } from '../render/rig';
+import { GHOST_HERO, GhostSprite, ghostLoaded, ghostWanted } from '../render/ghost';
 import * as poses from './poses';
 import { KNACKS, RIPOSTE_SECS } from './perks';
 import { GEAR, TIER_MULT } from './gear';
@@ -12,6 +13,9 @@ import { Stat, hpGain, statMul } from './stats';
 import type { ShotMod } from './shots';
 import type { Enemy } from './enemies';
 import type { World } from './world';
+
+/** The puppet's parts still drawn while the Ghost Tech is shown: her weapons, until their own sheets arrive. */
+const GHOST_PARTS: ReadonlySet<PartName> = new Set<PartName>(['weapon', 'offhand']);
 
 // ---- tuning (cells, seconds) ---------------------------------------------------------------------------------------------
 const RUN = 9.86;
@@ -171,6 +175,12 @@ export class Player {
   private prevY = 0;
   private trailT = 0;
   private animT = 0;
+  /** The Ghost Tech's painted frames, when loaded; `ghostOn` says whether they or the puppet are shown. */
+  private ghost: GhostSprite | null = null;
+  ghostOn = false;
+  private ghostRun = false;
+  private stillT = 0;
+  private breakAt = rnd(GHOST_HERO.breakAfter[0], GHOST_HERO.breakAfter[1]);
   /** Where the puppet was last drawn (px). */
   rx = 0;
   ry = 0;
@@ -183,6 +193,10 @@ export class Player {
     this.rig.hideOffhand = true;
     this.scarf = scene.add.graphics().setDepth(DEPTH.hero - 0.02);
     this.eye = scene.add.image(0, 0, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff9a40).setScale(0.2).setAlpha(0.85);
+    if (ghostLoaded(scene)) {
+      this.ghost = new GhostSprite(scene, DEPTH.hero + 0.055);
+      this.setGhost(ghostWanted());
+    }
     for (let i = 0; i < SCARF_N; i++) {
       this.sx[i] = this.spx[i] = x * CELL - i * SCARF_SEG;
       this.sy[i] = this.spy[i] = (y - 1.4) * CELL;
@@ -1107,17 +1121,89 @@ export class Player {
     }
 
     rig.visible = !(this.invuln > 0 && !this.dead && Math.floor(this.invuln * 22) % 2 === 0);
+    // she carries no sword between strikes
+    if (this.ghost && this.ghostOn && st !== 'attack' && st !== 'slam') rig.hideWeapon = true;
     rig.apply(x, y, this.facing, dt);
 
-    this.eye.setPosition(rig.headPos.x + this.facing * 7, rig.headPos.y - 1).setVisible(rig.visible && !this.dead);
-    this.eye.setAlpha(0.7 + 0.2 * Math.sin(this.animT * 7));
-    this.drawScarf(dt, w);
+    if (this.ghost && this.ghostOn) {
+      this.renderGhost(dt, x, y, speedK);
+    } else {
+      this.eye.setPosition(rig.headPos.x + this.facing * 7, rig.headPos.y - 1).setVisible(rig.visible && !this.dead);
+      this.eye.setAlpha(0.7 + 0.2 * Math.sin(this.animT * 7));
+      this.drawScarf(dt, w);
+    }
     if (this.casting) {
       const k = clamp01(this.castT / 0.34);
       w.lighting.add(rig.handB.x, rig.handB.y, 150 + 180 * k, 0xff9040, 0.4 + 0.6 * k);
     }
     // the hero carries a little light so the action is never lost in the dark
     w.lighting.add(x, y - 44, 400, 0xfff0dc, this.dead ? 0.22 : 0.46);
+  }
+
+  /** Shows the Ghost Tech or the old puppet. */
+  setGhost(on: boolean) {
+    if (!this.ghost) return;
+    this.ghostOn = on;
+    this.rig.only = on ? GHOST_PARTS : null;
+    this.ghost.img.setVisible(on);
+    this.eye.setTint(on ? GHOST_HERO.visorTint : 0xff9a40).setScale(on ? 0.14 : 0.2);
+    if (on) this.scarf.clear();
+  }
+
+  /**
+   * Picks and places the Ghost Tech's frame. Only the idle, idle break, walk and run have their own sheets yet:
+   * the other moves borrow the nearest of those frames (a flight frame of the run for the air and the roll,
+   * the idle's first frame for strikes, hurt and the rest), and the puppet still draws the weapons.
+   */
+  private renderGhost(dt: number, x: number, y: number, speedK: number) {
+    const g = this.ghost!, b = this.body, st = this.state, f = this.facing;
+    const flash = this.rig.flashT > 0, visible = this.rig.visible;
+    let rot = 0, sx = 1, sy = 1, pivot = false, alpha = 1;
+    const still = st === 'normal' && b.onGround && speedK <= 0.06 && !this.dead;
+    this.stillT = still ? this.stillT + dt : 0;
+    if (this.dead) {
+      g.hold('idle', 0);
+      rot = -f * (Math.PI / 2) * clamp01(this.deadT * 3);
+      alpha = b.onGround ? 1 : 0.9;
+    } else if (st === 'roll') {
+      g.hold('run', 5);
+      pivot = true;
+      rot = f * Math.PI * 2 * clamp01(this.stateT / this.rollLen);
+      sx = sy = 0.85;
+    } else if (st === 'ladder') {
+      g.hold('walk', this.ladderPhase * 2);
+    } else if (st === 'attack' || st === 'slam') {
+      if (b.onGround) g.hold('idle', 0); else g.hold('run', 5);
+    } else if (st === 'hurt') {
+      g.hold('idle', 0);
+      rot = -f * 0.18 * (1 - this.stateT / 0.24);
+    } else if (st !== 'normal') {
+      g.hold('idle', 0);
+    } else if (!b.onGround) {
+      g.hold('run', b.vy < 0 ? 5 : 6 + (Math.floor(this.animT * 8) % 2));
+      this.ghostRun = true;
+    } else if (this.landK > 0.05 && speedK < 0.5) {
+      g.hold('idle', 0);
+      sy = 1 - 0.12 * this.landK; sx = 1 + 0.06 * this.landK;
+    } else if (speedK > 0.06) {
+      const px = Math.abs(b.vx) * CELL;
+      this.ghostRun = speedK > GHOST_HERO.runAbove + (this.ghostRun ? -0.08 : 0.04);
+      if (this.ghostRun) { g.play('run'); g.step(dt, px / GHOST_HERO.runCyclePx * (32 / 60)); }
+      else { g.play('walk'); g.step(dt, px / GHOST_HERO.walkCyclePx * (48 / 60)); }
+    } else {
+      this.ghostRun = false;
+      if (this.stillT > this.breakAt && !g.busy) {
+        g.play('idle_break', true);
+        this.stillT = 0;
+        this.breakAt = rnd(GHOST_HERO.breakAfter[0], GHOST_HERO.breakAfter[1]);
+      } else if (g.anim !== 'idle_break') g.play('idle');
+      g.step(dt);
+    }
+    if (!still && g.anim === 'idle_break') g.play('idle');
+    g.place(x, y, f, { rot, sx, sy, pivot, alpha, visible, flash });
+    const v = g.visor(x, y, f);
+    this.eye.setPosition(v.x, v.y).setVisible(visible && !this.dead && st !== 'roll');
+    this.eye.setAlpha(0.45 + 0.15 * Math.sin(this.animT * 3));
   }
 
   private drawScarf(dt: number, w: World) {
@@ -1179,5 +1265,6 @@ export class Player {
     this.rig.destroy();
     this.scarf.destroy();
     this.eye.destroy();
+    this.ghost?.destroy();
   }
 }

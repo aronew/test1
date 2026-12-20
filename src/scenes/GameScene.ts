@@ -14,6 +14,7 @@ import { TunePanel, tuneFor, type Knob, type Tune } from '../ui/tune';
 import { PostFx } from '../render/postfx';
 import { Art, registerArt } from '../render/textures';
 import { preloadKit } from '../render/kit';
+import { GHOST_HERO, preloadGhost, setGhostWanted } from '../render/ghost';
 import { Input } from '../game/input';
 import { Fx } from '../game/fx';
 import { Sfx } from '../game/audio';
@@ -72,6 +73,7 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     preloadKit(this);
+    preloadGhost(this);
   }
 
   create() {
@@ -96,6 +98,13 @@ export class GameScene extends Phaser.Scene {
 
     window.addEventListener('keydown', e => {
       if (e.code === 'KeyM') { sfx.setMuted(!sfx.muted); this.refreshPause(); }
+      // H swaps the hero between the Ghost Tech's painted frames and the old puppet (a look test; see render/ghost.ts)
+      if (e.code === GHOST_HERO.key && !e.repeat && this.w.player) {
+        const on = !this.w.player.ghostOn;
+        this.w.player.setGhost(on);
+        setGhostWanted(on);
+        this.w.hud.toast(on ? 'The Ghost Tech (H for the old hero)' : 'The old hero (H for the Ghost Tech)', 2);
+      }
       if (this.mode === 'choose' && this.modeT > 0.12) {
         if (/^Digit[1-9]$/.test(e.code)) this.w.hud.choicePick(+e.code.slice(5) - 1);
         if (e.code === 'Enter') this.w.hud.choicePick();

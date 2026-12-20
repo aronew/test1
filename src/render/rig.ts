@@ -69,7 +69,7 @@ export interface RigSpec {
 }
 
 export interface PartSnap { key: string; x: number; y: number; rot: number; sx: number; sy: number; ox: number; oy: number }
-type PartName = 'armB' | 'foreB' | 'thighB' | 'shinB' | 'offhand' | 'torso' | 'thighF' | 'shinF' | 'head' | 'weapon' | 'armF' | 'foreF';
+export type PartName = 'armB' | 'foreB' | 'thighB' | 'shinB' | 'offhand' | 'torso' | 'thighF' | 'shinF' | 'head' | 'weapon' | 'armF' | 'foreF';
 const ORDER: PartName[] = ['offhand', 'armB', 'foreB', 'thighB', 'shinB', 'torso', 'thighF', 'shinF', 'head', 'weapon', 'armF', 'foreF'];
 
 export class Rig {
@@ -95,9 +95,12 @@ export class Rig {
   offhandAbs: number | null = null;
   hideWeapon = false;
   hideOffhand = false;
+  /** When set, only these parts are drawn (the Ghost Tech's frames stand in for the rest). */
+  only: ReadonlySet<PartName> | null = null;
   alpha = 1;
   visible = true;
-  private flashT = 0;
+  /** Seconds left of the white-out from `flash`. */
+  flashT = 0;
   private tintNow = 0xffffff;
 
   constructor(private scene: Phaser.Scene, public spec: RigSpec, depth: number) {
@@ -229,7 +232,7 @@ export class Rig {
       const img = this.parts[n];
       img.setAlpha(this.alpha);
       if (!(img as any)._hidden && img.texture.key !== 'white') {
-        img.setVisible(this.visible && !(n === 'weapon' && this.hideWeapon) && !(n === 'offhand' && this.hideOffhand));
+        img.setVisible(this.visible && !(n === 'weapon' && this.hideWeapon) && !(n === 'offhand' && this.hideOffhand) && (!this.only || this.only.has(n)));
       }
     }
   }
