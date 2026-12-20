@@ -1,64 +1,70 @@
-// The rift: the sigil's spell, ported from the cast of the Hit Lab prototype (github.com/aronew/justatest, src/fx.js,
-// the spell recipes and the primitives they draw with). A circle opens under the caster and the room goes dark, power
-// is drawn in, one cut crosses the room as far as the next wall and holds what it struck, then it bursts.
+// The rift: the sigil's spell, drawn in the game's own fire. Embers gather in his hand and the room dims, one burning
+// seam tears across the room as far as the next wall and holds what it struck, then it bursts into flame and cinders.
 //
-// Everything here is light: drawn additively on one Graphics layer over the world, with soft glows through the
-// game's own particles and lights. Times are 60 Hz ticks, as in the prototype; sizes are its pixels times K (its
-// fighters stand about 92 px, the Cat 82). The colours come from the sigil's palette, by the prototype's names.
+// The seam, the heat glows and the shock rings are drawn here, on one additive Graphics layer and soft gradient
+// images; the embers, smoke and cinders go through the game's own particles, and each flare also lights the room.
+// Times are 60 Hz ticks; sizes are world pixels (the Cat stands 82). The colours come from the sigil's palette, and
+// every size, count and strength is in RIFT_LOOK below.
 
 import * as Phaser from 'phaser';
-import { DEPTH } from '../config';
+import { CELL, DEPTH } from '../config';
 import type { Fx } from '../game/fx';
 import { TAU, clamp, lerp, rnd, pick } from '../core/util';
 
-const K = 0.9;
-/** How much of each glow also lights the room (the game's light pulses run far hotter than the prototype's blobs). */
-const LIGHT_ON_ROOM = 0.35;
+/** The look of the rift: tune here. Alphas are 0 to 1; widths and radii are world pixels. */
+export const RIFT_LOOK = {
+  /** How dark the room goes while the rift is open, and how much each flare lights the walls. */
+  dim: 0.5, lightOnRoom: 0.4, flash: 0.22,
+  /** Where his hand is, from his feet, in cells: the embers gather there and the seam starts there. */
+  handX: 0.68, handY: 1.1,
+  /** The seam: its width, how jagged it is, how far apart its kinks are, and how much it flickers. */
+  seamW: 15, seamJag: 4, seamStep: 30, seamFlicker: 0.25,
+  /** The burst at each held foe: its heat glow, shock ring, embers, cinders and smoke. */
+  burstGlow: 150, burstRing: 95, burstEmbers: 22, burstCinders: 16, burstSmoke: 7,
+};
 
-export type RiftCol = 'violet' | 'cyan' | 'purple' | 'white' | 'hot';
-export interface RiftPalette { violet: number; cyan: number; purple: number; white: number; hot: number; dim: number }
+export type RiftCol = 'deep' | 'flame' | 'gold' | 'hot';
+export interface RiftPalette { deep: number; flame: number; gold: number; hot: number; smoke: number; dim: number }
 
-/** Each sigil's colours, by the prototype's names: the Cinder Sigil keeps the prototype's own. */
+/** Each sigil's fire: the Cinder Sigil burns orange, Pyre red, Blight a sick green. */
 export const RIFT_PALETTES: Record<string, RiftPalette> = {
-  cast: { violet: 0x783cdc, cyan: 0x50e1ff, purple: 0xb96eff, white: 0xffffff, hot: 0xffeebe, dim: 0x080416 },
-  pyre: { violet: 0xd8401c, cyan: 0xffcd5a, purple: 0xff8a30, white: 0xffffff, hot: 0xffeebe, dim: 0x140604 },
-  blight: { violet: 0x1f9a5a, cyan: 0x78ff96, purple: 0x3cf5c8, white: 0xffffff, hot: 0xe8ffd8, dim: 0x03120a },
+  cast: { deep: 0x8a2410, flame: 0xff6a1e, gold: 0xffb347, hot: 0xfff0c8, smoke: 0x3a2a22, dim: 0x0a0605 },
+  pyre: { deep: 0x9a140a, flame: 0xff3c14, gold: 0xff9a3c, hot: 0xffe2b4, smoke: 0x3a1a10, dim: 0x0e0403 },
+  blight: { deep: 0x1c5a26, flame: 0x52c94e, gold: 0xb4e866, hot: 0xeaffd2, smoke: 0x23332a, dim: 0x040a05 },
 };
 
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeOut3 = (t: number) => 1 - (1 - t) ** 3;
 
 interface Base { life: number; max: number }
+/** A soft ring of heat: thick, warm, quick. `sy` squashes it (a ring on the floor). */
 interface Ring extends Base { x: number; y: number; r0: number; r1: number; w: number; sy: number; col: RiftCol }
-interface Line extends Base { x: number; y: number; ang: number; d0: number; d1: number; len: number; w: number; col: RiftCol }
-interface Beam extends Base { x: number; y: number; ang: number; len: number; w: number; cols: RiftCol[] }
-interface Arc extends Base { x: number; y: number; r: number; a0: number; a1: number; w: number; rot: number; col: RiftCol; grow: number }
-interface Glint extends Base { x: number; y: number; size: number; rot: number; col: RiftCol }
-interface Bolt extends Base { pts: number[]; col: RiftCol; w: number }
-interface Light extends Base { x: number; y: number; r: number; col: RiftCol; a: number }
-interface Spark extends Base { x: number; y: number; vx: number; vy: number; len: number; w: number; col: RiftCol; grav: number; drag: number }
+/** A glowing cinder flung out that falls, drawn as a short streak. */
+interface Cinder extends Base { x: number; y: number; vx: number; vy: number; w: number; col: RiftCol; grav: number }
+/** A soft glow, one gradient image. */
+interface Heat extends Base { x: number; y: number; r: number; col: RiftCol; a: number }
+/** A burning tear: from (x, y) along dir for len, with kinks; it opens, hangs, then breaks. */
+interface Seam extends Base { x: number; y: number; dir: number; len: number; w: number; kinks: number[]; open: number; breakT: number }
 
-/** The cut as the player casts it: where it starts, which way it runs, how far, and what it holds. */
+/** The cut as the player casts it: where it starts, which way it runs, how far. */
 export interface RiftCut { dir: number; x: number; y: number; len: number }
 
 export class RiftFx {
   private g: Phaser.GameObjects.Graphics;
   private dimRect: Phaser.GameObjects.Rectangle;
   private flashRect: Phaser.GameObjects.Rectangle;
-  private rings: Ring[] = []; private lines: Line[] = []; private beams: Beam[] = []; private arcs: Arc[] = [];
-  private glints: Glint[] = []; private bolts: Bolt[] = []; private sparks: Spark[] = []; private lights: Light[] = [];
-  /** The soft glows, the prototype's gradient blobs, one image each. */
+  private rings: Ring[] = []; private cinders: Cinder[] = []; private heats: Heat[] = []; private seams: Seam[] = [];
   private blobs: Phaser.GameObjects.Image[] = [];
   private P: RiftPalette = RIFT_PALETTES.cast;
+  private dir = 1;
   /** How dark the room is (0 to 1), and how long it stays dark (ticks). */
   dim = 0;
   dimHold = 0;
   private flash = 0;
-  private flashCol = 0xffffff;
 
   constructor(private scene: Phaser.Scene, private fx: Fx) {
     if (!scene.textures.exists('rift_blob')) {
-      // the prototype's light: a radial gradient that is mostly falloff, so many of them can stack without whiting out
+      // a soft light that is mostly falloff, so several can stack without whiting out
       const n = 128, tex = scene.textures.createCanvas('rift_blob', n, n)!, c = tex.getContext();
       const gr = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
       gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.5)');
@@ -66,171 +72,138 @@ export class RiftFx {
       c.fillStyle = gr; c.fillRect(0, 0, n, n); tex.refresh();
     }
     this.g = scene.add.graphics().setDepth(DEPTH.emissive + 0.5).setBlendMode(Phaser.BlendModes.ADD);
-    // the dark falls behind the fighters: they and the light stay bright
-    this.dimRect = scene.add.rectangle(0, 0, 10, 10, 0x080416).setOrigin(0).setDepth(DEPTH.corpses + 1).setAlpha(0).setVisible(false);
+    // the dark falls behind the fighters: they and the fire stay bright
+    this.dimRect = scene.add.rectangle(0, 0, 10, 10, 0x0a0605).setOrigin(0).setDepth(DEPTH.corpses + 1).setAlpha(0).setVisible(false);
     this.flashRect = scene.add.rectangle(0, 0, 10, 10, 0xffffff).setOrigin(0).setDepth(DEPTH.numbers - 0.5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setVisible(false);
   }
 
   /** The sigil whose colours the next cast takes. */
   palette(id: string) { this.P = RIFT_PALETTES[id] ?? RIFT_PALETTES.cast; this.dimRect.setFillStyle(this.P.dim); }
 
-  // ---- primitives (the prototype's, in its units) ---------------------------------------------------------------------
+  // ---- pieces ---------------------------------------------------------------------------------------------------------
 
   private ring(x: number, y: number, r0: number, r1: number, o: { w?: number; sy?: number; col?: RiftCol; life?: number } = {}) {
-    this.rings.push({ x, y, r0: r0 * K, r1: r1 * K, w: (o.w ?? 8) * K, sy: o.sy ?? 1, col: o.col ?? 'hot', life: 0, max: o.life ?? 16 });
+    this.rings.push({ x, y, r0, r1, w: o.w ?? 10, sy: o.sy ?? 1, col: o.col ?? 'gold', life: 0, max: o.life ?? 16 });
   }
-  private line(x: number, y: number, ang: number, d0: number, d1: number, len: number, o: { w?: number; col?: RiftCol; life?: number } = {}) {
-    this.lines.push({ x, y, ang, d0: d0 * K, d1: d1 * K, len: len * K, w: (o.w ?? 5) * K, col: o.col ?? 'white', life: 0, max: o.life ?? 12 });
+  /** A soft glow, and a little of it on the room's own lighting so the walls answer. */
+  private heat(x: number, y: number, r: number, col: RiftCol, life: number, a = 0.5) {
+    this.heats.push({ x, y, r, col, a, life: 0, max: life });
+    this.fx.light(x, y, r * 1.4, this.P[col], a * RIFT_LOOK.lightOnRoom, life / 60);
   }
-  private lineBurst(x: number, y: number, n: number, o: { cols: RiftCol[]; scale?: number; d0?: number }) {
-    for (let i = 0; i < n; i++) {
-      const a = rnd(0, TAU), d0 = rnd(o.d0 ?? 30, (o.d0 ?? 30) * 2.2), s = o.scale ?? 1;
-      this.line(x, y, a, d0, d0 + rnd(60, 220) * s, rnd(50, 190) * s, { w: rnd(2, 7), col: pick(o.cols), life: rnd(8, 16) });
-    }
+  private cinder(x: number, y: number, ang: number, speed: number, col: RiftCol, life = rnd(18, 34)) {
+    this.cinders.push({ x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, w: rnd(1.4, 3), col, grav: 0.32, life: 0, max: life });
   }
-  private beam(x: number, y: number, ang: number, len: number, w: number, o: { life?: number; cols: RiftCol[] }) {
-    this.beams.push({ x, y, ang, len, w: w * K, cols: o.cols, life: 0, max: o.life ?? 30 });
+  private cinderBurst(x: number, y: number, ang: number, spread: number, n: number, s0: number, s1: number) {
+    for (let i = 0; i < n; i++) this.cinder(x, y, ang + rnd(-spread, spread), rnd(s0, s1), pick<RiftCol>(['gold', 'flame', 'hot']));
   }
-  private arc(x: number, y: number, r: number, a0: number, a1: number, o: { col: RiftCol; w: number; rot: number; life: number; grow: number }) {
-    this.arcs.push({ x, y, r: r * K, a0, a1, w: o.w * K, rot: o.rot, col: o.col, grow: o.grow * K, life: 0, max: o.life });
-  }
-  private glint(x: number, y: number, size: number, o: { col?: RiftCol; life?: number; rot?: number } = {}) {
-    this.glints.push({ x, y, size: size * K, rot: o.rot ?? rnd(0, TAU), col: o.col ?? 'white', life: 0, max: o.life ?? 9 });
-  }
-  private bolt(x0: number, y0: number, x1: number, y1: number, o: { col: RiftCol; w: number; life: number }) {
-    const pts = [x0, y0], n = 7, dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len, jag = len * 0.16;
-    for (let i = 1; i < n; i++) { const t = i / n, j = rnd(-jag, jag); pts.push(x0 + dx * t + nx * j, y0 + dy * t + ny * j); }
-    pts.push(x1, y1);
-    this.bolts.push({ pts, col: o.col, w: o.w * K, life: 0, max: o.life });
-  }
-  private boltBurst(x: number, y: number, n: number, r0: number, r1: number, o: { col: RiftCol; w: number; life: number }) {
-    for (let i = 0; i < n; i++) {
-      const a = rnd(0, TAU), a2 = a + rnd(-0.5, 0.5), d0 = rnd(r0 * 0.2, r0) * K, d1 = rnd(r0, r1) * K;
-      this.bolt(x + Math.cos(a) * d0, y + Math.sin(a) * d0, x + Math.cos(a2) * d1, y + Math.sin(a2) * d1, o);
-    }
-  }
-  private spark(x: number, y: number, ang: number, speed: number, o: { col: RiftCol; w?: number; life?: number; grav?: number; drag?: number }) {
-    this.sparks.push({ x, y, vx: Math.cos(ang) * speed * K, vy: Math.sin(ang) * speed * K, len: 2.2, w: (o.w ?? 2) * K, col: o.col,
-      grav: (o.grav ?? 0.25) * K, drag: o.drag ?? 0.92, life: 0, max: o.life ?? rnd(10, 22) });
-  }
-  private sparkBurst(x: number, y: number, ang: number, spread: number, n: number, s0: number, s1: number, o: { cols: RiftCol[]; grav?: number }) {
-    for (let i = 0; i < n; i++) this.spark(x, y, ang + rnd(-spread, spread), rnd(s0, s1), { col: pick(o.cols), w: rnd(1.2, 3), grav: o.grav });
-  }
-  /** A soft glow and a pulse of light on the world: the prototype's `light`, through the game's own. */
-  private light(x: number, y: number, r: number, col: RiftCol, life: number, alpha = 0.6) {
-    this.lights.push({ x, y, r: r * K, col, a: alpha, life: 0, max: life });
-    // and a little of it on the room's own lighting, so the walls answer
-    this.fx.light(x, y, r * K, this.P[col], alpha * LIGHT_ON_ROOM, life / 60);
-  }
-  private ember(x: number, y: number, vx: number, vy: number, col: RiftCol, life: number, r = 5) {
-    this.fx.ember(x, y, vx * 60 * K, vy * 60 * K, life / 60, this.P[col], r / 4);
-  }
-  private emberBurst(x: number, y: number, n: number, speed: number, col: RiftCol) {
+  /** Embers through the game's particles: they drift up and fade. Speeds are pixels a second. */
+  private embers(x: number, y: number, n: number, speed: number, spread = 14) {
     for (let i = 0; i < n; i++) {
       const a = rnd(0, TAU), s = rnd(speed * 0.2, speed);
-      this.ember(x + rnd(-10, 10), y + rnd(-10, 10), Math.cos(a) * s, Math.sin(a) * s - rnd(0, 2), col, rnd(30, 70));
+      this.fx.ember(x + rnd(-spread, spread), y + rnd(-spread, spread), Math.cos(a) * s, Math.sin(a) * s - rnd(20, 90), rnd(0.6, 1.4), this.P[pick<RiftCol>(['gold', 'flame', 'flame', 'hot'])], rnd(0.9, 1.6));
     }
   }
-  private shake(amount: number, ang?: number) {
+  private smoke(x: number, y: number, n: number, dirX = 0) { this.fx.dust(x, y, n, dirX, 0.8, this.P.smoke); }
+  private shake(amount: number, dir?: number) {
     this.fx.shake(amount * 0.5);
-    if (ang !== undefined) this.fx.kick(Math.cos(ang) * amount * 22, Math.sin(ang) * amount * 22);
+    if (dir !== undefined) this.fx.kick(dir * amount * 18, 0);
   }
-  private flashScreen(a: number, col: RiftCol) { if (a > this.flash) { this.flash = a; this.flashCol = this.P[col]; } }
+  private flashScreen(a: number) { this.flash = Math.max(this.flash, a * RIFT_LOOK.flash); }
+  private hand(px: number, feetY: number): [number, number] { return [px + this.dir * RIFT_LOOK.handX * CELL, feetY - RIFT_LOOK.handY * CELL]; }
 
   // ---- the spell ---------------------------------------------------------------------------------------------------------
 
-  /** The circle opens under the caster (feet at fx, fy) and the room goes dark. */
-  start(px: number, feetY: number) {
-    const x = px, y = feetY - 50 * K;
+  /** He raises the sigil (feet at px, feetY, facing dir): a ring of coals flares under him and the room dims. */
+  start(px: number, feetY: number, dir = 1) {
+    this.dir = dir || 1;
+    const [hx, hy] = this.hand(px, feetY);
     this.dimHold = 20;
-    this.ring(x, feetY - 4, 40, 230, { sy: 0.26, w: 7, col: 'violet', life: 26 });
-    this.ring(x, feetY - 4, 20, 170, { sy: 0.26, w: 4, col: 'cyan', life: 22 });
-    this.ring(x, y, 320, 30, { w: 5, col: 'purple', life: 14 });
-    this.glint(x, y, 170, { col: 'cyan', life: 12, rot: 0 });
-    this.light(x, y, 300, 'violet', 30, 0.7);
-    this.flashScreen(0.22, 'violet');
-    for (let i = 0; i < 18; i++) this.line(x, y, rnd(0, TAU), rnd(300, 460), rnd(30, 70), rnd(60, 150), { w: rnd(2, 5), col: pick<RiftCol>(['violet', 'cyan', 'white']), life: rnd(9, 15) });
+    this.ring(px, feetY - 2, 20, 120, { sy: 0.22, w: 12, col: 'flame', life: 24 });
+    this.ring(px, feetY - 2, 10, 80, { sy: 0.22, w: 6, col: 'gold', life: 18 });
+    this.heat(hx, hy, 90, 'flame', 22, 0.55);
+    this.heat(px, feetY - 6, 120, 'deep', 26, 0.4);
+    this.embers(px, feetY - 4, 10, 60, 40);
+    this.smoke(px, feetY - 2, 3);
   }
 
-  /** Power gathers: motes and lines fall inward. `t` is 0 to 1 through the wind-up; called once a tick. */
+  /** Embers are drawn into his hand and its glow swells. `t` is 0 to 1 through the wind-up; called once a tick. */
   charge(px: number, feetY: number, t: number) {
-    const x = px, y = feetY - 50 * K;
+    const [hx, hy] = this.hand(px, feetY);
     this.dimHold = Math.max(this.dimHold, 3);
-    if (Math.random() < 0.35) this.light(x, y, 150 + t * 120, 'violet', 6, 0.25 + t * 0.3);
-    for (let i = 0; i < 2; i++) { const a = rnd(0, TAU), d = rnd(120, 240) * K; this.spark(x + Math.cos(a) * d, y + Math.sin(a) * d, a + Math.PI, d / 9 / K, { col: pick<RiftCol>(['cyan', 'white', 'purple']), grav: 0, life: 9, w: 2.5, drag: 1 }); }
-    if (Math.random() < 0.6) this.line(x, y, rnd(0, TAU), rnd(180, 280), 30, rnd(40, 110), { w: rnd(2, 4), col: pick<RiftCol>(['violet', 'cyan']), life: 8 });
-    if (Math.random() < 0.35) this.bolt(x + rnd(-60, 60) * K, y + rnd(-70, 60) * K, x + rnd(-18, 18) * K, y + rnd(-18, 18) * K, { col: 'cyan', w: 2.5, life: 5 });
-    if (Math.random() < 0.5) this.ember(x + rnd(-90, 90) * K, feetY, rnd(-0.5, 0.5), -rnd(2, 5), pick<RiftCol>(['violet', 'cyan', 'purple']), rnd(16, 30), rnd(2, 5));
+    if (Math.random() < 0.4) this.heat(hx, hy, 40 + t * 60, 'gold', 7, 0.3 + t * 0.35);
+    for (let i = 0; i < 2; i++) {
+      const a = rnd(0, TAU), d = rnd(50, 110);
+      this.fx.ember(hx + Math.cos(a) * d, hy + Math.sin(a) * d, -Math.cos(a) * d * 5, -Math.sin(a) * d * 5 + 60, 0.2, this.P[pick<RiftCol>(['gold', 'flame'])], 1.3);
+    }
+    if (Math.random() < 0.3) this.embers(px, feetY - 2, 1, 40, 30);
   }
 
-  /** The cut: one line across the room that stays open until it bursts. */
+  /** The tear: one burning seam across the room that stays open until it bursts. */
   cut(R: RiftCut) {
-    const ang = R.dir > 0 ? 0 : Math.PI, x1 = R.x + R.dir * R.len;
+    const L = RIFT_LOOK, n = Math.max(2, Math.ceil(R.len / L.seamStep));
+    const kinks: number[] = [];
+    for (let i = 0; i <= n; i++) kinks.push(i === 0 || i === n ? 0 : rnd(-L.seamJag, L.seamJag));
+    this.seams.push({ x: R.x, y: R.y, dir: R.dir, len: R.len, w: L.seamW, kinks, open: 0, breakT: -1, life: 0, max: 70 });
     this.dimHold = 40;
-    this.flashScreen(0.6, 'white');
-    this.shake(0.55, ang);
-    this.beam(R.x - R.dir * 40 * K, R.y, ang, R.len + 60 * K, 46, { life: 13, cols: ['violet', 'purple', 'cyan', 'white'] });
-    this.beam(R.x - R.dir * 60 * K, R.y, ang, R.len + 90 * K, 7, { life: 34, cols: ['violet', 'cyan', 'white'] });
-    this.arc(R.x, R.y, 150, -1.25, 1.25, { col: 'cyan', w: 46, rot: ang, life: 13, grow: 3 });
-    this.arc(R.x, R.y, 108, -1.05, 1.05, { col: 'white', w: 20, rot: ang, life: 10, grow: 2 });
-    this.glint(R.x + R.dir * 30 * K, R.y, 240, { col: 'white', life: 11, rot: 0 });
-    this.glint(x1, R.y, 150, { col: 'cyan', life: 12 });
-    this.ring(R.x, R.y, 30, 260, { w: 9, col: 'cyan', life: 14 });
-    for (let d = 60 * K; d < R.len; d += 70 * K) {
+    this.flashScreen(1);
+    this.shake(0.5, R.dir);
+    this.heat(R.x, R.y, 80, 'hot', 12, 0.45);
+    this.ring(R.x, R.y, 12, 70, { w: 10, col: 'gold', life: 12 });
+    for (let d = 30; d < R.len; d += 60) {
       const x = R.x + R.dir * d;
-      this.sparkBurst(x, R.y, -Math.PI / 2, 1.3, 3, 3, 11, { cols: ['cyan', 'white', 'purple'], grav: 0.05 });
-      this.sparkBurst(x, R.y, Math.PI / 2, 1.3, 2, 3, 9, { cols: ['cyan', 'white', 'purple'], grav: 0.05 });
-      this.light(x, R.y, 110, 'violet', 30, 0.35);
+      this.heat(x, R.y, 70, 'flame', 24, 0.35);
+      this.cinderBurst(x, R.y, -Math.PI / 2, 1.2, 2, 2, 6);
+      if (Math.random() < 0.5) this.smoke(x, R.y, 1);
     }
   }
 
-  /** Keeps the room dark while the cut hangs open. */
-  hold() { this.dimHold = Math.max(this.dimHold, 8); }
+  /** Keeps the room dim while the seam hangs open; embers lift off it. Called once a tick. */
+  hold() {
+    this.dimHold = Math.max(this.dimHold, 8);
+    for (const s of this.seams) {
+      if (s.breakT >= 0 || Math.random() > 0.55) continue;
+      const d = rnd(0, s.len);
+      this.fx.ember(s.x + s.dir * d, s.y + rnd(-4, 4), rnd(-20, 20), -rnd(40, 120), rnd(0.5, 1.1), this.P[pick<RiftCol>(['gold', 'flame'])], rnd(0.8, 1.3));
+    }
+  }
 
-  /** A slash drawn through a held foe. */
+  /** The seam burns into a held foe. */
   mark(x: number, y: number, small = false) {
-    const a = rnd(-0.9, 0.9) + (Math.random() < 0.5 ? 0 : Math.PI);
-    this.line(x, y, a, -150, -60, small ? 170 : 240, { w: small ? 3.5 : 6, col: 'white', life: 7 });
-    this.line(x, y, a, -150, -60, small ? 170 : 240, { w: small ? 8 : 12, col: 'cyan', life: 9 });
-    this.glint(x, y, small ? 70 : 120, { col: 'white', life: 7 });
-    this.sparkBurst(x, y, a, 0.5, small ? 3 : 7, 5, 15, { cols: ['cyan', 'white', 'purple'], grav: 0.05 });
-    if (!small) { this.ring(x, y, 10, 90, { w: 6, col: 'cyan', life: 10 }); this.light(x, y, 160, 'cyan', 12, 0.6); }
+    this.heat(x, y, small ? 40 : 70, small ? 'flame' : 'gold', small ? 8 : 12, small ? 0.35 : 0.55);
+    this.cinderBurst(x, y, -Math.PI / 2, 1.4, small ? 3 : 7, 2, small ? 5 : 8);
+    if (!small) { this.ring(x, y, 8, 46, { w: 7, col: 'flame', life: 10 }); this.embers(x, y, 5, 80); }
   }
 
-  /** The burst at one foe. */
+  /** The burst at one foe: a bloom of flame, a ring of heat, cinders that fall and smoke that rises. */
   burst(x: number, y: number, k = 1) {
-    this.ring(x, y, 20, 300 * k, { w: 16, col: 'white', life: 16 });
-    this.ring(x, y, 10, 210 * k, { w: 10, col: 'cyan', life: 20 });
-    this.ring(x, y, 10, 150 * k, { w: 8, col: 'violet', life: 26 });
-    this.lineBurst(x, y, 16, { cols: ['white', 'cyan', 'violet'], scale: 1.4 * k, d0: 30 });
-    this.boltBurst(x, y, 9, 40, 280 * k, { col: 'cyan', w: 3, life: 8 });
-    this.sparkBurst(x, y, 0, Math.PI, 26, 6, 24, { cols: ['cyan', 'white', 'purple', 'violet'], grav: 0.1 });
-    this.emberBurst(x, y, 16, 9, 'violet');
-    this.emberBurst(x, y, 10, 7, 'cyan');
-    this.light(x, y, 420 * k, 'cyan', 22, 0.9);
-    this.glint(x, y, 300 * k, { col: 'white', life: 12 });
+    const L = RIFT_LOOK;
+    this.heat(x, y, L.burstGlow * k, 'flame', 24, 0.75);
+    this.heat(x, y, L.burstGlow * 0.5 * k, 'hot', 12, 0.8);
+    this.ring(x, y, 14, L.burstRing * k, { w: 16, col: 'flame', life: 18 });
+    this.ring(x, y, 8, L.burstRing * 0.65 * k, { w: 8, col: 'gold', life: 13 });
+    this.cinderBurst(x, y, -Math.PI / 2, Math.PI * 0.9, L.burstCinders, 3, 9);
+    this.embers(x, y, L.burstEmbers, 180);
+    this.smoke(x, y, L.burstSmoke);
   }
 
-  /** The whole line lets go. */
+  /** The whole seam lets go: it flares, breaks apart into cinders and leaves smoke. */
   release(R: RiftCut, hits: number) {
-    const ang = R.dir > 0 ? 0 : Math.PI;
     this.dimHold = hits ? 8 : 0;
-    this.flashScreen(hits ? 0.75 : 0.4, 'white');
-    this.shake(hits ? 0.85 : 0.4, ang);
-    this.beam(R.x - R.dir * 40 * K, R.y, ang, R.len + 80 * K, 90, { life: 16, cols: ['violet', 'purple', 'cyan', 'white'] });
-    for (let d = 40 * K; d < R.len; d += 90 * K) {
+    this.flashScreen(hits ? 1.2 : 0.6);
+    this.shake(hits ? 0.8 : 0.4, R.dir);
+    for (const s of this.seams) if (s.breakT < 0) s.breakT = s.life;
+    for (let d = 20; d < R.len; d += 50) {
       const x = R.x + R.dir * d;
-      this.ring(x, R.y, 10, rnd(90, 150), { w: 7, col: pick<RiftCol>(['cyan', 'violet']), life: rnd(12, 18) });
-      this.sparkBurst(x, R.y, -Math.PI / 2, 1.5, 5, 5, 17, { cols: ['cyan', 'white', 'purple'], grav: 0.12 });
-      this.ember(x, R.y, rnd(-2, 2), -rnd(2, 6), pick<RiftCol>(['violet', 'cyan']), rnd(24, 46));
-      if (Math.random() < 0.6) this.bolt(x, R.y - rnd(60, 170) * K, x + rnd(-40, 40) * K, R.y + rnd(40, 110) * K, { col: 'cyan', w: 3, life: 7 });
+      this.heat(x, R.y, rnd(55, 85), 'flame', rnd(14, 22), 0.45);
+      this.cinderBurst(x, R.y, -Math.PI / 2, 1.6, 3, 2, 7);
+      this.embers(x, R.y, 2, 70, 6);
+      if (Math.random() < 0.6) this.smoke(x, R.y, 1, R.dir * 0.3);
     }
   }
 
   // ---- update and drawing --------------------------------------------------------------------------------------------------
 
-  /** `dt` in seconds; it keeps running through a hit-stop, as the prototype's effects do. */
+  /** `dt` in seconds; it keeps running through a hit-stop, so the fire never freezes. */
   update(dt: number) {
     const f = dt * 60, P = this.P, g = this.g;
     const age = <T extends Base>(list: T[], fn?: (o: T) => void) => {
@@ -238,100 +211,79 @@ export class RiftFx {
       for (let i = 0; i < list.length; i++) { const o = list[i]; o.life += f; if (o.life < o.max) { fn?.(o); list[j++] = o; } }
       list.length = j;
     };
-    age(this.sparks, s => { const d = Math.pow(s.drag, f); s.vx *= d; s.vy = s.vy * d + s.grav * f; s.x += s.vx * f; s.y += s.vy * f; });
-    age(this.lights); age(this.rings); age(this.lines); age(this.beams); age(this.arcs); age(this.glints); age(this.bolts);
+    age(this.cinders, c => { const d = Math.pow(0.95, f); c.vx *= d; c.vy = c.vy * d + c.grav * f; c.x += c.vx * f; c.y += c.vy * f; });
+    age(this.heats); age(this.rings);
+    age(this.seams, s => {
+      s.open = Math.min(1, s.open + f / 5);
+      // once broken it burns out in 16 ticks
+      if (s.breakT >= 0 && s.life - s.breakT > 16) s.max = 0;
+    });
     if (this.dimHold > 0) this.dimHold -= f;
-    this.dim = lerp(this.dim, this.dimHold > 0 ? 1 : 0, 1 - Math.pow(this.dimHold > 0 ? 0.7 : 0.86, f));
+    this.dim = lerp(this.dim, this.dimHold > 0 ? 1 : 0, 1 - Math.pow(this.dimHold > 0 ? 0.72 : 0.86, f));
     if (this.dim < 0.004) this.dim = 0;
-    this.flash *= Math.pow(0.8, f);
+    this.flash *= Math.pow(0.78, f);
     if (this.flash < 0.004) this.flash = 0;
 
-    // the dark and the flash cover the view
+    // the dim and the flash cover the view
     const v = this.scene.cameras.main.worldView;
-    for (const [r, a] of [[this.dimRect, 0.72 * this.dim], [this.flashRect, 0.45 * this.flash]] as [Phaser.GameObjects.Rectangle, number][]) {
+    for (const [r, a] of [[this.dimRect, RIFT_LOOK.dim * this.dim], [this.flashRect, this.flash]] as [Phaser.GameObjects.Rectangle, number][]) {
       r.setVisible(a > 0.003).setAlpha(a).setPosition(v.x - 40, v.y - 40).setSize(v.width + 80, v.height + 80);
     }
-    this.flashRect.setFillStyle(this.flashCol);
-    while (this.blobs.length < this.lights.length) this.blobs.push(this.scene.add.image(0, 0, 'rift_blob').setDepth(DEPTH.emissive + 0.4).setBlendMode(Phaser.BlendModes.ADD));
+    this.flashRect.setFillStyle(P.gold);
+    while (this.blobs.length < this.heats.length) this.blobs.push(this.scene.add.image(0, 0, 'rift_blob').setDepth(DEPTH.emissive + 0.4).setBlendMode(Phaser.BlendModes.ADD));
     for (let i = 0; i < this.blobs.length; i++) {
-      const im = this.blobs[i], l = this.lights[i];
-      if (!l) { im.setVisible(false); continue; }
-      const t = l.life / l.max;
-      im.setVisible(true).setPosition(l.x, l.y).setTint(this.P[l.col]).setAlpha(l.a * (1 - t) * (1 - t)).setScale(l.r * (0.8 + t * 0.3) * 2 / 128);
+      const im = this.blobs[i], h = this.heats[i];
+      if (!h) { im.setVisible(false); continue; }
+      const t = h.life / h.max;
+      im.setVisible(true).setPosition(h.x, h.y).setTint(P[h.col]).setAlpha(h.a * (1 - t) * (1 - t)).setScale(h.r * (0.85 + t * 0.3) * 2 / 128);
     }
 
     g.clear();
-    for (const b of this.beams) {
-      const t = b.life / b.max, fade = 1 - t * t, n = b.cols.length, cs = Math.cos(b.ang), sn = Math.sin(b.ang);
-      const len = b.len * (0.25 + 0.75 * easeOut(Math.min(1, t * 4)));
-      for (let i = 0; i < n; i++) {
-        const w = b.w * (1 - i / n) * (1 - t * 0.7) * (0.85 + Math.random() * 0.3);
-        const pts: [number, number][] = [[-20, -w * 0.9], [len * 0.5, -w * 0.55], [len, 0], [len * 0.5, w * 0.55], [-20, w * 0.9]];
-        g.fillStyle(P[b.cols[i]], fade * (0.35 + 0.65 * (i / (n - 1 || 1))));
-        g.fillPoints(pts.map(([px, py]) => new Phaser.Math.Vector2(b.x + px * cs - py * sn, b.y + px * sn + py * cs)), true);
-      }
-    }
-    for (const a of this.arcs) this.drawArc(a);
+    for (const s of this.seams) this.drawSeam(s);
     for (const r of this.rings) {
       const t = r.life / r.max, rad = lerp(r.r0, r.r1, easeOut3(t));
       if (rad <= 0) continue;
-      g.lineStyle(Math.max(0.5, r.w * (1 - t)), P[r.col], 1 - t);
-      g.strokeEllipse(r.x, r.y, rad * 2, rad * 2 * r.sy, 40);
+      // a soft band: a wide faint stroke under a thinner bright one
+      g.lineStyle(r.w * (1 - t) * 2.4, P.deep, (1 - t) * 0.4);
+      g.strokeEllipse(r.x, r.y, rad * 2, rad * 2 * r.sy, 36);
+      g.lineStyle(Math.max(0.5, r.w * (1 - t) * 0.9), P[r.col], (1 - t) * 0.55);
+      g.strokeEllipse(r.x, r.y, rad * 2, rad * 2 * r.sy, 36);
     }
-    for (const l of this.lines) {
-      const t = l.life / l.max, d = lerp(l.d0, l.d1, easeOut(t)), len = l.len * (1 - t * 0.6), w = l.w * (1 - t);
-      const cs = Math.cos(l.ang), sn = Math.sin(l.ang);
-      const x0 = l.x + cs * d, y0 = l.y + sn * d, x1 = l.x + cs * (d + len), y1 = l.y + sn * (d + len);
-      g.fillStyle(P[l.col], 1 - t);
-      g.fillTriangle(x0 - sn * w, y0 + cs * w, x1, y1, x0 + sn * w, y0 - cs * w);
-    }
-    for (const s of this.sparks) {
-      const t = s.life / s.max, tx = s.x - s.vx * s.len, ty = s.y - s.vy * s.len;
-      g.lineStyle(s.w * (1 - t * 0.6), P[s.col], 1 - t * t);
-      g.lineBetween(s.x, s.y, tx, ty);
-      if (t < 0.5) { g.lineStyle(s.w * 0.45, 0xffffff, 1 - t * t); g.lineBetween(s.x, s.y, lerp(s.x, tx, 0.5), lerp(s.y, ty, 0.5)); }
-    }
-    for (const gl of this.glints) {
-      const t = gl.life / gl.max, s = gl.size * (0.4 + 0.6 * easeOut(Math.min(1, t * 3))) * (1 - t * 0.5);
-      g.fillStyle(0xffffff, 1 - t);
-      for (let i = 0; i < 2; i++) {
-        const L = i === 0 ? s : s * 0.55, T = s * 0.09, rot = gl.rot + i * Math.PI / 4;
-        for (const q of [0, Math.PI / 2]) {
-          const c = Math.cos(rot + q), sn = Math.sin(rot + q);
-          g.fillTriangle(gl.x - c * L, gl.y - sn * L, gl.x + sn * T, gl.y - c * T, gl.x + c * L, gl.y + sn * L);
-          g.fillTriangle(gl.x - c * L, gl.y - sn * L, gl.x - sn * T, gl.y + c * T, gl.x + c * L, gl.y + sn * L);
-        }
-      }
-      g.fillStyle(gl.col === 'white' ? P.hot : P[gl.col], (1 - t) * 0.35);
-      g.fillCircle(gl.x, gl.y, s * 0.35);
-    }
-    for (const b of this.bolts) {
-      const t = b.life / b.max;
-      if (Math.random() < 0.25) continue; // flicker
-      const pts: Phaser.Math.Vector2[] = [];
-      for (let i = 0; i < b.pts.length; i += 2) pts.push(new Phaser.Math.Vector2(b.pts[i], b.pts[i + 1]));
-      g.lineStyle(b.w * 2.2, P[b.col], 1 - t); g.strokePoints(pts);
-      g.lineStyle(b.w * 0.7, 0xffffff, 1 - t); g.strokePoints(pts);
+    for (const c of this.cinders) {
+      const t = c.life / c.max, tx = c.x - c.vx * 1.6, ty = c.y - c.vy * 1.6;
+      g.lineStyle(c.w * (1 - t * 0.5), P[c.col], 1 - t * t);
+      g.lineBetween(c.x, c.y, tx, ty);
     }
   }
 
-  private drawArc(a: Arc) {
-    const g = this.g, t = a.life / a.max, span = a.a1 - a.a0;
-    const head = a.a0 + span * easeOut3(Math.min(1, t * 2.4));
-    const tail = a.a0 + span * easeOut(clamp((t - 0.22) * 1.5, 0, 1));
-    if (Math.abs(head - tail) < 0.02) return;
-    const r = a.r + a.grow * t, alpha = 1 - t * t, N = 20, cs = Math.cos(a.rot), sn = Math.sin(a.rot);
-    const shape = (width: number, shrink: number, col: number, al: number) => {
-      const pts: Phaser.Math.Vector2[] = [];
-      const put = (ang: number, rr: number) => { const px = Math.cos(ang) * rr, py = Math.sin(ang) * rr; pts.push(new Phaser.Math.Vector2(a.x + px * cs - py * sn, a.y + px * sn + py * cs)); };
-      for (let i = 0; i <= N; i++) put(lerp(tail, head, i / N), r - shrink);
-      for (let i = N; i >= 0; i--) { const u = i / N; put(lerp(tail, head, u), r - shrink - width * Math.sin(Math.PI * Math.pow(u, 1.7))); }
-      g.fillStyle(col, al);
-      g.fillPoints(pts, true);
+  /** The seam: a jagged band of fire, darkest at its edge and white-hot at its core, tapered at both ends. */
+  private drawSeam(s: Seam) {
+    const g = this.g, P = this.P, L = RIFT_LOOK, n = s.kinks.length - 1;
+    const broken = s.breakT >= 0 ? clamp((s.life - s.breakT) / 16, 0, 1) : 0;
+    const reach = s.len * easeOut(s.open);
+    const alpha = 1 - broken;
+    if (alpha <= 0 || reach <= 1) return;
+    const flick = 1 + rnd(-L.seamFlicker, L.seamFlicker);
+    const at = (i: number): [number, number] => {
+      const u = i / n, d = u * s.len;
+      return [s.x + s.dir * Math.min(d, reach), s.y + s.kinks[i] * (1 + broken * 1.5)];
     };
-    shape(a.w, 0, this.P[a.col], alpha * 0.9);
-    shape(a.w * 0.45 * 1.5, a.w * 0.08, this.P.hot, alpha);
-    shape(a.w * 0.45, a.w * 0.12, 0xffffff, alpha);
+    const band = (wMul: number, col: number, a: number) => {
+      const top: Phaser.Math.Vector2[] = [], bot: Phaser.Math.Vector2[] = [];
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, [x, y] = at(i);
+        // tapered: thin at the hand, widest a third along, thin again at the wall
+        const taper = Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.6 * (u < 0.33 ? 0.7 + u : 1);
+        const hw = s.w * wMul * taper * flick * (1 - broken * 0.6) * 0.5;
+        top.push(new Phaser.Math.Vector2(x, y - hw)); bot.push(new Phaser.Math.Vector2(x, y + hw));
+      }
+      g.fillStyle(col, a);
+      g.fillPoints(top.concat(bot.reverse()), true);
+    };
+    band(2.6, P.deep, alpha * 0.35);
+    band(1.4, P.flame, alpha * 0.75);
+    band(0.7, P.gold, alpha * 0.9);
+    band(0.28, P.hot, alpha);
   }
 
   destroy() { for (const b of this.blobs) b.destroy(); this.g.destroy(); this.dimRect.destroy(); this.flashRect.destroy(); }

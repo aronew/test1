@@ -764,7 +764,7 @@ export class Player {
     b.vx = 0; b.vy = 0;
     this.riftFx ??= new RiftFx(this.eye.scene, w.fx);
     this.riftFx.palette(this.off ?? 'cast');
-    this.riftFx.start(b.x * CELL, b.y * CELL);
+    this.riftFx.start(b.x * CELL, b.y * CELL, this.facing);
     w.fx.hitstop(RIFT.freeze / 60);
     w.sfx.play('charge', 1, 0.8);
   }
