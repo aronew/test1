@@ -27,13 +27,13 @@ DATE = "20 December 2026"
 
 PACK = [
     ["A", "hero-attach/A-ghost-tech.webp", "The Ghost Tech, unarmed",
-     "Your design, and canon for all of her: hood, visor, cloak, suit, straps, the skeletal hand and the boots. Every card."],
+     "Your design, and canon for all of her: hood, visor, cloak, suit, straps, the skeletal hand and the boots, and its pose sets the angle every sheet uses and how she stands. Every card."],
     ["B", "hero-attach/B-ghost-tech-cleaver.webp", "The Ghost Tech with her cleaver",
      "The same design holding the Wakeblade. For H1 and the weapons cards only: the animation cards leave the weapon out."],
 ]
 
 NAMES = {
-    "A": "A: the creative lead's design of the Ghost Tech, unarmed (canon for all of her)",
+    "A": "A: the creative lead's design of the Ghost Tech, unarmed (canon for all of her, and for the view and stance she is drawn in)",
     "B": "B: the same design holding her cleaver, the Wakeblade (for the weapon's look only)",
 }
 
@@ -79,7 +79,7 @@ FIXES = [
     ["The off-hand sheet has legs",
      "Draw her from the belt up only: remove the hips, legs and boots, and cut the cloak's long back panel off level with the belt. Keep the belt a clear level band with its middle at x = 256, y = 330 in every cell. Keep the upper body's poses."],
     ["Her legs hide behind each other",
-     "She is drawn in pure profile, so one leg hides behind the other. Turn her body about 30 degrees toward the viewer in every frame (the hood and visor still looking straight ahead to the right), and when she stands put her feet apart and staggered, the far foot back and the near foot forward, so both legs and both boots are clearly visible side by side. Keep the poses and the canvas."],
+     "She is drawn in pure profile, so one leg hides behind the other. Turn her body toward the viewer as in attached image A, about halfway between profile and facing the viewer, in every frame (the hood and visor still looking ahead to the right), and when she stands put her in image A's stance: the far foot forward, the near foot back, both legs and both boots clearly visible side by side. Keep the poses and the canvas."],
     ["The character changes between frames",
      "She must be identical in every cell: the same size, proportions, colours and details as the approved model sheet H1. Only the pose changes. Redraw the frames that drift, keeping the poses."],
     ["She drifts around the cells",
@@ -302,7 +302,7 @@ __TABLE__
     <section id="pack">
       <span class="eyebrow">Start</span>
       <h2>Images to attach</h2>
-      <p>Both are your designs, in <code>docs/prompt-book/hero-attach/</code>. Image B shows the cleaver; every animation card tells SOL to leave weapons out.</p>
+      <p>Both are your designs, in <code>docs/prompt-book/hero-attach/</code>. Image A also sets her view and stance; image B shows the cleaver; every animation card tells SOL to leave weapons out.</p>
       <div class="refs pack" id="pack-list"></div>
     </section>
 

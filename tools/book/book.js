@@ -28,7 +28,7 @@
       "Look",
       "- A detailed, hand-painted HD 2D illustration matching the attached design (image A) in every shape, colour and detail, but painted, NOT pixel art: smooth painted forms with soft shading and crisp edges, the cloth's folds and wear, the leather's scuffs, the metal's shine. No pixel grid, no blocky pixels, no dithering, no limited palette.",
       "- A dark outline #190E1A round the whole figure and its main shapes, one even weight: " + outline + ".",
-      "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. She faces right in a three-quarter side view: her body turned about 30 degrees toward the viewer from a pure profile, so the viewer sees a little of her chest, both shoulders, both legs and both boots, while the hood and visor look straight ahead to the right. Keep that same turn in every frame unless a frame says she turns further toward or away from the viewer.",
+      "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. She faces right in a three-quarter view, exactly as in attached image A: her body turned about halfway between a pure profile and facing the viewer, so the viewer sees her chest, both shoulders, both arms, both legs and both boots, while the hood and visor look ahead to the right. Keep that same turn in every frame unless a frame says she turns further toward or away from the viewer.",
       "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
       "- Colours: her design's own. The magenta visor (#DC4BB3) is her one bright colour. Never use pure green #00FF00, pure red #FF0000 or pure blue #0000FF anywhere on her: the game reserves them as markers.",
       "",
@@ -57,7 +57,7 @@
 
   var STYLE_LOCK = [
     "MATCH HER DESIGN",
-    "- Image A is canon: her shapes, proportions, colours and details exactly, turned into the view each frame asks for. When the approved model sheet H1 is attached, match it for her view and size.",
+    "- Image A is canon: her shapes, proportions, colours and details exactly, and its pose is canon for her view and how she stands. When the approved model sheet H1 is attached, match it for her view and size.",
     "- Paint her as an illustration, by hand, at full detail. Do not build her from vector shapes or repeated copies of one part, and never turn her into pixel art."
   ].join("\n");
 

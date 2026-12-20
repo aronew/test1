@@ -39,7 +39,7 @@ _BODY = [
     "- Straps: brown leather straps with brass buckles across the chest and over one shoulder, a belt at the waist with two leather pouches on the hip, a strap around each thigh, dark cuffs at the wrists.",
     "- Hands: her near hand (the one toward the viewer) is a skeletal metal hand, bare steel finger bones (#B8B0B8 with dark joints) below a dark wrist cuff. Her far hand is a dark gloved hand.",
     "- Boots: heavy charcoal-plum combat boots with thick treaded soles and a strap and buckle at the ankle.",
-    "- Her stance when standing (the idle, and every pose that settles into it): the feet apart a little wider than her hips, the far foot back and the near foot forward, the knees soft, the weight a little on the back leg. Both legs and both boots are always clearly visible side by side, never one hidden behind the other.",
+    "- Her stance when standing (the idle, and every pose that settles into it), exactly as in attached image A: upright and tall, the legs nearly straight, the feet apart a little wider than her shoulders, the far foot forward (to the right) and the near foot back, both boots pointing right and flat on the ground, the weight centred. Both arms hang loose at her sides with the hands open, the near (skeletal) hand partly under the cloak, which drapes over the near shoulder and hangs long behind her. The hood is turned to the right, the visor looking ahead and a little up. Both legs and both boots are always clearly visible side by side, never one hidden behind the other.",
 ]
 
 _NEVER = "- Never: a face, a mouth, hair or skin showing, a different cloak colour, a weapon on her back or belt, a sheath, pixel art, a pixel grid or dithering."
@@ -48,7 +48,7 @@ WHO = {
     "hero": {
         "place": "The point between her feet when standing is at x = 256, y = 430 in every cell, and her boot soles rest on that line; her body stays centred on x = 256",
         "text": [
-            "THE CHARACTER: THE GHOST TECH (match attached image A for her whole design: shapes, proportions, colours and details; image B shows the same design holding her cleaver. When the approved model sheet H1 is attached, match it exactly)",
+            "THE CHARACTER: THE GHOST TECH (match attached image A for her whole design: shapes, proportions, colours and details; its pose is also the view she is drawn in and how she stands; image B shows the same design holding her cleaver. When the approved model sheet H1 is attached, match it exactly)",
         ] + _BODY + [
             "- NO WEAPON: in this sheet she carries nothing. Both hands are empty. No sword, no bow, no gun, nothing on her back or belt.",
             _NEVER,
@@ -57,7 +57,7 @@ WHO = {
     "striker": {
         "place": "The point between her feet when standing is at x = 256, y = 430 in every cell, and her boot soles rest on that line; her body stays centred on x = 256. Lunges show as the feet spreading and the body leaning, never as the body travelling across the cell",
         "text": [
-            "THE CHARACTER: THE GHOST TECH (match attached image A for her whole design; when the approved model sheet H1 is attached, match it exactly)",
+            "THE CHARACTER: THE GHOST TECH (match attached image A for her whole design, her view and her stance; when the approved model sheet H1 is attached, match it exactly)",
         ] + _BODY + [
             "- THE STAND-IN BLADE: in every frame of this sheet she holds a stand-in, not a real sword: a perfectly straight flat bar of pure green #00FF00, 135 px long and 14 px wide, with square ends, no outline, no shading and no texture, like a placeholder in a storyboard. Its grip end is in her near (skeletal) hand, with her fingers drawn wrapped over it; the other end is the tip. It never bends, never changes length and never vanishes, except in the one smear frame, where it becomes one flat smear shape of the same pure green. Where her body passes in front of it, draw her body over it; where it passes in front of her, draw it over her. The game replaces it with whichever sword she has, so draw no real sword and never use that green anywhere else.",
             "- Clock directions for the stand-in blade (from the hand to the tip): 12 = straight up, 3 = straight ahead to the right, 6 = straight down, 9 = straight behind.",
@@ -67,7 +67,7 @@ WHO = {
     "shooter": {
         "place": "Draw her from the belt up only, with nothing below the belt: the game puts this over the legs of whatever she is doing (standing, walking, running or jumping). Her belt is a clear, level band whose middle is at x = 256, y = 330 in every cell, and it stays there",
         "text": [
-            "THE CHARACTER: THE GHOST TECH, FROM THE BELT UP (match attached image A for her whole design; when the approved model sheet H1 is attached, match it exactly)",
+            "THE CHARACTER: THE GHOST TECH, FROM THE BELT UP (match attached image A for her whole design and her view; when the approved model sheet H1 is attached, match it exactly)",
         ] + _BODY + [
             "- Only her upper body: hood, cowl, cloak from the shoulders (its long back panel cut off level with the belt), torso, arms and belt. No hips, legs or boots.",
             "- The off-hand weapon the card names is held in her FAR hand, the arm extended forward past her body so it reads against the background. Her near (skeletal) hand helps where the card says (it draws the bow's string). Draw that weapon as the card describes, and nothing else in her hands.",
@@ -118,7 +118,7 @@ CARDS += [
          EIGHT, ["A", "B"], views(
              "TASK: a model sheet of the Ghost Tech, one view per cell, all at the same scale with the feet on the same ground line. Three-quarter side view facing right unless a cell says otherwise. No weapon in any cell.",
              [
-                 "Standing at ease in her stance, three-quarter side view facing right: the feet apart and staggered (far foot back, near foot forward), both legs and both boots clearly visible side by side, arms relaxed at her sides, the cloak hanging down her back.",
+                 "Standing at ease in her stance, exactly the pose and view of image A: three-quarter side view facing right, the far foot forward and the near foot back, both legs and both boots clearly visible side by side, the arms hanging loose, the cloak draped over the near shoulder and hanging long behind.",
                  "Standing, seen from directly behind: the hood's peak, the cowl and the long cloak with its ragged, grommeted hem. (The ladder is climbed in this view.)",
                  "Standing, seen from directly in front: the visor, the cowl, the straps and buckles, both hands (the skeletal one on the left of the image).",
                  "Mid-stride in a walk, so the boots, the thigh straps and the cloak's swing read.",
@@ -132,7 +132,7 @@ CARDS += [
          EIGHT, [H1, "A", "B"], views(
              "TASK: a key-pose sheet of the Ghost Tech in three-quarter side view facing right, one pose per cell, all at the same scale, the feet on the same ground line where she is grounded. Cells 1 to 5 and 8: no weapon, both hands empty (ignore the stand-in blade rule for them). Cells 6 and 7: the stand-in blade in her near hand.",
              [
-                 "The idle: standing easy in her stance, the feet apart and staggered so both legs and both boots show, weight a little on the back foot, the near (skeletal) hand loose and slightly open at her side, the far hand resting on the belt pouch, the hood level, the cloak hanging.",
+                 "The idle: standing in her stance, the pose of image A: the far foot forward and the near foot back so both legs and both boots show, the weight centred, both arms hanging loose with the hands open, the hood turned right and looking a little up, the cloak hanging.",
                  "The run, passing position: leaning forward about 25 degrees, the near leg driving forward under her, both arms pumping with the hands loose, the cloak streaming flat behind her.",
                  "The run, contact position: the front boot reaching far ahead, heel to the ground, the back leg extended, the arms opposite to the legs, the cloak rippling.",
                  "The top of a jump: the knees tucked up, the body opening out, the arms spread for balance, the cloak lifting and floating above her back.",
@@ -150,7 +150,7 @@ CARDS += [
          SIXTEEN, [H1, H2, "A"], frames(
              "TASK: the Ghost Tech's idle, a seamless loop, three-quarter side view facing right. She stands easy, both hands empty. Calm and alive: something moves in every frame.",
              [
-                 (8, "At rest in her stance (the idle key pose of H2: feet apart and staggered, both legs showing), breathing in: the chest and the cowl rising a little."),
+                 (8, "At rest in her stance (the idle key pose of H2, the pose of image A: the far foot forward, the near foot back, both legs showing), breathing in: the chest and the cowl rising a little."),
                  (8, "Still breathing in: the shoulders lifting, the cloak's back panel swelling slightly."),
                  (8, "Top of the breath: the hood tilting up a degree or two."),
                  (8, "Breathing out: the shoulders settling, the cloak hem swaying back."),
@@ -163,7 +163,7 @@ CARDS += [
                  (8, "The weight easing back to the middle."),
                  (8, "The hood turning a few degrees toward the viewer, as if listening."),
                  (8, "The hood turning back to face right."),
-                 (8, "The far hand shifting on the belt pouch."),
+                 (8, "The far hand's fingers flexing at her side."),
                  (8, "The cloak settling; the breath rising."),
                  (8, "Leading back into frame 1."),
              ]), ticks=128),
@@ -780,3 +780,4 @@ CARDS += [
                  "Gone: a last few faint motes.",
              ]), game="Tinted magenta, lit by the game", model=False),
 ]
+
