@@ -24,6 +24,7 @@ import { Clinker } from '../game/boss';
 import { Shots } from '../game/shots';
 import { Pools } from '../game/hazards';
 import { Skills } from '../game/skills';
+import { Minimap } from '../ui/minimap';
 import type { Stat } from '../game/stats';
 import { Pickups } from '../game/pickups';
 import { Hud } from '../ui/hud';
@@ -47,6 +48,7 @@ export class GameScene extends Phaser.Scene {
   private bg!: Background;
   private post: PostFx | null = null;
   private air: Air | null = null;
+  private minimap: Minimap | null = null;
   /** The hidden tuning panel (` shows it), and its values for the place the hero is in. */
   private tunePanel: TunePanel | null = null;
   private tune: Tune = tuneFor('decks');
@@ -186,6 +188,8 @@ export class GameScene extends Phaser.Scene {
     w.shots = new Shots(w);
     w.pools = new Pools(w);
     w.skills = new Skills(w);
+    this.minimap?.destroy();
+    this.minimap = new Minimap(level);
     w.pickups = new Pickups(w);
     w.pickups.onExit = () => this.descend();
     // a Mark stops the world while the hero chooses which stat it goes into; Esc leaves it lying there
@@ -490,6 +494,7 @@ export class GameScene extends Phaser.Scene {
     else w.hud.trial(w.levelT, w.par, w.streak, w.bestStreak, w.need, false);
     if (w.boss) w.hud.boss(BOSS.name, w.boss.hp / w.boss.maxHp, (w.boss as Clinker).hot); else w.hud.boss(null);
     w.hud.update(p, foes, real);
+    if (this.mode === 'play' || this.mode === 'dead') this.minimap?.update(w, w.input.held('map') && this.mode === 'play');
   }
 
   /** Chunks still waiting to be painted around the camera, for tests. */
