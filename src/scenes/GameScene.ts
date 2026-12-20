@@ -452,6 +452,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
     fx.update(frozen ? 0 : fx.freeze > 0 ? real * 0.12 : real * (running ? simScale || 1 : 1));
+    // the sigil's rift keeps moving through its own hit-stops, as the prototype's spell does
+    p.riftFx?.update(frozen ? 0 : real * (running ? simScale || 1 : 1));
     const m = 56;
     // masonry is painted a little ahead of the camera, nearest first, so nothing pops in at a run
     const pre = 340;

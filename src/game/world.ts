@@ -56,7 +56,7 @@ export interface Hit {
   knock: number;
   /** How hard it pushes on a guard. */
   breach: number;
-  kind: 'sword' | 'arrow' | 'bullet' | 'blast' | 'slam';
+  kind: 'sword' | 'arrow' | 'bullet' | 'blast' | 'slam' | 'rift';
   heavy?: boolean;
   x: number;
   y: number;

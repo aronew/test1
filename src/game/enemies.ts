@@ -77,6 +77,8 @@ export abstract class Enemy {
   protected abstract dispose(): void;
   protected abstract show(v: boolean): void;
   protected blocks(_hit: Hit): boolean { return false; }
+  /** Held in the sigil's rift (seconds): it hangs where the cut caught it until the rift bursts. */
+  pinT = 0;
   protected onBlock(_hit: Hit, _w: World) {}
 
   protected set(state: string) {
@@ -307,6 +309,12 @@ export abstract class Enemy {
       this.ail(dt, w);
       if (this.dead) return;
     }
+    if (this.pinT > 0) {
+      // held in the rift: no thought, no fall, until it lets go
+      this.pinT -= dt;
+      b.vx = 0; b.vy = 0;
+      return;
+    }
     if (this.state === 'hurt') {
       b.vx = approach(b.vx, 0, (this.flying ? 14 : 34) * dt);
       if (this.flying) b.vy = approach(b.vy, 0, 14 * dt);
@@ -532,7 +540,7 @@ class Warden extends RigEnemy {
   constructor(s: MobSpawn) { super(s, 0.95, 1.95, 185); this.hurtDur = 0.16; this.stunDur = 1.7; }
 
   protected blocks(hit: Hit) {
-    if (hit.kind === 'slam') return false;
+    if (hit.kind === 'slam' || hit.kind === 'rift') return false;
     if (hit.dirX * this.facing >= 0) return false; // from behind
     return this.state === 'patrol' || this.state === 'alert' || this.state === 'chase' || this.state === 'block';
   }

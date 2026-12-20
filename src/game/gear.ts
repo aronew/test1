@@ -58,9 +58,9 @@ export const GEAR: Record<string, GearDef> = {
   gun: { slot: 'off', kind: 'gun', stats: ['guile'], name: 'Emberlock', blurb: 'Two barrels. Loud. Kicks like a mule.', dmg: 1, tint: 0xffe2a8, base: true },
   slaglock: { slot: 'off', kind: 'gun', stats: ['guile', 'ire'], name: 'Slaglock', blurb: 'Hot shot. What it hits catches fire.', dmg: 0.85, effect: 'burn', tint: 0xffb060 },
   // ---- sigils
-  cast: { slot: 'off', kind: 'cast', stats: ['guile'], name: 'Cinder Sigil', blurb: 'Throws a coal that bursts.', dmg: 1, tint: 0xffe2a8, base: true },
-  pyre: { slot: 'off', kind: 'cast', stats: ['guile', 'ire'], name: 'Pyre Sigil', blurb: 'The coal bursts and the floor keeps burning.', dmg: 0.8, effect: 'burn', rule: 'pool', tint: 0xffb060 },
-  blight: { slot: 'off', kind: 'cast', stats: ['guile', 'grit'], name: 'Blight Sigil', blurb: 'Bursts into a pool of poison.', dmg: 0.7, effect: 'poison', rule: 'pool', tint: 0x8dff9a },
+  cast: { slot: 'off', kind: 'cast', stats: ['guile'], name: 'Cinder Sigil', blurb: 'Opens a rift: one cut to the far wall holds every foe in front of you, then bursts.', dmg: 1, tint: 0xffe2a8, base: true },
+  pyre: { slot: 'off', kind: 'cast', stats: ['guile', 'ire'], name: 'Pyre Sigil', blurb: 'A rift of fire: it bursts into flame, and the floor under each foe keeps burning.', dmg: 0.8, effect: 'burn', rule: 'pool', tint: 0xffb060 },
+  blight: { slot: 'off', kind: 'cast', stats: ['guile', 'grit'], name: 'Blight Sigil', blurb: 'A rift of rot: each foe it held is left poisoned, standing in a pool of it.', dmg: 0.7, effect: 'poison', rule: 'pool', tint: 0x8dff9a },
   // ---- shields
   shield: { slot: 'off', kind: 'shield', stats: ['grit'], name: 'Hatchplate', blurb: 'Hold to guard your front. Raise it just as a blow lands to turn it aside.', dmg: 1, tint: 0xffe2a8, base: true },
   thorn: { slot: 'off', kind: 'shield', stats: ['grit', 'ire'], name: 'Thornplate', blurb: 'A shield with teeth: a parried foe is cut open and left bleeding.', dmg: 1, effect: 'bleed', rule: 'thorns', tint: 0xff6a6a },
