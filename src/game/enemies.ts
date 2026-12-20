@@ -13,6 +13,9 @@ import * as poses from './poses';
 import { EFFECT, EFFECTS, Effect } from './gear';
 import type { Hit, HitResult, World } from './world';
 
+/** How far apart (cells) the hero's floor and a mob's may be for both to count as on one level. */
+export const LEVEL_STEP = 1.1;
+
 export abstract class Enemy {
   body: Body;
   kind: string;
@@ -32,6 +35,8 @@ export abstract class Enemy {
   aware = false;
   protected turnT = 0;
   protected lostT = 0;
+  /** The height (cells, at the feet) of the floor the mob last stood on. */
+  protected floorY: number | null = null;
   protected hurtDur = 0.2;
   protected stunDur = 1.5;
   protected kbRes = 1;
@@ -102,9 +107,22 @@ export abstract class Enemy {
 
   // ---- senses and legs -------------------------------------------------------------------------------------------------
 
+  /**
+   * Whether the hero is on this mob's own level: off the ladders, not pulling up onto a ledge, and last standing on the
+   * floor the mob stands on (within `LEVEL_STEP`, so a step or a crate still counts). A mob on one deck does not know of
+   * the hero on another, or on the ladder between them: it neither notices, nor strikes, nor keeps after the hero there.
+   * Fliers go by sight alone.
+   */
+  protected onLevel(w: World): boolean {
+    if (this.flying) return true;
+    const p = w.player;
+    if (p.state === 'ladder' || p.state === 'mantle') return false;
+    return Math.abs((p.groundY ?? p.body.y) - (this.floorY ?? this.body.y)) <= LEVEL_STEP;
+  }
+
   protected sees(w: World, ahead = 12, behind = 5, tall = 4.5): boolean {
     const p = w.player;
-    if (p.dead) return false;
+    if (p.dead || !this.onLevel(w)) return false;
     const b = this.body, dx = p.body.x - b.x, dy = p.body.y - b.y;
     if (Math.abs(dy) > tall) return false;
     const lim = Math.sign(dx) === this.facing || this.aware ? ahead : behind;
@@ -300,6 +318,7 @@ export abstract class Enemy {
     } else this.think(dt, w);
     if (!this.flying) b.vy += (GRAV - DRAG * b.vy) * dt;
     stepBody(w.level, b, dt);
+    if (b.onGround || this.floorY === null) this.floorY = b.y;
   }
 
   render(dt: number, alpha: number, w: World) {
@@ -378,14 +397,14 @@ class Husk extends RigEnemy {
       case 'chase': {
         const dir = Math.sign(dx) || this.facing;
         this.face(dir, dt);
-        if (adx < 2.05 && Math.abs(dy) < 1.7 && this.cd <= 0 && this.facing === dir && !p.dead) {
+        if (adx < 2.05 && Math.abs(dy) < 1.7 && this.cd <= 0 && this.facing === dir && !p.dead && this.onLevel(w)) {
           this.set('wind');
           this.telegraph(w, b.x + this.facing * 0.5, b.y - 1.7);
           break;
         }
         const want = adx > 1.5 && this.facing === dir && this.canWalk(w, dir) ? dir * 5.7 : 0;
         b.vx = approach(b.vx, want, 34 * dt);
-        if (adx > 22 || Math.abs(dy) > 8 || p.dead) { this.lostT += dt; if (this.lostT > 2.5) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
+        if (adx > 22 || Math.abs(dy) > 8 || p.dead || !this.onLevel(w)) { this.lostT += dt; if (this.lostT > 2.5) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
         break;
       }
       case 'wind':
@@ -447,11 +466,11 @@ class Archer extends RigEnemy {
         if (adx < 4.2 && this.canWalk(w, -dir)) want = -dir * 4.4; // back off
         else if ((!los || adx > 13) && adx > 2 && this.canWalk(w, dir)) want = dir * 3.6;
         b.vx = approach(b.vx, want, 30 * dt);
-        if (los && adx < 15 && Math.abs(dy) < 8 && this.cd <= 0 && this.facing === dir && Math.abs(want) < 0.1) {
+        if (los && adx < 15 && Math.abs(dy) < 8 && this.cd <= 0 && this.facing === dir && Math.abs(want) < 0.1 && this.onLevel(w)) {
           this.set('wind');
           w.sfx.play('draw', 1.4, 0.8);
         }
-        if (adx > 26 || p.dead) { this.lostT += dt; if (this.lostT > 3) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
+        if (adx > 26 || p.dead || !this.onLevel(w)) { this.lostT += dt; if (this.lostT > 3) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
         break;
       }
       case 'wind': {
@@ -568,14 +587,14 @@ class Warden extends RigEnemy {
         break;
       case 'chase': {
         this.face(dir, dt, 0.5);
-        if (adx < 2.7 && Math.abs(dy) < 2 && this.cd <= 0 && this.facing === dir && !p.dead) {
+        if (adx < 2.7 && Math.abs(dy) < 2 && this.cd <= 0 && this.facing === dir && !p.dead && this.onLevel(w)) {
           this.set('wind');
           this.telegraph(w, b.x + this.facing * 0.2, b.y - 2.6);
           break;
         }
         const want = adx > 2.1 && this.facing === dir && this.canWalk(w, dir) ? dir * 2.6 : 0;
         b.vx = approach(b.vx, want, 16 * dt);
-        if (adx > 22 || Math.abs(dy) > 8 || p.dead) { this.lostT += dt; if (this.lostT > 2.5) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
+        if (adx > 22 || Math.abs(dy) > 8 || p.dead || !this.onLevel(w)) { this.lostT += dt; if (this.lostT > 2.5) { this.aware = false; this.set('patrol'); } } else this.lostT = 0;
         break;
       }
       case 'wind':

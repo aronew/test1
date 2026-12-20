@@ -123,6 +123,8 @@ export class Player {
 
   state: State = 'normal';
   private stateT = 0;
+  /** The height (cells, at the feet) of the floor the hero last stood on, off any ladder. Mobs on decks go by it. */
+  groundY: number | null = null;
   dead = false;
   deadT = 0;
   invuln = 0;
@@ -196,6 +198,7 @@ export class Player {
     this.body.x = this.prevX = x;
     this.body.y = this.prevY = y;
     this.body.vx = this.body.vy = 0;
+    this.groundY = y;
   }
 
   /** What the hero's stats multiply a piece's damage by: the highest of the stats it follows counts. */
@@ -708,6 +711,7 @@ export class Player {
     if (inp.hit('roll')) this.rollBuf = 0.3;
     if (inp.hit('attack')) this.atkBuf = 0.28;
     const wasGround = b.onGround;
+    if (b.onGround && this.state !== 'ladder') this.groundY = b.y;
     if (b.onGround) { this.coyote = COYOTE; this.airJumps = 1; this.airDash = 1; this.airSwings = 0; }
 
     switch (this.state) {

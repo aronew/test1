@@ -162,6 +162,12 @@ it opens (the sealed exit behind it heals you), ember shrines that sell boons, c
 with a strongbox behind it, a fountain, trap rooms with spike pits cut into the floor, an elite, a walled-up doorway to break through, waystones to
 travel between, and two ways down.
 
+Foes that stand on the decks (husks, archers and wardens) only know of the hero on their own level: they don't
+notice, strike at or keep after a hero on a ladder, pulling up onto a ledge, or standing on another deck, so climbing
+up through a deck past one is safe until you step off onto it (`onLevel` and `LEVEL_STEP` in `src/game/enemies.ts`;
+a step or a crate's height still counts as the same level). Moths fly and go by sight alone, and the boss's arena is one
+floor.
+
 ### The boss at the fourth door
 
 After every third level a boss bars the way. A run goes level, rest stop, level, rest stop, level, rest stop, **boss**,
