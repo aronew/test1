@@ -1,82 +1,142 @@
 # The hero: Ghost Tech animation brief
 
-Reference: [`ref/ghost-tech.webp`](ref/ghost-tech.webp), the character design. A hooded figure with a glowing magenta
-visor, a worn cream cloak, a charcoal body suit with brown leather straps and pouches, a metal skeletal right hand,
-and a huge cleaver blade with a magenta glowing edge and a ring pommel.
+Reference: [`ref/ghost-tech.webp`](ref/ghost-tech.webp), the character design. She is a hooded figure with a glowing
+magenta visor, a worn cream cloak, a charcoal body suit with brown leather straps and pouches, and a metal skeletal right
+hand. The art is **painted at full detail, not pixel art**: keep the cloth folds, wear, stitching, scuffs and metal of
+the design.
 
-These animations replace the hero the game draws in code today. Every timing and size below comes from the game's
-own numbers, so the hero keeps playing exactly as it does now.
+These animations replace the hero the game draws in code today. Sizes, and the timings of the moves she already has,
+come from the game's own numbers, so she plays as she does now, only with far better motion. A few moves are new, for
+feel: `idle-break`, `run-stop`, `turn`, `land-hard` and `hurt-big`; the game will make room for them. The ledge pull-up
+(`mantle`) gets longer, 0.25 s instead of 0.15 s, so it can show the haul.
 
-## Sheet rules (all animations)
+## How it fits together
 
-- **Side view, facing right.** The game mirrors the frames for facing left.
-- **One frame size for everything: 384 x 384 px**, transparent background, one PNG per frame.
-- **Scale: 128 px is one cell.** Standing, the hero is **1.7 cells tall (218 px)** from soles to the top of the hood.
-- **Fixed anchor: the point between the feet, on the ground, at x 192, y 320** in every frame of every animation. Grounded
-  frames have the soles on y 320, and the body's middle stays over x 192 (no drifting across the frame; the game moves the
-  hero). Airborne frames keep the same anchor, as if the ground were still there.
-- **The cleaver is held in the right (skeletal) hand, drawn in.** Keep its length about **1.15 cells (147 px)** from the grip
-  to the tip; the game's hit reach is set to that. Its glowing edge should be **pure white to light grey** in the frames
-  (not magenta): the game tints it per weapon (the starting blade magenta, the bleeding one red, the poison one green).
-  If that is hard, a second PNG per frame with **only the glowing edge** on a transparent background works too.
-- **The visor glow and the cleaver's edge are the only things that glow.** No baked light, shadow on the ground, motion
-  blur, dust, sparks or slash trails: the game adds all of those itself.
-- **No left arm in the aim frames.** The off-hand weapons are drawn as separate pieces that the game turns toward the
-  aim (see the end of the list).
-- Hand-made pixel art like the reference is fine. The game shows the hero at about 0.38 of the sheet's size, so pixels
-  wider than about 3 px at 384 px will soften. Keep the outline dark and unbroken so the hero reads on every background.
+- **She moves with empty hands.** No weapon is drawn in any movement animation: idle, run, jump, roll, climb, hurt, death.
+- **A weapon only appears for the action that uses it.** A sword is there for the length of a swing, a bow for a draw and
+  shot, the gun for a shot, the sigil for a cast, the shield while guarding. The game brings it in and out with a short
+  ghost-light flicker and dissolve, so the frames need no appear or vanish effect.
+- **Weapons are separate images, one per weapon,** placed in her hand by the game frame by frame. That way one set of
+  sword animations works for every sword (the cleaver, the dagger, the long blade), and new weapons only need one image.
+  The hand that grips is delivered on its own layer so it can sit over the grip.
 
-## The animations
+## Sheet rules (every frame)
 
-Frame counts are the least that will read; more frames are welcome. "Loops" means the last frame leads back into the first.
+- **Side view, facing right.** The game mirrors frames for facing left.
+- **Frame size 384 x 384 px**, transparent background, one PNG per frame.
+- **Scale: 128 px is one cell. Standing, she is 1.7 cells tall (218 px)** from the soles to the top of the hood. The
+  game's collision box is 0.62 cells wide and 1.7 tall (0.86 tall in a roll); keep the body inside it, and let only the
+  cloak, hands and legs reach out of it.
+- **Fixed anchor: the point between her feet, on the ground, at x 192, y 320** in every frame. Grounded frames have the
+  soles on y 320, and the body stays centred over x 192 (the game moves her; she must not drift across the frame). In the
+  air, keep the same anchor as if the ground were still there.
+- **Drawn at 30 frames a second.** The counts below are for 30 fps at the game's timing; more is welcome, and the game can
+  hold any frame longer.
+- **Motion in the body:** anticipation before every action, follow-through and overlap after it, the cloak and hood
+  trailing and settling on their own, weight in every landing. Smear frames on the body or cloak are fine on fast moves.
+- **No effects in the frames:** no ground shadow, dust, sparks, slash trails, motion lines or glow halos. The game adds all
+  of those. The visor is the one thing that glows; the game finds it by its colour and adds the light.
 
-| # | Name (folder) | Frames | Plays over | What happens |
+## A. Movement (empty hands)
+
+| # | Folder | Frames | Plays over | What happens |
 |---|---|---|---|---|
-| 1 | `idle` | 6, loops | 1.2 s | Standing, cleaver resting on the right shoulder or held low by its grip; breathing, cloak stirring. |
-| 2 | `run` | 8, loops | one stride, 0.33 s at full speed | A full run, cleaver held back and low in the right hand, cloak streaming behind. |
-| 3 | `jump` | 3 | rising, top, falling | Knees up on the rise, opening at the top, legs reaching down on the fall. The game picks by speed. |
-| 4 | `land` | 2 | 0.2 s | Absorbing a landing, then straightening. |
-| 5 | `roll` | 7 | 0.4 s | A forward roll along the floor: tucks, rolls over, comes up running. Body no taller than **0.9 cells** in the middle frames. Cleaver held close. |
-| 6 | `dash` | 3 | 0.2 s | The same dodge in the air: a quick forward lunge, body flat, cloak trailing. |
-| 7 | `attack1` | 5 | 0.33 s | Quick forward slash, high to low. Frames: ready (1), the cut (2–3), follow-through (4–5). |
-| 8 | `attack2` | 5 | 0.36 s | Backhand slash, low to high, coming back from where attack1 ended. |
-| 9 | `attack3` | 7 | 0.61 s | Heavy overhead chop: a short raise over the head (1–2), slammed down in front (3–4), the blade bites the floor and is pulled free (5–7). Reaches about **3 cells** in front. |
-| 10 | `air-attack` | 4 | 0.33 s | A slash in the air, a little more horizontal, legs tucked. |
-| 11 | `slam` | 3 | held while falling, then 0.2 s | Plunging straight down with the cleaver pointed at the floor (1, held), the hit (2), rising from the crouch (3). |
-| 12 | `ladder` | 6, loops | one climb cycle | Climbing seen from behind: hood and cloak to the viewer, hands on the rungs, cleaver slung across the back. Keep the body over x 192. |
-| 13 | `mantle` | 3 | 0.15 s | Catching a ledge's lip with both hands and pulling up onto it. |
-| 14 | `hurt` | 2 | 0.24 s | Knocked back, head snapped back, then recovering. |
-| 15 | `death` | 8 | 1.2 s | Staggers, drops to the knees, falls face down; the visor glow fades out in the last frames. |
-| 16 | `flask` | 6 | 0.62 s | Drinks from a small flask from the belt pouch (left hand), puts it away. Cleaver stays in the right hand. |
-| 17 | `aim-stand` | 4, loops | 1 s | The idle stance with the left arm left out, for aiming the off-hand weapon. |
-| 18 | `aim-run` | 8, loops | as `run` | The run with the left arm left out. |
-| 19 | `aim-jump` | 3 | as `jump` | The jump frames with the left arm left out. |
+| 1 | `idle` | 60, loops | 2 s | Breathing, weight shifting, cloak stirring, the visor glow pulsing. |
+| 2 | `idle-break` | 60 | 2 s | Plays now and then from idle: a look over the shoulder, rolling the skeletal hand's fingers. Starts and ends on idle's first frame. |
+| 3 | `run-start` | 6 | 0.2 s | Pushing off from standing into the run. |
+| 4 | `run` | 16, loops | one stride (two steps), 0.33 s at full speed | A full run, arms pumping, cloak streaming. The game speeds it up and slows it down with her speed. |
+| 5 | `run-stop` | 9 | 0.3 s | Braking from a run: a skid, the cloak swinging forward past her, settling into idle. |
+| 6 | `turn` | 6 | 0.2 s | Reversing while running: plant, pivot, push off the other way. Ends facing left (the game flips it). |
+| 7 | `jump-start` | 3 | 0.1 s | The push off the ground. |
+| 8 | `jump-rise` | 6, loops | while going up | Knees coming up, cloak dragging down behind. |
+| 9 | `jump-apex` | 6 | 0.2 s | Turning over at the top: the cloak lifts, the body opens out. |
+| 10 | `fall` | 8, loops | while falling | Legs reaching down, cloak flapping upward. |
+| 11 | `air-jump` | 12 | 0.4 s | The second jump in mid-air: a tucked forward flip and kick. |
+| 12 | `land` | 6 | 0.2 s | A light landing: knees bend, back up. |
+| 13 | `land-hard` | 12 | 0.4 s | After a long fall: a deep crouch, one hand down to the floor, rising. |
+| 14 | `roll` | 12 | 0.4 s | A dodge roll along the floor: dives, rolls over the shoulder, comes up running. No taller than **0.86 cells (110 px)** in the middle frames. |
+| 15 | `dash` | 6 | 0.2 s | The dodge in the air: a fast forward lunge, body flat, cloak trailing. |
+| 16 | `ladder-on` | 6 | 0.2 s | Stepping onto a ladder from the floor, turning to face it. |
+| 17 | `ladder` | 16, loops | one climb cycle | Climbing hand over hand, seen from behind: hood and cloak toward us. The game plays it backward for climbing down. |
+| 18 | `ladder-top` | 10 | 0.3 s | Climbing over the top of a ladder onto the deck, turning to face right. |
+| 19 | `mantle` | 8 | 0.25 s | Catching a ledge's lip with both hands and hauling up onto it. |
+| 20 | `hurt` | 8 | 0.25 s | Struck from the front: snapped back, then recovering. |
+| 21 | `hurt-big` | 14 | 0.45 s | A heavy blow: knocked off balance, staggering back, catching herself. |
+| 22 | `death` | 48 | 1.6 s | Staggers, drops to her knees, falls face down; the visor dims and goes dark in the last frames. Ends on a held frame. |
+| 23 | `flask` | 19 | 0.62 s | Takes a small flask from the belt pouch, drinks, puts it back. |
 
-### Off-hand pieces (single images, the left arm holding each weapon)
+## B. Swords (one set for every sword)
 
-Each is the **left arm from shoulder to hand, holding the weapon**, pointing straight right, on a transparent background,
-with the **shoulder joint marked** (give its pixel position in the JSON). The game turns it to the aim. Same 128 px scale.
+Each frame comes as **three images**: `body` (everything except the gripping right hand), `hand` (the right hand
+alone, closed as if round a grip), and `guide`, a transparent image with two dots: a **red dot (#ff0000) on the grip** and a
+**blue dot (#0000ff) one blade-length out along the blade** (about 1.15 cells, 147 px). The game reads the dots to place and
+turn the sword. Use a plain straight bar of that length as the stand-in blade while drawing, and leave it out of the export.
 
-| Name | What |
+The game's timing has three parts per strike: the wind-up, the cut, and the recovery.
+
+| # | Folder | Frames | Plays over | What happens |
+|---|---|---|---|---|
+| 24 | `sword1` | 10 | 0.33 s (wind-up 0.05, cut 0.08, recovery 0.2) | A quick forward slash, high to low. |
+| 25 | `sword2` | 11 | 0.36 s (0.06, 0.08, 0.22) | A backhand slash, low to high, coming out of where `sword1` ended. |
+| 26 | `sword3` | 18 | 0.61 s (0.15, 0.1, 0.36) | A heavy overhead chop: raised over the head, driven down in front, biting the floor, pulled free. Reaches about **3 cells** in front of her. |
+| 27 | `air-sword1` to `air-sword3` | 10, 11, 18 | as above | The same three strikes in the air: legs tucked, the cuts flatter, no floor bite in the third. |
+| 28 | `slam` | 5 + 4 loop + 9 | 0.15 s, held while falling, 0.3 s | In the air: flips over into a plunge with the sword point down (5), held while dropping (4, loops), the impact and rising from the crouch (9). |
+
+## C. The off-hand: bow, gun, sigil and shield
+
+Aim goes up to about **50 degrees** above or below straight ahead, toward the nearest foe. For these, each frame comes as
+`body` (without the left arm) and `arm` (the left arm from the shoulder down, holding nothing, pointing straight right),
+plus a `guide` with a **red dot on the shoulder joint** and a **blue dot in the palm**. The game turns the arm about the
+shoulder to the aim and puts the bow, gun, sigil or shield in the palm.
+
+| # | Folder | Frames | Plays over | What happens |
+|---|---|---|---|---|
+| 29 | `bow-draw` | 19 | 0.62 s | Raising the arm and drawing to the cheek (the right hand pulls the string; give the right hand's pull point a green dot). Ends at full draw. |
+| 30 | `bow-hold` | 8, loops | while held | Holding a full draw, a little tremor. |
+| 31 | `bow-loose` | 9 | 0.3 s | The release and the recoil of the arm. |
+| 32 | `gun` | 12 | 0.4 s | Raise, fire (a hard kick back through the arm and shoulder), lower. |
+| 33 | `cast` | 12 | 0.4 s | A throwing cast: the arm swings forward and the hand opens. |
+| 34 | `guard-up`, `guard`, `guard-down` | 5, 8 loop, 5 | 0.15 s, held, 0.15 s | Bracing behind a shield held in front. |
+| 35 | `parry` | 9 | 0.3 s | Turning a blow aside with the shield: a sharp shove forward. |
+
+**Whether she can keep moving while she uses the off-hand is still open** (today she can run and jump while drawing or
+shooting). Two ways:
+
+- **She plants.** Each off-hand action is a full-body animation on the ground, plus an air version of each, and she stops
+  moving for the action. Fewer frames to make, but a change to how it plays.
+- **She keeps moving.** The off-hand actions are drawn from the waist up only, and `idle`, `run`, `jump-rise`, `jump-apex`
+  and `fall` are also sent split at the waist into `legs` and `upper`. The game then puts the upper half of the shot over
+  the legs of whatever she is doing. More to make, and it plays as it does now.
+
+## D. The weapons (one image each)
+
+Every weapon is a single image on a transparent background, at the same 128 px scale, pointing straight right, with its
+`guide`: a red dot on the grip (or the palm point for the off-hand pieces) and, for swords, a blue dot at the tip.
+
+| Kind | Weapons |
 |---|---|
-| `arm-bow` (and `arm-bow-drawn`) | A short recurve bow held out; the second with the string drawn back to the cheek. |
-| `arm-gun` | A two-barrel hand cannon. |
-| `arm-sigil` | An open hand with a small rune disc or sigil glowing above the palm (glow in white, tinted by the game). |
-| `arm-shield` | A rectangular hatch-plate shield held upright in front, about 1.4 cells tall. |
+| Swords | Wakeblade (the cleaver of the design, 1.15 cells), Gutting Rasp (serrated), Mire Fang (a hooked, venomous blade), Slagbrand (glowing hot iron), Longarm (a third longer, 1.5 cells), Backbiter (a short, wicked dagger, 0.8 cells) |
+| Bows | Thornbow, Bramblebow (barbed), Mirebow (green-stained), Twinstring (two strings) |
+| Guns | Emberlock (two barrels), Slaglock (glowing hot) |
+| Sigils | Cinder, Pyre and Blight Sigil: a rune disc that hangs above the open palm |
+| Shields | Hatchplate (a rectangular hatch plate, about 1.4 cells tall), Thornplate (with teeth) |
 
 ## What to send back
 
-A zip like the earlier kits:
+Send it in parts as each is ready, in zips like the earlier kits:
 
 ```text
 hero/
-  idle/idle-01.png ... idle-06.png
-  run/run-01.png ... run-08.png
+  idle/idle-001.png ... idle-060.png
+  run/run-001.png ... run-016.png
+  sword1/body-001.png ... body-010.png, hand-001.png ..., guide-001.png ...
+  bow-draw/body-001.png ..., arm-001.png ..., guide-001.png ...
   ... (one folder per animation)
-  offhand/arm-bow.png, arm-bow-drawn.png, arm-gun.png, arm-sigil.png, arm-shield.png
-  hero-manifest.json      frame size, anchor, frames per animation, and each arm's shoulder point
+  weapons/wakeblade.png, wakeblade-guide.png, thornbow.png, thornbow-guide.png, ...
+  hero-manifest.json      frame size, anchor, fps, frames per animation
   README.txt
 ```
 
-If only some are ready, send those: the game can play the finished ones and keep the drawn hero for the rest while
-the others are being made. The first useful set is `idle`, `run`, `jump`, `attack1` to `attack3` and `roll`.
+The game plays whatever has arrived and keeps the drawn hero for the rest, so it can be tried piece by piece. The most
+useful first part is `idle`, `run`, `run-start`, `run-stop`, the jump set (7 to 12) and `roll`; then the swords with the
+Wakeblade.
