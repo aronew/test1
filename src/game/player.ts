@@ -14,6 +14,7 @@ import type { ShotMod } from './shots';
 import type { Enemy } from './enemies';
 import type { World } from './world';
 import { RiftFx } from '../render/rift';
+import { rimGlow } from '../render/rimglow';
 import { SKILL } from './skills';
 
 /** The puppet's parts still drawn while the Cat is shown: his weapons, until their own sheets arrive. */
@@ -244,7 +245,9 @@ export class Player {
       this.catUp = new CatSprite(scene, DEPTH.hero + 0.057);
       this.catUp.img.setVisible(false);
       this.setCat(catWanted());
+      rimGlow(scene, 'hero', this.cat.img, this.catUp.img);
     }
+    rimGlow(scene, 'hero', this.scarf);
     for (let i = 0; i < SCARF_N; i++) {
       this.sx[i] = this.spx[i] = x * CELL - i * SCARF_SEG;
       this.sy[i] = this.spy[i] = (y - 1.4) * CELL;

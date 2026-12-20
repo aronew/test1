@@ -10,6 +10,7 @@ import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { GRAV, DRAG } from './player';
 import { ARCHER_SPEC, HUSK_SPEC, PartSnap, Pose, Rig, RigSpec, WARDEN_SPEC, blendPose, copyPose } from '../render/rig';
 import * as poses from './poses';
+import { rimGlow } from '../render/rimglow';
 import { EFFECT, EFFECTS, Effect } from './gear';
 import type { Hit, HitResult, World } from './world';
 
@@ -747,6 +748,7 @@ class Moth extends Enemy {
     this.img = scene.add.image(0, 0, 'moth_body').setDepth(d);
     this.wingA = scene.add.image(0, 0, 'moth_wing').setOrigin(4 / 52, 34 / 40).setDepth(d + 0.02);
     this.glow = scene.add.image(0, 0, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff8a40).setScale(0.3);
+    rimGlow(scene, 'foe', this.wingB, this.img, this.wingA);
   }
 
   /**

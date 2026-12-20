@@ -5,6 +5,8 @@
 import * as Phaser from 'phaser';
 import { Rng, RGB, TAU, lerp, rgbCss, shade } from '../core/util';
 import { Ctx, MOSS, TexMap, WOOD, ctxOf, makeCanvas, painted, roundRect } from './paint';
+import { rimGlow } from './rimglow';
+import { DEPTH } from '../config';
 
 const SS = 2; // parts are painted at twice their on-screen size
 
@@ -115,6 +117,7 @@ export class Rig {
       if (tex === 'white') img.setVisible(false);
       this.parts[name] = img;
     });
+    rimGlow(scene, depth >= DEPTH.hero ? 'hero' : 'foe', ...Object.values(this.parts) as Phaser.GameObjects.Image[]);
     for (const n of ['armB', 'foreB', 'thighB', 'shinB'] as PartName[]) this.parts[n].setTint(spec.backTint);
   }
 
