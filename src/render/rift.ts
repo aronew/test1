@@ -44,10 +44,10 @@ interface Cinder extends Base { x: number; y: number; vx: number; vy: number; w:
 /** A soft glow, one gradient image. */
 interface Heat extends Base { x: number; y: number; r: number; col: RiftCol; a: number }
 /** A burning tear: from (x, y) along dir for len, with kinks; it opens, hangs, then breaks. */
-interface Seam extends Base { x: number; y: number; dir: number; len: number; w: number; kinks: number[]; open: number; breakT: number }
+interface Seam extends Base { x: number; y: number; ux: number; uy: number; len: number; w: number; kinks: number[]; open: number; breakT: number }
 
-/** The cut as the player casts it: where it starts, which way it runs, how far. */
-export interface RiftCut { dir: number; x: number; y: number; len: number }
+/** The cut as the player casts it: where it starts, which way he faces, the way it runs (a unit vector), how far. */
+export interface RiftCut { dir: number; ux: number; uy: number; x: number; y: number; len: number }
 
 export class RiftFx {
   private g: Phaser.GameObjects.Graphics;
@@ -143,17 +143,17 @@ export class RiftFx {
     const L = RIFT_LOOK, n = Math.max(2, Math.ceil(R.len / L.seamStep));
     const kinks: number[] = [];
     for (let i = 0; i <= n; i++) kinks.push(i === 0 || i === n ? 0 : rnd(-L.seamJag, L.seamJag));
-    this.seams.push({ x: R.x, y: R.y, dir: R.dir, len: R.len, w: L.seamW, kinks, open: 0, breakT: -1, life: 0, max: 70 });
+    this.seams.push({ x: R.x, y: R.y, ux: R.ux, uy: R.uy, len: R.len, w: L.seamW, kinks, open: 0, breakT: -1, life: 0, max: 70 });
     this.dimHold = 40;
     this.flashScreen(1);
     this.shake(0.5, R.dir);
     this.heat(R.x, R.y, 80, 'hot', 12, 0.45);
     this.ring(R.x, R.y, 12, 70, { w: 10, col: 'gold', life: 12 });
     for (let d = 30; d < R.len; d += 60) {
-      const x = R.x + R.dir * d;
-      this.heat(x, R.y, 70, 'flame', 24, 0.35);
-      this.cinderBurst(x, R.y, -Math.PI / 2, 1.2, 2, 2, 6);
-      if (Math.random() < 0.5) this.smoke(x, R.y, 1);
+      const x = R.x + R.ux * d, y = R.y + R.uy * d;
+      this.heat(x, y, 70, 'flame', 24, 0.35);
+      this.cinderBurst(x, y, -Math.PI / 2, 1.2, 2, 2, 6);
+      if (Math.random() < 0.5) this.smoke(x, y, 1);
     }
   }
 
@@ -163,7 +163,7 @@ export class RiftFx {
     for (const s of this.seams) {
       if (s.breakT >= 0 || Math.random() > 0.55) continue;
       const d = rnd(0, s.len);
-      this.fx.ember(s.x + s.dir * d, s.y + rnd(-4, 4), rnd(-20, 20), -rnd(40, 120), rnd(0.5, 1.1), this.P[pick<RiftCol>(['gold', 'flame'])], rnd(0.8, 1.3));
+      this.fx.ember(s.x + s.ux * d, s.y + s.uy * d + rnd(-4, 4), rnd(-20, 20), -rnd(40, 120), rnd(0.5, 1.1), this.P[pick<RiftCol>(['gold', 'flame'])], rnd(0.8, 1.3));
     }
   }
 
@@ -193,11 +193,11 @@ export class RiftFx {
     this.shake(hits ? 0.8 : 0.4, R.dir);
     for (const s of this.seams) if (s.breakT < 0) s.breakT = s.life;
     for (let d = 20; d < R.len; d += 50) {
-      const x = R.x + R.dir * d;
-      this.heat(x, R.y, rnd(55, 85), 'flame', rnd(14, 22), 0.45);
-      this.cinderBurst(x, R.y, -Math.PI / 2, 1.6, 3, 2, 7);
-      this.embers(x, R.y, 2, 70, 6);
-      if (Math.random() < 0.6) this.smoke(x, R.y, 1, R.dir * 0.3);
+      const x = R.x + R.ux * d, y = R.y + R.uy * d;
+      this.heat(x, y, rnd(55, 85), 'flame', rnd(14, 22), 0.45);
+      this.cinderBurst(x, y, -Math.PI / 2, 1.6, 3, 2, 7);
+      this.embers(x, y, 2, 70, 6);
+      if (Math.random() < 0.6) this.smoke(x, y, 1, R.dir * 0.3);
     }
   }
 
@@ -264,9 +264,11 @@ export class RiftFx {
     const alpha = 1 - broken;
     if (alpha <= 0 || reach <= 1) return;
     const flick = 1 + rnd(-L.seamFlicker, L.seamFlicker);
+    // along the line, with the kinks square to it (nx, ny)
+    const nx = -s.uy, ny = s.ux;
     const at = (i: number): [number, number] => {
-      const u = i / n, d = u * s.len;
-      return [s.x + s.dir * Math.min(d, reach), s.y + s.kinks[i] * (1 + broken * 1.5)];
+      const u = i / n, d = Math.min(u * s.len, reach), k = s.kinks[i] * (1 + broken * 1.5);
+      return [s.x + s.ux * d + nx * k, s.y + s.uy * d + ny * k];
     };
     const band = (wMul: number, col: number, a: number) => {
       const top: Phaser.Math.Vector2[] = [], bot: Phaser.Math.Vector2[] = [];
@@ -275,7 +277,7 @@ export class RiftFx {
         // tapered: thin at the hand, widest a third along, thin again at the wall
         const taper = Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.6 * (u < 0.33 ? 0.7 + u : 1);
         const hw = s.w * wMul * taper * flick * (1 - broken * 0.6) * 0.5;
-        top.push(new Phaser.Math.Vector2(x, y - hw)); bot.push(new Phaser.Math.Vector2(x, y + hw));
+        top.push(new Phaser.Math.Vector2(x - nx * hw, y - ny * hw)); bot.push(new Phaser.Math.Vector2(x + nx * hw, y + ny * hw));
       }
       g.fillStyle(col, a);
       g.fillPoints(top.concat(bot.reverse()), true);

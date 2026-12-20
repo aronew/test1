@@ -78,6 +78,8 @@ export const RIFT = {
   cooldown: 2.6, freeze: 7, windup: 13, burstAt: 37, end: 56, cancelAfter: 6,
   reach: 12.5, cutY: 1.1, handX: 0.68, traceY: 1.55, up: 3.7, down: 1.5, margin: 0.55,
   cut: 12, burst: 34, knock: 13, kickBack: 5, slowmo: 0.24, slowRate: 0.35,
+  /** How far up or down the cut may tilt toward a foe (radians), and below what tilt it stays level. */
+  aimCone: 0.9, aimSnap: 0.1,
 };
 
 const SCARF_N = 9, SCARF_SEG = 6.5;
@@ -141,7 +143,7 @@ export class Player {
   private castT = 0;
   /** The sigil's rift while it is cast: its effects, the cut, and whoever it holds. */
   riftFx: RiftFx | null = null;
-  private rift = { dir: 1, len: RIFT.reach, dmg: 1, effect: '' as string, power: 1, pool: false };
+  private rift = { dir: 1, ux: 1, uy: 0, len: RIFT.reach, dmg: 1, effect: '' as string, power: 1, pool: false };
   private riftHeld: Enemy[] = [];
   private aimShowT = 0;
   /** How far the off-hand is tipped off level, in the puppet's own frame (negative is up), and the eased value the arm shows. */
@@ -761,7 +763,7 @@ export class Player {
     if (ax) this.facing = ax;
     this.setState('cast');
     this.rangedCd = RIFT.cooldown;
-    this.rift = { dir: this.facing, len: RIFT.reach, dmg, effect, power, pool };
+    this.rift = { dir: this.facing, ux: this.facing, uy: 0, len: RIFT.reach, dmg, effect, power, pool };
     this.riftHeld = [];
     this.jumpBuf = this.rollBuf = this.atkBuf = 0;
     b.vx = 0; b.vy = 0;
@@ -772,17 +774,34 @@ export class Player {
     w.sfx.play('charge', 1, 0.8);
   }
 
-  /** The cut: as far as the next wall at head height, striking and holding everything in the band along it. */
+  /**
+   * The cut: from his hand toward the foe the aim bends to (level when there is none, as the bow and gun aim), as far
+   * as the next wall, striking and holding everything in the band along it. The band is `up` on the upper side of the
+   * line and `down` on the lower, measured square to it.
+   */
   private riftCut(w: World) {
     const b = this.body, S = RIFT, R = this.rift, L = w.level, fx = w.fx;
-    let len = 0.8;
-    while (len < S.reach && !L.solid(Math.floor(b.x + R.dir * (len + 0.5)), Math.floor(b.y - S.traceY))) len += 0.5;
+    const hx = b.x + S.handX * R.dir, hy = b.y - S.cutY;
+    // the aim: toward the chosen foe's middle, within the bow's cone; level when nobody is there
+    const e0 = this.assistFoe = this.assistTarget(w, hx, hy);
+    let tilt = 0;
+    if (e0) tilt = clamp(Math.atan2(e0.body.y - e0.body.h / 2 - hy, Math.max(0.4, (e0.body.x - hx) * R.dir)), -S.aimCone, S.aimCone);
+    if (Math.abs(tilt) < S.aimSnap) tilt = 0;
+    const ux = R.dir * Math.cos(tilt), uy = Math.sin(tilt);
+    R.ux = ux; R.uy = uy;
+    // as far as the next wall: level cuts trace a little higher, so a bump in the floor does not stop them
+    const lift = tilt === 0 ? S.traceY - S.cutY : 0;
+    let len = 0.3;
+    while (len < S.reach && !L.solid(Math.floor(hx + ux * (len + 0.5)), Math.floor(hy - lift + uy * (len + 0.5)))) len += 0.25;
     R.len = len;
-    const cy = b.y - S.cutY, mid = b.x + R.dir * len / 2;
+    // square to the line, the upper side first
+    const nx = R.dir * uy, ny = -Math.cos(tilt);
     for (const e of w.enemies) {
       if (e.dead || !e.awake) continue;
-      const eb = e.body, ey = eb.y - eb.h / 2;
-      if (Math.abs(eb.x - mid) > len / 2 + eb.w / 2 + S.margin || ey < cy - S.up || ey - eb.h / 2 > cy + S.down) continue;
+      const eb = e.body, ey = eb.y - eb.h / 2, dx = eb.x - hx, dy = ey - hy;
+      const along = dx * ux + dy * uy, side = dx * nx + dy * ny;
+      if (along < -S.margin - eb.w / 2 - S.handX || along > len + eb.w / 2 + S.margin) continue;
+      if (side > S.up || side < -S.down - eb.h / 2) continue;
       const res = e.hurt({ dmg: S.cut * R.dmg, dirX: R.dir, dirY: 0, knock: 0, breach: 9, kind: 'rift', x: eb.x, y: ey }, w);
       if (res !== 'hit' && res !== 'dead') continue;
       this.riftFx!.mark(eb.x * CELL, ey * CELL);
@@ -791,12 +810,18 @@ export class Player {
       eb.vx = 0; eb.vy = 0;
       this.riftHeld.push(e);
     }
-    w.pickups.smash(Math.min(b.x, b.x + R.dir * len), cy - 0.6, Math.max(b.x, b.x + R.dir * len), cy + 0.6, R.dir);
+    const ex = hx + ux * len, ey = hy + uy * len;
+    w.pickups.smash(Math.min(hx, ex), Math.min(hy, ey) - 0.6, Math.max(hx, ex), Math.max(hy, ey) + 0.6, R.dir);
     fx.hitstop((this.riftHeld.length ? 9 : 5) / 60);
-    const hx = S.handX * R.dir;
-    this.riftFx!.cut({ dir: R.dir, x: (b.x + hx) * CELL, y: cy * CELL, len: Math.max(0.5, len - S.handX) * CELL });
+    this.riftFx!.cut(this.riftLine());
     w.sfx.play('cast', 1.1, 0.7);
     w.sfx.play('swingHeavy', 0.8, 1.3);
+  }
+
+  /** The cut as the effects draw it, in pixels: from his hand along the aim. */
+  private riftLine() {
+    const b = this.body, R = this.rift, S = RIFT;
+    return { dir: R.dir, ux: R.ux, uy: R.uy, x: (b.x + S.handX * R.dir) * CELL, y: (b.y - S.cutY) * CELL, len: Math.max(0.5, R.len) * CELL };
   }
 
   /** The burst: everyone the cut still holds is let go at once, thrown away from him. */
@@ -814,7 +839,7 @@ export class Player {
       if (R.pool && R.effect) w.pools.spawn(eb.x, eb.y, 2.3, R.effect as never, 5, R.power);
     }
     this.riftHeld = [];
-    this.riftFx!.release({ dir: R.dir, x: (b.x + S.handX * R.dir) * CELL, y: (b.y - S.cutY) * CELL, len: Math.max(0.5, R.len - S.handX) * CELL }, n);
+    this.riftFx!.release(this.riftLine(), n);
     w.sfx.play(n ? 'explode' : 'cast', n ? 0.9 : 0.6, n ? 1.25 : 1.5);
     if (n) { fx.hitstop(13 / 60); fx.punch(0.04, 1); fx.slowmo(S.slowmo, S.slowRate); }
     // the release kicks him back a step
