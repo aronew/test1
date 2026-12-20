@@ -5,7 +5,7 @@ import { CELL, DEPTH, LOADOUT, RangedKind } from '../config';
 import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, PartName, blendPose, copyPose } from '../render/rig';
-import { GHOST_HERO, GhostSprite, ghostLoaded, ghostWanted } from '../render/ghost';
+import { CAT_HERO, CatSprite, catLoaded, catWanted, clipTicks, type CatAnim } from '../render/cat';
 import * as poses from './poses';
 import { KNACKS, RIPOSTE_SECS } from './perks';
 import { GEAR, TIER_MULT } from './gear';
@@ -14,8 +14,8 @@ import type { ShotMod } from './shots';
 import type { Enemy } from './enemies';
 import type { World } from './world';
 
-/** The puppet's parts still drawn while the Ghost Tech is shown: her weapons, until their own sheets arrive. */
-const GHOST_PARTS: ReadonlySet<PartName> = new Set<PartName>(['weapon', 'offhand']);
+/** The puppet's parts still drawn while the Cat is shown: his weapons, until their own sheets arrive. */
+const CAT_PARTS: ReadonlySet<PartName> = new Set<PartName>(['weapon', 'offhand']);
 
 // ---- tuning (cells, seconds) ---------------------------------------------------------------------------------------------
 const RUN = 9.86;
@@ -175,12 +175,25 @@ export class Player {
   private prevY = 0;
   private trailT = 0;
   private animT = 0;
-  /** The Ghost Tech's painted frames, when loaded; `ghostOn` says whether they or the puppet are shown. */
-  private ghost: GhostSprite | null = null;
-  ghostOn = false;
-  private ghostRun = false;
+  /** The Cat's drawn frames, when loaded; `catOn` says whether they or the puppet are shown. */
+  private cat: CatSprite | null = null;
+  catOn = false;
+  private catRun = false;
   private stillT = 0;
-  private breakAt = rnd(GHOST_HERO.breakAfter[0], GHOST_HERO.breakAfter[1]);
+  private breakAt = rnd(CAT_HERO.breakAfter[0], CAT_HERO.breakAfter[1]);
+  /** The one-off move the Cat is playing between loops (a landing, the run's start, stop or turn), if any. */
+  private catOnce: '' | 'land' | 'land_hard' | 'start' | 'stop' | 'turn' | 'join' = '';
+  private catOnceF = 1;
+  private catGround = true;
+  private catSpeed = 0;
+  private catFacing = 1;
+  private catDeadT = 0;
+  /** When the last air jump began (on the render clock), for its flip. */
+  private airJumpAt = -9;
+  /** The strike began in the air (so it plays the air strikes' sheets to its end). */
+  private atkAir = false;
+  private catWas: State = 'normal';
+  private catJoin = 0;
   /** Where the puppet was last drawn (px). */
   rx = 0;
   ry = 0;
@@ -193,9 +206,9 @@ export class Player {
     this.rig.hideOffhand = true;
     this.scarf = scene.add.graphics().setDepth(DEPTH.hero - 0.02);
     this.eye = scene.add.image(0, 0, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff9a40).setScale(0.2).setAlpha(0.85);
-    if (ghostLoaded(scene)) {
-      this.ghost = new GhostSprite(scene, DEPTH.hero + 0.055);
-      this.setGhost(ghostWanted());
+    if (catLoaded(scene)) {
+      this.cat = new CatSprite(scene, DEPTH.hero + 0.055);
+      this.setCat(catWanted());
     }
     for (let i = 0; i < SCARF_N; i++) {
       this.sx[i] = this.spx[i] = x * CELL - i * SCARF_SEG;
@@ -390,6 +403,7 @@ export class Player {
     this.jumpCut = false;
     if (second) {
       this.airJumps--;
+      this.airJumpAt = this.animT;
       w.fx.ring(px, py, 60, 0xffd9a8, 0.25, 0.5);
       for (let i = 0; i < 8; i++) w.fx.ember(px + rnd(-14, 14), py, rnd(-90, 90), rnd(40, 160), 0.5, 0xffc080, 1.2);
       w.sfx.play('jump2');
@@ -427,6 +441,7 @@ export class Player {
     // strike the way the hero faces; a held direction turns the blow
     if (w.input.axisX) this.facing = w.input.axisX;
     if (!b.onGround) this.airSwings++;
+    this.atkAir = !b.onGround;
   }
 
   private swingHits(w: World, s: Swing) {
@@ -1121,12 +1136,12 @@ export class Player {
     }
 
     rig.visible = !(this.invuln > 0 && !this.dead && Math.floor(this.invuln * 22) % 2 === 0);
-    // she carries no sword between strikes
-    if (this.ghost && this.ghostOn && st !== 'attack' && st !== 'slam') rig.hideWeapon = true;
+    // he carries no sword between strikes
+    if (this.cat && this.catOn && st !== 'attack' && st !== 'slam') rig.hideWeapon = true;
     rig.apply(x, y, this.facing, dt);
 
-    if (this.ghost && this.ghostOn) {
-      this.renderGhost(dt, x, y, speedK);
+    if (this.cat && this.catOn) {
+      this.renderCat(dt, x, y, speedK);
     } else {
       this.eye.setPosition(rig.headPos.x + this.facing * 7, rig.headPos.y - 1).setVisible(rig.visible && !this.dead);
       this.eye.setAlpha(0.7 + 0.2 * Math.sin(this.animT * 7));
@@ -1140,70 +1155,136 @@ export class Player {
     w.lighting.add(x, y - 44, 400, 0xfff0dc, this.dead ? 0.22 : 0.46);
   }
 
-  /** Shows the Ghost Tech or the old puppet. */
-  setGhost(on: boolean) {
-    if (!this.ghost) return;
-    this.ghostOn = on;
-    this.rig.only = on ? GHOST_PARTS : null;
-    this.ghost.img.setVisible(on);
-    this.eye.setTint(on ? GHOST_HERO.visorTint : 0xff9a40).setScale(on ? 0.14 : 0.2);
+  /** Shows the Cat or the old puppet. */
+  setCat(on: boolean) {
+    if (!this.cat) return;
+    this.catOn = on;
+    this.rig.only = on ? CAT_PARTS : null;
+    this.cat.img.setVisible(on);
+    this.eye.setVisible(!on);
     if (on) this.scarf.clear();
   }
 
   /**
-   * Picks and places the Ghost Tech's frame. Only the idle, idle break, walk and run have their own sheets yet:
-   * the other moves borrow the nearest of those frames (a flight frame of the run for the air and the roll,
-   * the idle's first frame for strikes, hurt and the rest), and the puppet still draws the weapons.
+   * Picks and places the Cat's frame. Moves with a clock of their own (the roll, the air dash, the ledge pull-up,
+   * a hurt, the flask, the death) are scrubbed by it, so the drawing ends when the move does; the walk, run and
+   * ladder follow the ground he covers. Strikes, the slam and the off-hand weapons have no sheets yet: he holds a
+   * still frame and the puppet draws the weapon.
    */
-  private renderGhost(dt: number, x: number, y: number, speedK: number) {
-    const g = this.ghost!, b = this.body, st = this.state, f = this.facing;
+  private renderCat(dt: number, x: number, y: number, speedK: number) {
+    const g = this.cat!, b = this.body, st = this.state, T = CAT_HERO;
     const flash = this.rig.flashT > 0, visible = this.rig.visible;
-    let rot = 0, sx = 1, sy = 1, pivot = false, alpha = 1;
-    const still = st === 'normal' && b.onGround && speedK <= 0.06 && !this.dead;
+    let f = this.facing, px = x, py = y;
+    const ground = b.onGround, normal = st === 'normal' && !this.dead;
+    const aiming = this.drawing || this.casting || this.guarding;
+    const still = normal && ground && speedK <= 0.06;
     this.stillT = still ? this.stillT + dt : 0;
+
+    // the one-off moves between loops: start them, and drop them when something else takes over
+    if (normal && ground && !this.catGround) this.catOnce = b.landSpeed > T.hardLandSpeed ? 'land_hard' : 'land';
+    // out of a strike into a run: the join from that strike's settle (H23)
+    else if (normal && ground && this.catWas === 'attack' && !this.atkAir && speedK > 0.12) { this.catOnce = 'join'; this.catJoin = this.atk; }
+    else if (normal && ground && T.transitions && !aiming) {
+      if (f !== this.catFacing && this.catRun && speedK > 0.25) { this.catOnce = 'turn'; this.catOnceF = this.catFacing; }
+      else if (!this.catOnce && this.catSpeed <= 0.06 && speedK > 0.06 && speedK > this.catSpeed) this.catOnce = 'start';
+      else if (!this.catOnce && this.catRun && speedK < 0.45 && speedK < this.catSpeed - 0.01) this.catOnce = 'stop';
+    }
+    if (!normal || !ground) this.catOnce = '';
+    else if (this.catOnce === 'land' && speedK > 0.3) this.catOnce = '';
+    else if (this.catOnce === 'land_hard' && speedK > 0.5) this.catOnce = '';
+    else if (this.catOnce === 'start' && speedK <= 0.06) this.catOnce = '';
+    else if (this.catOnce === 'stop' && speedK > this.catSpeed + 0.02) this.catOnce = '';
+    else if (this.catOnce === 'turn' && f === this.catOnceF) this.catOnce = '';
+    else if (this.catOnce === 'join' && speedK < 0.08) this.catOnce = '';
+    this.catWas = st;
+    this.catGround = ground; this.catSpeed = speedK; this.catFacing = f;
+    this.catDeadT = this.dead && ground ? this.catDeadT + dt : 0;
+
     if (this.dead) {
-      g.hold('idle', 0);
-      rot = -f * (Math.PI / 2) * clamp01(this.deadT * 3);
-      alpha = b.onGround ? 1 : 0.9;
+      // thrown back through the air, then the death once he lands
+      if (!ground) g.hold('hurt', 7 + (this.deadT > 0.15 ? 1 : 0));
+      else g.scrub('death', 0, 15, this.catDeadT / (clipTicks('death', 0, 15) / 60));
     } else if (st === 'roll') {
-      g.hold('run', 5);
-      pivot = true;
-      rot = f * Math.PI * 2 * clamp01(this.stateT / this.rollLen);
-      sx = sy = 0.85;
+      if (this.rollAir) g.scrub('air', 10, 15, this.stateT / this.rollLen);
+      else g.scrub('roll', 0, 15, this.stateT / this.rollLen);
     } else if (st === 'ladder') {
-      g.hold('walk', this.ladderPhase * 2);
-    } else if (st === 'attack' || st === 'slam') {
-      if (b.onGround) g.hold('idle', 0); else g.hold('run', 5);
+      // the phase falls as he climbs, and the sheet is drawn climbing up
+      g.hold('ladder', -(this.ladderPhase / 3.2) * CELL / T.ladderCyclePx * 12);
+    } else if (st === 'mantle') {
+      // the drawing hauls him up from hanging below the lip to standing on it, so it is pinned to the ledge
+      g.scrub('ladder_ends', 10, 15, this.stateT / 0.15);
+      py = this.mant.ty * CELL + 150 * 0.41;
     } else if (st === 'hurt') {
-      g.hold('idle', 0);
-      rot = -f * 0.18 * (1 - this.stateT / 0.24);
+      g.scrub('hurt', 0, 6, this.stateT / 0.24);
+    } else if (st === 'flask') {
+      g.scrub('flask', 0, 15, this.stateT / 0.62);
+    } else if (st === 'recover') {
+      // the slam's impact, and rising out of it (H22 frames 9 to 16)
+      g.scrub('slam', 8, 15, this.stateT / Math.max(this.recoverT, 0.01));
+    } else if (st === 'attack') {
+      // each strike on its own sheet, scrubbed by the strike's clock so the drawn blow lands on the game's tick
+      const [anim, a, z]: [CatAnim, number, number] = !this.atkAir
+        ? ([['sword1', 0, 11], ['sword2', 0, 11], ['sword3', 0, 15]] as [CatAnim, number, number][])[this.atk]
+        : this.atk < 2 ? ['air_sword12', this.atk * 8, this.atk * 8 + 7] : ['air_sword3', 0, 11];
+      g.scrub(anim, a, z, this.stateT * 60 / clipTicks(anim, a, z));
+    } else if (st === 'slam') {
+      // the flip over into the plunge while he hangs, then the plunge (a loop) while he drops
+      const flip = clipTicks('slam', 0, 4) / 60;
+      if (this.stateT < flip) g.scrub('slam', 0, 4, this.stateT / flip);
+      else g.play('slam', 5, 7, true, dt);
     } else if (st !== 'normal') {
       g.hold('idle', 0);
-    } else if (!b.onGround) {
-      g.hold('run', b.vy < 0 ? 5 : 6 + (Math.floor(this.animT * 8) % 2));
-      this.ghostRun = true;
-    } else if (this.landK > 0.05 && speedK < 0.5) {
-      g.hold('idle', 0);
-      sy = 1 - 0.12 * this.landK; sx = 1 + 0.06 * this.landK;
+    } else if (!ground) {
+      const flip = clipTicks('air', 0, 9) / 60, takeoff = clipTicks('jump', 0, 2) / 60;
+      if (this.animT - this.airJumpAt < flip) g.scrub('air', 0, 9, (this.animT - this.airJumpAt) / flip);
+      else if (this.jumpT < takeoff && b.vy < 0) g.scrub('jump', 0, 2, this.jumpT / takeoff);
+      else if (b.vy < -4) g.play('jump', 3, 5, true, dt);
+      else if (b.vy < 5) g.scrub('jump', 6, 9, (b.vy + 4) / 9);
+      else g.play('jump', 10, 12, true, dt);
+      this.catRun = true;
+    } else if (this.catOnce) {
+      const o = this.catOnce;
+      if (o === 'land') g.play('jump', 13, 15, false, dt);
+      else if (o === 'land_hard') g.play('land_hard', 0, 11, false, dt);
+      else if (o === 'start') g.play('run_turn', 0, 4, false, dt);
+      else if (o === 'stop') g.play('run_turn', 5, 10, false, dt);
+      else if (o === 'join') g.play('sword_runs', this.catJoin * 4, this.catJoin * 4 + 3, false, dt);
+      else { g.play('run_turn', 11, 15, false, dt); f = this.catOnceF; }
+      if (g.done) this.catOnce = '';
+      if (o === 'start' || o === 'turn' || o === 'join') this.catRun = true;
+      if (o === 'stop') this.catRun = false;
     } else if (speedK > 0.06) {
-      const px = Math.abs(b.vx) * CELL;
-      this.ghostRun = speedK > GHOST_HERO.runAbove + (this.ghostRun ? -0.08 : 0.04);
-      if (this.ghostRun) { g.play('run'); g.step(dt, px / GHOST_HERO.runCyclePx * (32 / 60)); }
-      else { g.play('walk'); g.step(dt, px / GHOST_HERO.walkCyclePx * (48 / 60)); }
+      const run = Math.abs(b.vx) * CELL;
+      this.catRun = speedK > T.runAbove + (this.catRun ? -0.08 : 0.04);
+      if (this.catRun) g.play('run', 0, 15, true, dt, run / T.runCyclePx * (32 / 60));
+      else g.play('walk', 0, 15, true, dt, run / T.walkCyclePx * (48 / 60));
     } else {
-      this.ghostRun = false;
-      if (this.stillT > this.breakAt && !g.busy) {
-        g.play('idle_break', true);
+      this.catRun = false;
+      if (g.clip.startsWith('idle_break') && !g.done) g.play('idle_break', 0, 15, false, dt);
+      else if (this.stillT > this.breakAt) {
         this.stillT = 0;
-        this.breakAt = rnd(GHOST_HERO.breakAfter[0], GHOST_HERO.breakAfter[1]);
-      } else if (g.anim !== 'idle_break') g.play('idle');
-      g.step(dt);
+        this.breakAt = rnd(T.breakAfter[0], T.breakAfter[1]);
+        g.play('idle_break', 0, 15, false, dt);
+      } else g.play('idle', 0, 15, true, dt);
     }
-    if (!still && g.anim === 'idle_break') g.play('idle');
-    g.place(x, y, f, { rot, sx, sy, pivot, alpha, visible, flash });
-    const v = g.visor(x, y, f);
-    this.eye.setPosition(v.x, v.y).setVisible(visible && !this.dead && st !== 'roll');
-    this.eye.setAlpha(0.45 + 0.15 * Math.sin(this.animT * 3));
+    g.place(px, py, f, { visible, flash });
+    this.eye.setVisible(false);
+    this.placeCatBlade(px, py, f, visible);
+  }
+
+  /** Puts the puppet's sword on the line of the stand-in blade drawn in the Cat's frame, or hides it. */
+  private placeCatBlade(x: number, y: number, f: number, visible: boolean) {
+    const g = this.cat!, img = this.rig.parts.weapon, bl = g.blade;
+    img.setDepth(DEPTH.hero + 0.09);
+    if (!g.bladed) return;
+    if (!bl || bl.k !== 'bar') { img.setVisible(false); return; }
+    const a = bl.ang!, sx = Math.abs(img.scaleX), sy = Math.abs(img.scaleY);
+    img.setPosition(x + f * bl.gx!, y + bl.gy!);
+    img.setRotation(f > 0 ? a : Math.PI - a);
+    img.setScale(sx, f > 0 ? sy : -sy);
+    img.setVisible(visible && !(img as any)._hidden);
+    // in front of him (as drawn), or just behind his frame
+    img.setDepth(DEPTH.hero + (bl.front ? 0.09 : 0.05));
   }
 
   private drawScarf(dt: number, w: World) {
@@ -1265,6 +1346,6 @@ export class Player {
     this.rig.destroy();
     this.scarf.destroy();
     this.eye.destroy();
-    this.ghost?.destroy();
+    this.cat?.destroy();
   }
 }

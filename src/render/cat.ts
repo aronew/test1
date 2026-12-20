@@ -1,0 +1,157 @@
+// The Cat: the hero drawn from his SOL sheets (cards H3 to H16 of docs/prompt-book/hero-motion-book.html)
+// instead of the code-drawn puppet.
+//
+// The movement and sword sheets are in. In the strikes the game draws the sword he has along the line of the book's
+// stand-in blade, measured in every frame by the cutting tool. The off-hand weapons are not drawn yet: while he aims
+// he keeps his legs' frame and the puppet still draws the bow, gun, sigil or shield. The old hero is untouched: H swaps between the two,
+// and the choice is remembered. tools/art/cut_hero_sheet.py cuts the sheets into public/assets/hero/cat/ and writes
+// src/data/hero-cat.json (frame sizes, the feet point and each frame's ticks, taken from the book).
+
+import * as Phaser from 'phaser';
+import meta from '../data/hero-cat.json';
+
+/** Tunables of the drawn hero. */
+export const CAT_HERO = {
+  /** Show the Cat when the game starts (until H is pressed: then the last choice is kept). */
+  defaultOn: true,
+  /** The key that swaps between him and the old hero. */
+  key: 'KeyH',
+  /** Ground covered by one loop of the walk and of the run (two steps), in world px: sets how fast they play. */
+  walkCyclePx: 110,
+  runCyclePx: 240,
+  /** Height climbed by one loop of the ladder sheet (each hand and foot once), in world px. */
+  ladderCyclePx: 120,
+  /** Above this share of full speed he runs, below it he walks (with a little give, so it doesn't flicker). */
+  runAbove: 0.62,
+  /** Seconds standing still before he does his idle break (picked between the two). */
+  breakAfter: [7, 12] as [number, number],
+  /** Landing faster than this (cells a second; he falls at 19.5 at most) plays the hard landing, the light one below
+   *  it. 15 is a fall of about four cells: a jump back down to the same floor stays light. */
+  hardLandSpeed: 15,
+  /** Plays the run start, the skid stop and the turn (H7). Off: straight from one loop to the next. */
+  transitions: true,
+};
+
+export type CatAnim = keyof typeof meta.sheets;
+/** Where the sword goes in a strike frame: its grip relative to his feet and its angle (world px, facing right). */
+export interface Blade { k: 'bar' | 'smear'; gx?: number; gy?: number; ang?: number; front?: boolean }
+interface Sheet { file: string; fw: number; fh: number; frames: number; feetX: number; feetY: number; ticks: number[]; blade?: (Blade | null)[] }
+const SHEETS = meta.sheets as Record<CatAnim, Sheet>;
+const texKey = (a: CatAnim) => `cat_${a}`;
+const STORE_KEY = 'emberwake-hero-cat';
+
+export function preloadCat(scene: Phaser.Scene) {
+  for (const [name, s] of Object.entries(SHEETS)) {
+    scene.load.spritesheet(texKey(name as CatAnim), `assets/hero/cat/${s.file}`, { frameWidth: s.fw, frameHeight: s.fh });
+  }
+}
+
+export const catLoaded = (scene: Phaser.Scene) => (Object.keys(SHEETS) as CatAnim[]).every(a => scene.textures.exists(texKey(a)));
+
+/** Whether the Cat is shown (else the old hero). */
+export function catWanted(): boolean {
+  try {
+    const v = localStorage.getItem(STORE_KEY);
+    if (v === 'cat') return true;
+    if (v === 'puppet') return false;
+  } catch { /* storage unavailable */ }
+  return CAT_HERO.defaultOn;
+}
+
+export function setCatWanted(on: boolean) {
+  try { localStorage.setItem(STORE_KEY, on ? 'cat' : 'puppet'); } catch { /* not kept */ }
+}
+
+/** Ticks a stretch of a sheet lasts, frames `a` to `b` (0-based, inclusive). */
+export function clipTicks(anim: CatAnim, a: number, b: number) {
+  let t = 0;
+  for (let i = a; i <= b; i++) t += SHEETS[anim].ticks[i];
+  return t;
+}
+
+/**
+ * One sprite that plays his sheets. Each move is a clip: a stretch of frames of one sheet, played at the card's
+ * timing (looped or held on its last frame), or scrubbed by the move's own clock so the drawing and the game agree.
+ */
+export class CatSprite {
+  img: Phaser.GameObjects.Image;
+  anim: CatAnim = 'idle';
+  frame = 0;
+  private a = 0;
+  private b = 15;
+  private loop = true;
+  private tick = 0;
+  /** Which clip is on, so asking for the same one again carries on with it. */
+  clip = '';
+  /** True once a clip that does not loop has shown its last frame for its full time. */
+  done = false;
+
+  constructor(scene: Phaser.Scene, depth: number) {
+    this.img = scene.add.image(0, 0, texKey('idle'), 0).setDepth(depth);
+  }
+
+  get sheet() { return SHEETS[this.anim]; }
+  /** The sheet shown holds the stand-in blade (a strike, the slam or a join). */
+  get bladed() { return !!this.sheet.blade; }
+  /** The blade in the frame shown, if any. */
+  get blade(): Blade | null { return this.sheet.blade?.[this.frame] ?? null; }
+
+  private start(anim: CatAnim, a: number, b: number, loop: boolean, name: string) {
+    this.clip = name;
+    this.anim = anim; this.a = a; this.b = b; this.loop = loop;
+    this.frame = a; this.tick = 0; this.done = false;
+    this.img.setTexture(texKey(anim), a);
+  }
+
+  /**
+   * Plays frames `a` to `b` of `anim` at `rate` times the card's timing, looping or holding the last one.
+   * `name` tells clips over the same frames apart; asking again for the clip that is on carries on with it.
+   */
+  play(anim: CatAnim, a = 0, b = SHEETS[anim].frames - 1, loop = true, dt = 0, rate = 1, name = `${anim}:${a}:${b}`) {
+    if (this.clip !== name) this.start(anim, a, b, loop, name);
+    const t = this.sheet.ticks;
+    this.tick += dt * 60 * rate;
+    while (this.tick >= t[this.frame]) {
+      if (this.frame === this.b) {
+        if (!this.loop) { this.tick = t[this.frame]; this.done = true; break; }
+        this.tick -= t[this.frame];
+        this.frame = this.a;
+      } else { this.tick -= t[this.frame]; this.frame++; }
+    }
+    this.img.setFrame(this.frame);
+  }
+
+  /** Shows the frame of `a`..`b` that is `k` (0 to 1) of the way through their ticks. */
+  scrub(anim: CatAnim, a: number, b: number, k: number, name = `${anim}:${a}:${b}~`) {
+    if (this.clip !== name) this.start(anim, a, b, false, name);
+    const t = this.sheet.ticks, total = clipTicks(anim, a, b);
+    let at = Math.min(Math.max(k, 0), 0.9999) * total, f = a;
+    while (f < b && at >= t[f]) { at -= t[f]; f++; }
+    this.frame = f;
+    this.done = k >= 1;
+    this.img.setFrame(f);
+  }
+
+  /** Shows one frame of `anim` and holds it (any whole number: it wraps round the sheet). */
+  hold(anim: CatAnim, frame: number) {
+    const n = SHEETS[anim].frames, f = ((Math.floor(frame) % n) + n) % n;
+    this.scrub(anim, f, f, 0, `${anim}@${f}`);
+    this.frame = f;
+    this.img.setFrame(f);
+  }
+
+  /** Places his feet (the sheet's ground point) at (x, y), facing `facing`; `sx`/`sy` squash and stretch him. */
+  place(x: number, y: number, facing: number, o: { rot?: number; sx?: number; sy?: number; alpha?: number; visible?: boolean; flash?: boolean } = {}) {
+    const s = this.sheet, k = meta.scale, img = this.img;
+    img.setOrigin(s.feetX / s.fw, s.feetY / s.fh);
+    img.setPosition(x, y);
+    img.setScale(k * (o.sx ?? 1) * facing, k * (o.sy ?? 1));
+    img.setRotation(o.rot ?? 0);
+    img.setAlpha(o.alpha ?? 1);
+    img.setVisible(o.visible ?? true);
+    if (o.flash) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else img.setTint(0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
+  }
+
+  destroy() { this.img.destroy(); }
+}

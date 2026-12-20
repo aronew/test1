@@ -95,7 +95,7 @@ export class Rig {
   offhandAbs: number | null = null;
   hideWeapon = false;
   hideOffhand = false;
-  /** When set, only these parts are drawn (the Ghost Tech's frames stand in for the rest). */
+  /** When set, only these parts are drawn (the Cat's drawn frames stand in for the rest). */
   only: ReadonlySet<PartName> | null = null;
   alpha = 1;
   visible = true;

@@ -1,18 +1,29 @@
 #!/usr/bin/env python3
-"""Cuts the Ghost Tech's SOL sheets into the game's hero frames.
+"""Cuts the Cat's SOL sheets into the game's hero frames.
 
     python3 tools/art/cut_hero_sheet.py SHEET.png NAME [SHEET.png NAME ...]
 
 Each sheet is a grid of 512-px cells (4 columns, 2 to 4 rows) on a transparent
-background, made from a card of docs/prompt-book/hero-motion-book.html: her
+background, made from a card of docs/prompt-book/hero-motion-book.html: his
 feet at x = 256, y = 430 in every cell. Every frame of a sheet is cropped to
 the box that holds all of them (so the feet keep the same place), scaled to
-twice the game's size, and packed into public/assets/hero/ghost/NAME.webp.
-src/data/hero-ghost.json records each sheet's frame size, the feet
+twice the game's size, and packed into public/assets/hero/cat/NAME.webp.
+src/data/hero-cat.json records each sheet's frame size, the feet
 point in a frame, and how many ticks (sixtieths of a second) each frame shows,
 taken from the card in tools/book/hero_book_data.py.
 
-NAME is the card's animation: idle (H3), idle_break (H4), walk (H5), run (H6).
+NAME is the card's animation: idle (H3), idle_break (H4), walk (H5), run (H6),
+run_turn (H7), jump (H8), air (H9), land_hard (H10), roll (H11), ladder (H12),
+ladder_ends (H13), hurt (H14), death (H15), flask (H16), and the strikes:
+sword1 (H17), sword2 (H18), sword3 (H19), air_sword12 (H20), air_sword3 (H21),
+slam (H22), sword_runs (H23).
+
+In the strike sheets he holds the book's stand-in blade, a flat bar of pure
+green. In each frame the tool finds it: where its grip end is, which way it
+points, and whether his body hides part of it (then the game draws the sword
+behind him). It records that per frame as "blade" and lifts the bar out, so
+the game can draw the sword he has along the same line. A smear frame's green
+smear is repainted as a pale streak, and the game draws no sword over it.
 """
 
 import json
@@ -24,24 +35,82 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-OUT = os.path.join(ROOT, "public", "assets", "hero", "ghost")
-META = os.path.join(ROOT, "src", "data", "hero-ghost.json")
+OUT = os.path.join(ROOT, "public", "assets", "hero", "cat")
+META = os.path.join(ROOT, "src", "data", "hero-cat.json")
 sys.path.insert(0, os.path.join(ROOT, "tools", "book"))
 
 import hero_book_data as book  # noqa: E402
 
 CELL = 512
-FEET = (256, 430)          # where the book puts her feet in every cell
-GAME = 0.41                # her size in the game, as the book says (200 px -> 82 px)
+FEET = (256, 430)          # where the book puts his feet in every cell
+GAME = 0.41                # his size in the game, as the book says (200 px -> 82 px)
 STORE = 2                  # frames are kept at twice that, for sharp edges on large screens
 MARGIN = 4                 # px kept round the frames' box, in the sheet's pixels
-CARD = {"idle": "H3", "idle_break": "H4", "walk": "H5", "run": "H6"}
+CARD = {"idle": "H3", "idle_break": "H4", "walk": "H5", "run": "H6", "run_turn": "H7", "jump": "H8",
+        "air": "H9", "land_hard": "H10", "roll": "H11", "ladder": "H12", "ladder_ends": "H13",
+        "hurt": "H14", "death": "H15", "flask": "H16", "sword1": "H17", "sword2": "H18", "sword3": "H19",
+        "air_sword12": "H20", "air_sword3": "H21", "slam": "H22", "sword_runs": "H23"}
+BLADE = 135                # the stand-in blade's length in the sheet, as the book draws it
+SMEAR = (232, 236, 242, 205)  # the colour a smear frame's green becomes
+BLADED = {"H17", "H18", "H19", "H20", "H21", "H22", "H23"}
 FRAME = re.compile(r"^(\d+)\. \((\d+)\) ")
 
 
 def ticks_of(card_id):
     card = next(c for c in book.CARDS if c["id"] == card_id)
     return [int(m.group(2)) for m in (FRAME.match(l) for l in card["text"]) if m]
+
+
+def greenness(px):
+    r, g, b, a = px
+    return g - max(r, b) if a else 0
+
+
+def blade_of(cell):
+    """Finds the stand-in blade in a cell and lifts it out. Returns the cleaned cell and what was found."""
+    import math
+    w, h = cell.size
+    data = cell.load()
+    core, body = [], [0.0, 0.0, 0]
+    for y in range(h):
+        for x in range(w):
+            p = data[x, y]
+            if p[3] > 128 and p[1] > 150 and greenness(p) > 90:
+                core.append((x, y))
+            elif p[3] > 128:
+                body[0] += x; body[1] += y; body[2] += 1
+    if len(core) < 200:
+        return cell, None
+    smear = len(core) > 3000
+    for y in range(h):
+        for x in range(w):
+            p = data[x, y]
+            gn = greenness(p)
+            if gn > 90 and p[1] > 150:
+                data[x, y] = SMEAR if smear else (0, 0, 0, 0)
+            elif gn > 30:
+                # the soft edge where the green met his outline or the background
+                v = max(p[0], p[2])
+                data[x, y] = (SMEAR[0], SMEAR[1], SMEAR[2], min(p[3], SMEAR[3])) if smear else ((v, v, v, p[3]) if p[3] == 255 else (0, 0, 0, 0))
+    if smear:
+        return cell, {"k": "smear"}
+    n = len(core)
+    cx = sum(x for x, _ in core) / n
+    cy = sum(y for _, y in core) / n
+    sxx = sum((x - cx) ** 2 for x, _ in core) / n
+    syy = sum((y - cy) ** 2 for _, y in core) / n
+    sxy = sum((x - cx) * (y - cy) for x, y in core) / n
+    ang = 0.5 * math.atan2(2 * sxy, sxx - syy)
+    ux, uy = math.cos(ang), math.sin(ang)
+    ts = [(x - cx) * ux + (y - cy) * uy for x, y in core]
+    e1 = (cx + min(ts) * ux, cy + min(ts) * uy)
+    e2 = (cx + max(ts) * ux, cy + max(ts) * uy)
+    bx, by = (body[0] / body[2], body[1] / body[2]) if body[2] else (cx, cy)
+    tip, other = (e1, e2) if math.dist(e1, (bx, by)) > math.dist(e2, (bx, by)) else (e2, e1)
+    dx, dy = other[0] - tip[0], other[1] - tip[1]
+    d = math.hypot(dx, dy) or 1
+    grip = (tip[0] + dx / d * BLADE, tip[1] + dy / d * BLADE)
+    return cell, {"k": "bar", "grip": grip, "tip": tip, "seen": len(core)}
 
 
 def cut(path, name):
@@ -51,6 +120,11 @@ def cut(path, name):
     ticks = ticks_of(CARD[name])
     if len(ticks) != len(cells):
         raise SystemExit("%s: %d cells, but card %s has %d frames" % (path, len(cells), CARD[name], len(ticks)))
+    blades = None
+    if CARD[name] in BLADED:
+        found = [blade_of(c) for c in cells]
+        cells = [c for c, _ in found]
+        blades = [b for _, b in found]
     boxes = [c.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox() for c in cells]
     if any(b is None for b in boxes):
         raise SystemExit("%s: an empty cell" % path)
@@ -66,8 +140,32 @@ def cut(path, name):
         atlas.paste(frame, ((i % cols) * fw, (i // cols) * fh))
     os.makedirs(OUT, exist_ok=True)
     atlas.save(os.path.join(OUT, name + ".webp"), quality=92, method=6)
-    return {"file": name + ".webp", "card": CARD[name], "fw": fw, "fh": fh, "frames": len(cells),
-            "feetX": round((FEET[0] - x0) * k, 2), "feetY": round((FEET[1] - y0) * k, 2), "ticks": ticks}
+    out = {"file": name + ".webp", "card": CARD[name], "fw": fw, "fh": fh, "frames": len(cells),
+           "feetX": round((FEET[0] - x0) * k, 2), "feetY": round((FEET[1] - y0) * k, 2), "ticks": ticks}
+    if blades is not None:
+        out["blade"] = [blade_json(b, cells[i]) for i, b in enumerate(blades)]
+    return out
+
+
+def blade_json(b, cell):
+    """A frame's blade for the game: its grip relative to his feet and its angle (world px, facing right), and
+    whether it is drawn in front of him. It is behind him when his body hides more than a tenth of it past the paw."""
+    import math
+    if b is None or b["k"] == "smear":
+        return b
+    gx, gy = b["grip"]
+    tx, ty = b["tip"]
+    ang = math.atan2(ty - gy, tx - gx)
+    data = cell.load()
+    hidden = total = 0
+    for i in range(30, BLADE - 4):          # past the paw, up to just short of the tip
+        x, y = round(gx + math.cos(ang) * i), round(gy + math.sin(ang) * i)
+        if 0 <= x < cell.width and 0 <= y < cell.height:
+            total += 1
+            if data[x, y][3] > 128:          # after the bar was lifted out, anything left on its line is him
+                hidden += 1
+    return {"k": "bar", "gx": round((gx - FEET[0]) * GAME, 2), "gy": round((gy - FEET[1]) * GAME, 2),
+            "ang": round(ang, 4), "front": not total or hidden / total < 0.1}
 
 
 def main(args):
@@ -83,7 +181,7 @@ def main(args):
             raise SystemExit("unknown animation %r (one of %s)" % (name, ", ".join(CARD)))
         meta["sheets"][name] = cut(path, name)
         s = meta["sheets"][name]
-        print("%-10s %2d frames of %dx%d, feet at %.1f,%.1f, %d ticks" % (name, s["frames"], s["fw"], s["fh"], s["feetX"], s["feetY"], sum(s["ticks"])))
+        print("%-11s %2d frames of %dx%d, feet at %.1f,%.1f, %d ticks" % (name, s["frames"], s["fw"], s["fh"], s["feetX"], s["feetY"], sum(s["ticks"])))
     with open(meta_path, "w") as f:
         json.dump(meta, f, indent=1)
     return 0
