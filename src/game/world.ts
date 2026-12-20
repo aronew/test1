@@ -10,6 +10,7 @@ import type { Player } from './player';
 import type { Enemy } from './enemies';
 import type { Shots } from './shots';
 import type { Pools } from './hazards';
+import type { Skills } from './skills';
 import type { Pickups } from './pickups';
 import type { Hud } from '../ui/hud';
 
@@ -25,6 +26,8 @@ export interface World {
   enemies: Enemy[];
   shots: Shots;
   pools: Pools;
+  /** Thrown charges and placed machines from the hero's skill slots. */
+  skills: Skills;
   pickups: Pickups;
   /** Simulation clock (seconds); stops during hit-stop. */
   time: number;

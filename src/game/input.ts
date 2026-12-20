@@ -1,9 +1,10 @@
 // Keyboard and mouse-button state, read straight from the DOM so both mouse buttons are always exact.
 // The mouse only gives its two buttons: nothing is aimed with the cursor.
 
-export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | 'roll' | 'attack' | 'shoot' | 'interact' | 'flask' | 'pause' | 'restart';
+export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | 'roll' | 'attack' | 'shoot' | 'interact' | 'flask' | 'skill1' | 'skill2' | 'map' | 'pause' | 'restart';
 
-const KEYMAP: Record<string, Action> = {
+/** A key may stand for more than one action: R opens and takes things in play, and starts a new run from the pause screen. */
+const KEYMAP: Record<string, Action | Action[]> = {
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
   KeyW: 'up', ArrowUp: 'up',
@@ -11,10 +12,12 @@ const KEYMAP: Record<string, Action> = {
   Space: 'jump',
   ShiftLeft: 'roll', ShiftRight: 'roll', KeyL: 'roll',
   KeyJ: 'attack', KeyK: 'shoot',
-  KeyE: 'interact', KeyF: 'interact',
-  KeyQ: 'flask',
+  // the two skill slots (grenades and deployables), the flask, opening and taking, and the map
+  KeyQ: 'skill1', KeyE: 'skill2',
+  KeyF: 'flask',
+  KeyR: ['interact', 'restart'],
+  Tab: 'map',
   Escape: 'pause', KeyP: 'pause',
-  KeyR: 'restart',
 };
 
 export class Input {
@@ -34,12 +37,12 @@ export class Input {
       if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) this.anyKey = true;
       const a = KEYMAP[e.code];
       if (!a) return;
-      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-      if (!e.repeat) this.set(a, true);
+      if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
+      if (!e.repeat) for (const x of ([] as Action[]).concat(a)) this.set(x, true);
     });
     on(window, 'keyup', e => {
       const a = KEYMAP[e.code];
-      if (a) this.set(a, false);
+      if (a) for (const x of ([] as Action[]).concat(a)) this.set(x, false);
     });
     on(window, 'mousedown', e => {
       this.anyKey = true;

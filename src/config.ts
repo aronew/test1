@@ -72,6 +72,8 @@ export const LOADOUT = {
   start: null as RangedKind | null,
   /** Offered side by side at the first level's entrance; taking one takes the others away. Empty for no offer. */
   firstChoice: ['bow', 'shield'] as RangedKind[],
+  /** One of these skills waits at the first level's entrance, beside the choice. Empty for none. */
+  firstSkill: ['charge', 'sentry'],
   /** Found in the level, never at the entrance. */
   finds: ['gun', 'cast'] as RangedKind[],
   /** Chance that a plain chest holds one of the finds. Chests in secret rooms and paid strongboxes always do. */
@@ -82,6 +84,8 @@ export const LOADOUT = {
   chestGearChance: 0.65,
   /** Share of those that are a slam brand. */
   brandChance: 0.22,
+  /** Of the rest, the share that is a grenade or a deployable for the Q and E slots. */
+  skillChance: 0.4,
   /** An elite foe drops a piece of gear this often. */
   eliteGearChance: 0.6,
   /** Each of two rolls that lifts a found piece one tier succeeds this often, plus this much per level down. */

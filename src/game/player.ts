@@ -14,6 +14,7 @@ import type { ShotMod } from './shots';
 import type { Enemy } from './enemies';
 import type { World } from './world';
 import { RiftFx } from '../render/rift';
+import { SKILL } from './skills';
 
 /** The puppet's parts still drawn while the Cat is shown: his weapons, until their own sheets arrive. */
 const CAT_PARTS: ReadonlySet<PartName> = new Set<PartName>(['weapon']);
@@ -102,6 +103,10 @@ export class Player {
   blade = 'sword';
   bladeTier = 0;
   slam: string | null = null;
+  /** The two skill slots, Q and E: a grenade or a deployable each (SKILL in skills.ts), its tier and its cooldown. */
+  skills: (string | null)[] = [null, null];
+  skillTier = [0, 0];
+  skillCd = [0, 0];
   /** Points in each stat, and loose slivers of a Mark. */
   stats: Record<Stat, number> = { ire: 0, guile: 0, grit: 0 };
   slivers = 0;
@@ -293,10 +298,15 @@ export class Player {
   }
 
   /** Takes up a piece of gear by id: a blade, an off-hand piece or a slam brand. */
-  equip(id: string, tier = 0) {
+  equip(id: string, tier = 0, slot?: number) {
     const g = GEAR[id];
     if (g.slot === 'main') { this.blade = id; this.bladeTier = tier; return; }
     if (g.slot === 'slam') { this.slam = id; return; }
+    if (g.slot === 'skill') {
+      const i = slot ?? this.skillSlotFor(id);
+      this.skills[i] = id; this.skillTier[i] = tier; this.skillCd[i] = Math.min(this.skillCd[i], 1);
+      return;
+    }
     const kind = g.kind as RangedKind;
     this.ranged = kind;
     this.off = id;
@@ -720,6 +730,29 @@ export class Player {
     }
   }
 
+  /** Which skill slot a found skill goes into: an empty one, else the one holding the same kind, else Q. */
+  skillSlotFor(id: string): number {
+    const e = this.skills.indexOf(null);
+    if (e >= 0) return e;
+    const same = this.skills.findIndex(s => s && GEAR[s].kind === GEAR[id].kind);
+    return same >= 0 ? same : 0;
+  }
+
+  /** Q and E: throws or sets down what is in that slot, if it is ready. */
+  private useSkills(w: World) {
+    const b = this.body;
+    for (let i = 0; i < 2; i++) {
+      if (!w.input.hit(i ? 'skill2' : 'skill1')) continue;
+      const id = this.skills[i];
+      if (!id) { w.hud.toast(`Nothing in ${i ? 'E' : 'Q'} yet: grenades and deployables are found in chests and on elites`, 2.4); w.sfx.play('deny'); continue; }
+      if (this.skillCd[i] > 0) { w.sfx.play('deny', 0.6); continue; }
+      const ax = w.input.axisX;
+      if (ax) this.facing = ax;
+      this.skillCd[i] = SKILL[id].cd;
+      w.skills.use(id, this.skillTier[i], this.gearMul(id), b.x + this.facing * 0.45, b.y - 1.35, this.facing, b.vx, b.y);
+    }
+  }
+
   private startRift(w: World, dmg: number, effect: string, power: number, pool: boolean) {
     const b = this.body, ax = w.input.axisX;
     if (ax) this.facing = ax;
@@ -795,6 +828,8 @@ export class Player {
     this.invuln -= dt;
     this.rollCd -= dt;
     this.rangedCd -= dt;
+    for (let i = 0; i < 2; i++) this.skillCd[i] = Math.max(0, this.skillCd[i] - dt * (this.has('quick') ? KNACKS.quick.n : 1));
+    if (!this.dead && (this.state === 'normal' || this.state === 'attack')) this.useSkills(w);
     this.jumpBuf -= dt;
     this.rollBuf -= dt;
     this.atkBuf -= dt;

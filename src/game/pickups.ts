@@ -76,7 +76,7 @@ const NPC_SCALE = 0.56;
 const css = (c: number) => '#' + c.toString(16).padStart(6, '0');
 /** A light's colour as a tint, at full brightness. */
 const rgbInt = (c: RGB) => { const m = Math.max(c[0], c[1], c[2], 0.01), f = (v: number) => Math.round(255 * Math.min(1, v / m)); return (f(c[0]) << 16) | (f(c[1]) << 8) | f(c[2]); };
-const ICON_KEY: Record<string, string> = { sword: 'w_sword', bow: 'w_bow', gun: 'w_gun', cast: 'w_cast', shield: 'w_shield', slam: 'w_brand' };
+const ICON_KEY: Record<string, string> = { sword: 'w_sword', bow: 'w_bow', gun: 'w_gun', cast: 'w_cast', shield: 'w_shield', slam: 'w_brand', grenade: 'w_grenade', deploy: 'w_deploy' };
 
 export class Pickups {
   private things: Thing[] = [];
@@ -328,10 +328,25 @@ export class Pickups {
       if (spots.some(s => Math.abs(s - cx) < 2)) continue;
       if (L.roomOf(cx, sy) !== L.roomOf(sx, sy)) continue;
       spots.push(cx);
-      if (spots.length === LOADOUT.firstChoice.length) break;
+      if (spots.length === LOADOUT.firstChoice.length + (LOADOUT.firstSkill.length ? 1 : 0)) break;
     }
+    // and one skill for Q, apart from the choice (it is free, and taking it takes nothing away)
+    const skillAt = LOADOUT.firstSkill.length && spots.length > LOADOUT.firstChoice.length ? spots.pop()! : null;
     spots.sort((a, b) => a - b);
     spots.forEach((cx, i) => { this.addPedestal(cx + 0.5, sy + 1, LOADOUT.firstChoice[i]).item = 'choice'; });
+    if (skillAt !== null) this.addPedestal(skillAt + 0.5, sy + 1, pick(LOADOUT.firstSkill));
+  }
+
+  /** What the map shows: exits, waystones, chests not yet opened, gear left lying, and the people of a rest stop. */
+  mapMarks(): { x: number; y: number; kind: 'door' | 'tele' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' }[] {
+    const out: { x: number; y: number; kind: 'door' | 'tele' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' }[] = [];
+    for (const t of this.things) {
+      if (t.used) continue;
+      const k = t.kind === 'door' ? 'door' : t.kind === 'tele' ? 'tele' : t.kind === 'chest' ? 'chest' : (t.kind === 'pedestal' || t.kind === 'loot') && t.weapon ? 'gear'
+        : t.kind === 'shop' ? 'shop' : t.kind === 'smith' || t.kind === 'tutor' || t.kind === 'stoker' || t.kind === 'fountain' ? 'npc' : t.kind === 'gate' ? 'gate' : null;
+      if (k) out.push({ x: t.x, y: t.y, kind: k });
+    }
+    return out;
   }
 
   private thing(kind: ThingKind, x: number, y: number, imgs: Phaser.GameObjects.Image[]): Thing {
@@ -454,7 +469,7 @@ export class Pickups {
     const g = GEAR[id];
     t.weapon = id;
     t.tier = tier;
-    t.icon!.setTexture(ICON_KEY[g.kind]).setTint(g.base ? 0xffffff : g.slot === 'slam' ? g.tint : lerpTint(g.tint)).setVisible(true);
+    t.icon!.setTexture(ICON_KEY[g.kind]).setTint(g.base ? 0xffffff : g.slot === 'slam' || g.slot === 'skill' ? g.tint : lerpTint(g.tint)).setVisible(true);
     t.halo!.setTint(g.base ? 0xffb060 : g.tint).setScale(1.1 + tier * 0.35).setVisible(true);
   }
 
@@ -467,7 +482,7 @@ export class Pickups {
   /** Drops a piece of gear the hero does not hold, of one of these kinds, on the floor at (x, y). False if there is none to give. */
   dropGear(x: number, y: number, kinds: string[], bonus = 0, plain = false): boolean {
     const p = this.w.player;
-    const ids = Object.keys(GEAR).filter(id => kinds.includes(GEAR[id].kind) && (plain || !GEAR[id].base) && gearOpen(id) && id !== p.blade && id !== p.off && id !== p.slam);
+    const ids = Object.keys(GEAR).filter(id => kinds.includes(GEAR[id].kind) && (plain || !GEAR[id].base) && gearOpen(id) && id !== p.blade && id !== p.off && id !== p.slam && !p.skills.includes(id));
     if (!ids.length) return false;
     const id = pick(ids);
     const at = this.floorAt(x, y);
@@ -486,6 +501,7 @@ export class Pickups {
   /** What a chest or an elite gives when it gives gear: now and then a slam brand, else a blade, bow or shield. */
   dropLoot(x: number, y: number, bonus = 0): boolean {
     if (Math.random() < LOADOUT.brandChance && this.dropGear(x, y, ['slam'])) return true;
+    if (Math.random() < LOADOUT.skillChance && this.dropGear(x, y, ['grenade', 'deploy'], bonus)) return true;
     return this.dropGear(x, y, ['sword', 'bow', 'shield'], bonus);
   }
 
@@ -625,9 +641,10 @@ export class Pickups {
     } else if (t.kind === 'pedestal' || t.kind === 'loot') {
       if (!t.weapon) return;
       const g = GEAR[t.weapon];
-      const had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : p.off;
-      const hadTier = g.slot === 'main' ? p.bladeTier : g.slot === 'slam' ? 0 : p.offTier;
-      p.equip(t.weapon, t.tier);
+      const si = g.slot === 'skill' ? p.skillSlotFor(t.weapon) : 0;
+      const had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : g.slot === 'skill' ? p.skills[si] : p.off;
+      const hadTier = g.slot === 'main' ? p.bladeTier : g.slot === 'slam' ? 0 : g.slot === 'skill' ? p.skillTier[si] : p.offTier;
+      p.equip(t.weapon, t.tier, si);
       w.hud.toast(`${gearName(t.weapon, t.tier)}. ${g.blurb}`, 3.4);
       fx.ring(px, py - 20, 120, 0xffd9a0, 0.35, 0.8);
       fx.glow(px, py - 20, 2, 0xffb060, 0.4, 0.9);
@@ -936,7 +953,12 @@ export class Pickups {
       case 'loot':
         if (!t.weapon) return '';
         else {
-          const g = GEAR[t.weapon], had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : p.off;
+          const g = GEAR[t.weapon];
+          if (g.slot === 'skill') {
+            const si = p.skillSlotFor(t.weapon), had = p.skills[si], key = si ? 'E' : 'Q';
+            return `${had ? `Swap the ${GEAR[had].name} in ${key} for` : `Take into ${key}`} the ${gearName(t.weapon, t.tier)} (${g.stats.map(s => STAT[s].name).join(' or ')}): ${g.blurb}`;
+          }
+          const had = g.slot === 'main' ? p.blade : g.slot === 'slam' ? p.slam : p.off;
           return `${had ? 'Swap for' : 'Take'} the ${gearName(t.weapon, t.tier)} (${g.stats.map(s => STAT[s].name).join(' or ')}): ${g.blurb}`;
         }
       case 'chest': return t.item === 'cursed' ? 'Open the cursed chest (it will hurt)' : t.price ? `Open for ${t.price} embers` : t.item === 'speed' || t.item === 'streak' || t.item === 'flawless' ? 'Open the vault chest' : 'Open';

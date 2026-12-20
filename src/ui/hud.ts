@@ -2,10 +2,12 @@
 
 import type { Player } from '../game/player';
 import { GEAR, gearName } from '../game/gear';
+import { SKILL } from '../game/skills';
 import { STAT, STATS, Stat, hpGain, statMul } from '../game/stats';
 import { KNACKS } from '../game/perks';
 import { MARKS, META } from '../config';
 import { save } from '../game/save';
+import { clamp01 } from '../core/util';
 import { UNLOCKS } from '../game/unlocks';
 
 const ICON: Record<string, string> = {
@@ -14,6 +16,11 @@ const ICON: Record<string, string> = {
   gun: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16h34v7H20l-3 5h-6" fill="rgba(255,226,168,.25)"/><path d="M11 23c0 8-2 12-5 16h8c2-4 4-8 4-11"/><path d="M40 14v11"/></g></svg>',
   shield: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="6" width="26" height="36" rx="8" fill="rgba(255,226,168,.25)"/><path d="M11 18h26M11 30h26"/><path d="M24 21v6" stroke-width="3.4"/></g></svg>',
   cast: '<svg viewBox="0 0 48 48"><g fill="none" stroke="#ffe2a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8" fill="rgba(255,176,84,.45)"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>',
+};
+/** The skill slots' icons, drawn in the colour of what is in them. */
+const SKILL_ICON: Record<string, string> = {
+  grenade: '<svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="28" r="13" fill="rgba(255,255,255,.12)"/><path d="M22 15v-5c3-5 9-5 13-2"/><path d="M38 6l2-2M40 10h3M36 3V1" stroke-width="1.8"/></g></svg>',
+  deploy: '<svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="10" width="18" height="13" rx="3" fill="rgba(255,255,255,.12)"/><path d="M30 16h10M21 23 10 42M21 23l11 19M21 23v19"/></g></svg>',
 };
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 export const roman = (n: number) => ROMAN[Math.min(ROMAN.length - 1, Math.max(0, n))];
@@ -62,6 +69,8 @@ export class Hud {
   private depthEl!: HTMLElement;
   private depthLine!: HTMLElement;
   private screen: HTMLElement | null = null;
+  /** The Q and E slots: the slot, its icon, cooldown shade, seconds left, and its line in the kit list. */
+  private sk: { slot: HTMLElement; icon: HTMLElement; cd: HTMLElement; secs: HTMLElement; name: HTMLElement; id: string; cdq: number }[] = [];
   private last = { keys: -1, hp: -1, rally: -1, flasks: -1, maxFlasks: -1, shards: -1, ranged: '' as string, gear: '', stats: '', knacks: '', trial: '', boss: '', kindle: '', ammo: -1, foes: -1, prompt: '', cd: -1 };
   private toastT = 0;
   private promptWanted = '';
@@ -87,9 +96,11 @@ export class Hud {
       <div class="arms">
         <div class="slot"><kbd>LMB</kbd>${ICON.sword}</div>
         <div class="slot empty" data-slot><kbd>RMB</kbd><span data-icon>${ICON.bow}</span><div class="cd"></div><div class="ammo"></div></div>
-        <div class="kit"><div data-main></div><div data-off></div><div data-brand></div></div>
+        <div class="slot skill empty" data-sk="0"><kbd>Q</kbd><span data-icon>${SKILL_ICON.grenade}</span><div class="cd"></div><div class="secs"></div></div>
+        <div class="slot skill empty" data-sk="1"><kbd>E</kbd><span data-icon>${SKILL_ICON.deploy}</span><div class="cd"></div><div class="secs"></div></div>
+        <div class="kit"><div data-main></div><div data-off></div><div data-brand></div><div data-skn="0"></div><div data-skn="1"></div></div>
       </div>
-      <div class="prompt"><kbd>E</kbd><span></span></div>
+      <div class="prompt"><kbd>R</kbd><span></span></div>
       <div class="banner"><h2></h2><p></p></div>
       <div class="bossbar"><b></b><div class="track"><div class="lag"></div><div class="fill"></div><i></i></div></div>
       <div class="hints">
@@ -97,7 +108,8 @@ export class Hud {
         <div><kbd>Space</kbd> jump, again in the air</div>
         <div><kbd>Shift</kbd> roll through danger</div>
         <div><kbd>S</kbd>+<kbd>Space</kbd> drop, or slam from the air</div>
-        <div><kbd>Q</kbd> flask &nbsp; <kbd>E</kbd> use</div>
+        <div><kbd>F</kbd> flask &nbsp; <kbd>R</kbd> open, take</div>
+        <div><kbd>Q</kbd><kbd>E</kbd> skills &nbsp; <kbd>Tab</kbd> map</div>
       </div>
       <div class="vignette-hurt"></div>
       <div class="vignette-low"></div>
@@ -123,6 +135,10 @@ export class Hud {
     this.mainName = el('[data-main]', r);
     this.brandName = el('[data-brand]', r);
     this.slotCd = el('.cd', this.slot);
+    for (const i of [0, 1]) {
+      const slot = el(`[data-sk="${i}"]`, r);
+      this.sk.push({ slot, icon: el('[data-icon]', slot), cd: el('.cd', slot), secs: el('.secs', slot), name: el(`[data-skn="${i}"]`, r), id: '?', cdq: -1 });
+    }
     this.slotAmmo = el('.ammo', this.slot);
     this.promptEl = el('.prompt', r);
     this.promptText = el('.prompt span', r);
@@ -195,7 +211,7 @@ export class Hud {
     if (p.flasks !== L.flasks || p.maxFlasks !== L.maxFlasks) {
       let h = '';
       for (let i = 0; i < p.maxFlasks; i++) h += `<div class="flask${i < p.flasks ? '' : ' empty'}"></div>`;
-      this.flasks.innerHTML = h + '<kbd>Q</kbd>';
+      this.flasks.innerHTML = h + '<kbd>F</kbd>';
       L.flasks = p.flasks;
       L.maxFlasks = p.maxFlasks;
     }
@@ -281,6 +297,36 @@ export class Hud {
         L.cd = cd;
       }
     }
+    // the skill slots
+    for (let i = 0; i < 2; i++) {
+      const s = this.sk[i], id = p.skills[i] ?? '', key = `${id}${p.skillTier[i]}|${L.stats}`;
+      if (key !== s.id) {
+        const was = s.id;
+        s.id = key;
+        s.slot.classList.toggle('empty', !id);
+        if (id) {
+          const g = GEAR[id], col = '#' + g.tint.toString(16).padStart(6, '0');
+          s.icon.innerHTML = SKILL_ICON[g.kind];
+          s.icon.style.color = col;
+          s.name.textContent = gearName(id, p.skillTier[i]);
+          s.name.style.setProperty('--c', col);
+          const mul = p.gearMul(id);
+          s.name.insertAdjacentHTML('beforeend', g.stats.map(st => `<i style="background:${STAT[st].css}"></i>`).join('') + (mul > 1.001 ? `<em>&times;${mul.toFixed(2)}</em>` : ''));
+          if (was !== '?' && was.split('|')[0] !== key.split('|')[0]) { s.slot.classList.remove('pulse'); void s.slot.offsetWidth; s.slot.classList.add('pulse'); }
+        } else { s.name.textContent = ''; s.icon.style.color = ''; }
+        s.cdq = -1;
+      }
+      if (id) {
+        const left = p.skillCd[i], full = SKILL[id].cd, q = Math.ceil(left * 10);
+        if (q !== s.cdq) {
+          s.cdq = q;
+          s.cd.style.height = `${clamp01(left / full) * 100}%`;
+          s.secs.textContent = left > 0 ? (left < 10 ? left.toFixed(1) : String(Math.ceil(left))) : '';
+          if (left <= 0 && q === 0 && s.slot.classList.contains('cooling')) { s.slot.classList.remove('pulse'); void s.slot.offsetWidth; s.slot.classList.add('pulse'); }
+          s.slot.classList.toggle('cooling', left > 0);
+        }
+      }
+    }
     // prompt
     if (this.toastT > 0) {
       this.toastT -= dt;
@@ -288,7 +334,7 @@ export class Hud {
     } else if (this.promptWanted !== L.prompt) {
       L.prompt = this.promptWanted;
       if (this.promptWanted) {
-        this.promptEl.firstElementChild!.textContent = 'E';
+        this.promptEl.firstElementChild!.textContent = 'R';
         (this.promptEl.firstElementChild as HTMLElement).style.display = '';
         this.promptText.textContent = this.promptWanted;
       }
@@ -388,7 +434,7 @@ export class Hud {
       <p class="sub">The keep fell in a night. Its fires did not.</p>
       <div class="keys">
         <div><kbd>A</kbd><kbd>D</kbd> Move</div><div><kbd>Space</kbd> Jump</div><div><kbd>Shift</kbd> Roll</div><div><kbd>W</kbd><kbd>S</kbd> Ladders</div>
-        <div><kbd>LMB</kbd> Sword</div><div><kbd>RMB</kbd> Off-hand</div><div><kbd>Q</kbd> Flask</div><div><kbd>E</kbd> Use</div>
+        <div><kbd>LMB</kbd> Sword</div><div><kbd>RMB</kbd> Off-hand</div><div><kbd>F</kbd> Flask</div><div><kbd>R</kbd> Open, take</div><div><kbd>Q</kbd><kbd>E</kbd> Skills</div><div><kbd>Tab</kbd> Map</div>
       </div>
       <p class="go">Press any key</p>
       ${this.kept()}
@@ -463,7 +509,7 @@ export class Hud {
       <h2>${head}</h2>
       <p class="sub">${sub}</p>
       <div class="cards${grid ? ' grid' : ''}">${html}</div>
-      <p class="go"><kbd>A</kbd><kbd>D</kbd>${grid ? '<kbd>W</kbd><kbd>S</kbd>' : ''} choose &nbsp; <kbd>E</kbd> take &nbsp; <kbd>Esc</kbd> ${leave}</p>
+      <p class="go"><kbd>A</kbd><kbd>D</kbd>${grid ? '<kbd>W</kbd><kbd>S</kbd>' : ''} choose &nbsp; <kbd>R</kbd> take &nbsp; <kbd>Esc</kbd> ${leave}</p>
     </div>`, grid ? 'choice wide' : 'choice');
     this.choiceN = cards.length;
     this.choiceOff = cards.map(c => !!c.off);

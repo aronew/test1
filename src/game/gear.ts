@@ -23,11 +23,11 @@ export const TIER_MARK = ['', '+', '++'];
 export type GearRule = 'backstab' | 'reach' | 'venom' | 'slag' | 'twin' | 'pool' | 'thorns';
 
 export interface GearDef {
-  slot: 'main' | 'off' | 'slam';
+  slot: 'main' | 'off' | 'slam' | 'skill';
   /** The stats it follows: points in the higher of them multiply its damage. */
   stats: Stat[];
   /** Which weapon it handles like. */
-  kind: RangedKind | 'sword' | 'slam';
+  kind: RangedKind | 'sword' | 'slam' | 'grenade' | 'deploy';
   name: string;
   blurb: string;
   /** Damage against the plain piece of its kind. */
@@ -67,6 +67,20 @@ export const GEAR: Record<string, GearDef> = {
   // ---- slam brands
   slam_fire: { slot: 'slam', kind: 'slam', stats: ['grit'], name: 'Pyre Brand', blurb: 'Your slam leaves the floor burning.', dmg: 1, effect: 'burn', tint: 0xffb060 },
   slam_poison: { slot: 'slam', kind: 'slam', stats: ['grit'], name: 'Blight Brand', blurb: 'Your slam leaves a pool of poison.', dmg: 1, effect: 'poison', tint: 0x8dff9a },
+  // ---- grenades (Q or E; their numbers and cooldowns are in SKILL, skills.ts)
+  charge: { slot: 'skill', kind: 'grenade', stats: ['ire'], name: 'Cinder Charge', blurb: 'A fused lump of coal and powder. Bursts on whatever it hits. Back in 5 s.', dmg: 1, tint: 0xffb060 },
+  clutch: { slot: 'skill', kind: 'grenade', stats: ['ire', 'grit'], name: 'Scatter Clutch', blurb: 'Bursts, and throws five smaller charges that bounce where they will. Back in 16 s.', dmg: 1, tint: 0xffd27a },
+  tarpot: { slot: 'skill', kind: 'grenade', stats: ['ire'], name: 'Tar Pot', blurb: 'Shatters into burning tar that keeps the floor alight. Back in 12 s.', dmg: 1, effect: 'burn', tint: 0xff7a3a },
+  rotbulb: { slot: 'skill', kind: 'grenade', stats: ['guile'], name: 'Rot Bulb', blurb: 'Bursts into a spreading pool of poison. Back in 12 s.', dmg: 1, effect: 'poison', tint: 0x8dff9a },
+  clapper: { slot: 'skill', kind: 'grenade', stats: ['grit'], name: 'Clapper', blurb: 'A flash and a bang: every foe near it reels, stunned. Back in 14 s.', dmg: 1, tint: 0xf0f0ff },
+  lodestone: { slot: 'skill', kind: 'grenade', stats: ['grit', 'ire'], name: 'Lodestone', blurb: 'Drags every foe nearby in to it, then bursts. Back in 16 s.', dmg: 1, tint: 0xb48cff },
+  // ---- deployables
+  sentry: { slot: 'skill', kind: 'deploy', stats: ['guile'], name: 'Rivet Sentry', blurb: 'A little gun on three legs that shoots the nearest foe, for 10 s. Back in 14 s.', dmg: 1, tint: 0xcfe4ff },
+  brazier: { slot: 'skill', kind: 'deploy', stats: ['guile', 'ire'], name: 'Brazier', blurb: 'A pot of coals that spits fire at any foe close by, for 8 s. Back in 14 s.', dmg: 1, effect: 'burn', tint: 0xffa050 },
+  snare: { slot: 'skill', kind: 'deploy', stats: ['guile', 'grit'], name: 'Jaw Snare', blurb: 'Snaps shut on the first foe to step on it: held fast, bleeding, and open to harm. Back in 12 s.', dmg: 1, effect: 'bleed', tint: 0xff6a6a },
+  coil: { slot: 'skill', kind: 'deploy', stats: ['guile'], name: 'Arc Coil', blurb: 'Throws sparks at the nearest foe in reach, for 9 s. Back in 15 s.', dmg: 1, tint: 0x9ad8ff },
+  lantern: { slot: 'skill', kind: 'deploy', stats: ['grit'], name: 'Ward Lantern', blurb: 'A bright lamp for 20 s: it lights the room, and foes in its light take a quarter more harm. Back in 30 s.', dmg: 1, tint: 0xffe4b0 },
+  grinder: { slot: 'skill', kind: 'deploy', stats: ['ire', 'guile'], name: 'Grinder', blurb: 'A wheel of teeth that runs along the floor and back, cutting what it meets, for 8 s. Back in 14 s.', dmg: 1, effect: 'bleed', tint: 0xe0e6f0 },
 };
 
 export const gearName = (id: string, tier = 0) => GEAR[id].name + (TIER_MARK[tier] ? ' ' + TIER_MARK[tier] : '');

@@ -23,13 +23,14 @@ import { Enemy, makeEnemy, updateEnemies } from '../game/enemies';
 import { Clinker } from '../game/boss';
 import { Shots } from '../game/shots';
 import { Pools } from '../game/hazards';
+import { Skills } from '../game/skills';
 import type { Stat } from '../game/stats';
 import { Pickups } from '../game/pickups';
 import { Hud } from '../ui/hud';
 import type { World } from '../game/world';
 
 type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused' | 'choose';
-interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null; stats: Record<Stat, number>; slivers: number; knacks: string[]; kindling: number }
+interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null; skills: (string | null)[]; skillTier: number[]; stats: Record<Stat, number>; slivers: number; knacks: string[]; kindling: number }
 
 const params = new URLSearchParams(location.search);
 /** Where a run started from the address bar begins: a level, the rest stop after it, or the boss. */
@@ -172,6 +173,7 @@ export class GameScene extends Phaser.Scene {
       if (carry.off) w.player.equip(carry.off, carry.offTier);
       w.player.equip(carry.blade, carry.bladeTier);
       if (carry.slam) w.player.equip(carry.slam);
+      carry.skills.forEach((id, i) => { if (id) w.player.equip(id, carry.skillTier[i], i); });
       w.player.stats = { ...carry.stats };
       w.player.slivers = carry.slivers;
       w.player.knacks = carry.knacks.slice();
@@ -183,6 +185,7 @@ export class GameScene extends Phaser.Scene {
     w.enemies = level.mobs.map(m => m.kind === 'clinker' ? new Clinker(m, depth) : makeEnemy(m, depth));
     w.shots = new Shots(w);
     w.pools = new Pools(w);
+    w.skills = new Skills(w);
     w.pickups = new Pickups(w);
     w.pickups.onExit = () => this.descend();
     // a Mark stops the world while the hero chooses which stat it goes into; Esc leaves it lying there
@@ -235,6 +238,7 @@ export class GameScene extends Phaser.Scene {
     w.pickups.destroy();
     w.shots.destroy();
     w.pools.destroy();
+    w.skills.destroy();
     for (const e of w.enemies) e.destroy();
     w.player.destroy();
     w.fx.destroy();
@@ -348,6 +352,7 @@ export class GameScene extends Phaser.Scene {
     updateEnemies(w, dt);
     w.shots.update(dt);
     w.pools.update(dt);
+    w.skills.update(dt);
     w.pickups.update(dt);
     w.input.endStep();
   }
@@ -389,7 +394,7 @@ export class GameScene extends Phaser.Scene {
       if (inp.hit('restart') || (this.modeT > 1 && (inp.hit('jump') || inp.hit('interact')))) { w.hud.clearScreen(); this.restart(); return; }
     } else if (this.mode === 'descend') {
       if (this.modeT > 0.55) {
-        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, off: p.off, offTier: p.offTier, blade: p.blade, bladeTier: p.bladeTier, slam: p.slam, stats: { ...p.stats }, slivers: p.slivers, knacks: p.knacks.slice(), kindling: p.kindling };
+        const carry: Carry = { maxHp: p.maxHp, edge: p.edge, hp: Math.min(p.maxHp, p.hp + 25), flasks: p.flasks, maxFlasks: p.maxFlasks, shards: p.shards, off: p.off, offTier: p.offTier, blade: p.blade, bladeTier: p.bladeTier, slam: p.slam, skills: p.skills.slice(), skillTier: p.skillTier.slice(), stats: { ...p.stats }, slivers: p.slivers, knacks: p.knacks.slice(), kindling: p.kindling };
         // out of a level and into the rest stop after it, which remembers how the level went; out of that and one level down
         // and after every few levels a boss bars the way: level, rest stop, boss, rest stop, and only then down
         const L = w.level, due = bossDue(w.depthIndex);
@@ -438,6 +443,7 @@ export class GameScene extends Phaser.Scene {
     if (this.mode === 'title') for (const e of w.enemies) if (!e.dead && Math.abs(e.body.x - p.body.x) < 30) e.wake(w);
     w.shots.render();
     w.pools.render();
+    w.skills.render();
     w.pickups.render(animDt);
     const v = this.updateCamera(real);
     // what hangs in the district's air: dust, grit on the wind, sparks off the heat, slow motes, ash

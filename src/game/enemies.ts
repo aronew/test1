@@ -14,6 +14,9 @@ import { EFFECT, EFFECTS, Effect } from './gear';
 import type { Hit, HitResult, World } from './world';
 
 /** How far apart (cells) the hero's floor and a mob's may be for both to count as on one level. */
+/** How much harder a foe that is open to harm (exposedT) is hit. */
+const EXPOSED = 1.25;
+
 export const LEVEL_STEP = 1.1;
 
 export abstract class Enemy {
@@ -79,6 +82,10 @@ export abstract class Enemy {
   protected blocks(_hit: Hit): boolean { return false; }
   /** Held in the sigil's rift (seconds): it hangs where the cut caught it until the rift bursts. */
   pinT = 0;
+  /** Open to harm (seconds): a Ward Lantern's light or a Jaw Snare. Blows do EXPOSED times their damage. */
+  exposedT = 0;
+  /** A stun longer than its own (a Clapper's), in seconds; 0 for its own. */
+  private stunFor = 0;
   protected onBlock(_hit: Hit, _w: World) {}
 
   protected set(state: string) {
@@ -181,6 +188,15 @@ export abstract class Enemy {
     w.fx.impact(b.x * CELL, (b.y - b.h - 0.4) * CELL, 0, 0.8, 0xffe08a);
   }
 
+  /** Stunned for `secs` (a Clapper's flash): it reels where it stands. Bosses shrug it off. */
+  stun(secs: number, w: World) {
+    if (this.dead || this.boss) return;
+    this.stunFor = secs;
+    this.set('stun');
+    const b = this.body;
+    w.fx.impact(b.x * CELL, (b.y - b.h - 0.4) * CELL, 0, 0.6, 0xffe08a);
+  }
+
   /** Is this lasting effect on the mob right now? */
   has(kind: Effect): boolean { return this.ailT[kind] > 0; }
   stacks(kind: Effect): number { return this.ailT[kind] > 0 ? this.ailN[kind] : 0; }
@@ -244,7 +260,7 @@ export abstract class Enemy {
     const far = hit.kind !== 'sword' && hit.kind !== 'slam' && Math.hypot(b.x - p.body.x, b.y - p.body.y) > LONGSHOT_AT;
     const knack = (this.hp >= this.maxHp && p.has('first') ? KNACKS.first.n : 1) * (p.hp < p.maxHp * CORNERED_AT && p.has('cornered') ? KNACKS.cornered.n : 1)
       * (hit.kind === 'sword' && ailing && p.has('wounds') ? KNACKS.wounds.n : 1) * (far && p.has('longshot') ? KNACKS.longshot.n : 1);
-    const dmg = Math.max(1, Math.round(hit.dmg * (stunned ? 1.5 : 1) * knack));
+    const dmg = Math.max(1, Math.round(hit.dmg * (stunned ? 1.5 : 1) * knack * (this.exposedT > 0 ? EXPOSED : 1)));
     this.hp -= dmg;
     this.hpShow = 3;
     this.flash();
@@ -305,6 +321,7 @@ export abstract class Enemy {
     this.stateT += dt;
     this.cd -= dt;
     this.hpShow -= dt;
+    this.exposedT -= dt;
     if (this.ailT.bleed > 0 || this.ailT.poison > 0 || this.ailT.burn > 0) {
       this.ail(dt, w);
       if (this.dead) return;
@@ -322,7 +339,7 @@ export abstract class Enemy {
     } else if (this.state === 'stun') {
       b.vx = approach(b.vx, 0, 30 * dt);
       if (Math.random() < 0.2) w.fx.ember(b.x * CELL + rnd(-16, 16), (b.y - b.h - 0.2) * CELL, 0, -40, 0.5, 0xffe08a, 1.2);
-      if (this.stateT >= this.stunDur) this.set('chase');
+      if (this.stateT >= Math.max(this.stunDur, this.stunFor)) { this.stunFor = 0; this.set('chase'); }
     } else this.think(dt, w);
     if (!this.flying) b.vy += (GRAV - DRAG * b.vy) * dt;
     stepBody(w.level, b, dt);
