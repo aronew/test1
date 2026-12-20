@@ -23,18 +23,18 @@
   function rules(outline, canvas) {
     return [
       "STYLE AND TECHNICAL RULES (they apply to everything in this request)",
-      "Project: \"Emberwake\", an original 2D side-view roguelite action-platformer for the browser, set in a derelict deep-space station: rusted decks, overgrown heaths, drowned hollows and fens, lit by embers and ghost-light. These images become the game's animation frames of its hero, the Ghost Tech, so the technical rules matter as much as the look.",
+      "Project: \"Emberwake\", an original 2D side-view roguelite action-platformer for the browser, set in a derelict deep-space station: rusted decks, overgrown heaths, drowned hollows and fens, lit by embers and ghost-light. These images become the game's animation frames of its hero, the Cat, a sturdy black cat in an open wine-red robe, so the technical rules matter as much as the look.",
       "",
       "Look",
-      "- A detailed, hand-painted HD 2D illustration matching the attached design (image A) in every shape, colour and detail, but painted, NOT pixel art: smooth painted forms with soft shading and crisp edges, the cloth's folds and wear, the leather's scuffs, the metal's shine. No pixel grid, no blocky pixels, no dithering, no limited palette.",
-      "- A dark outline #190E1A round the whole figure and its main shapes, one even weight: " + outline + ".",
-      "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. She faces right in a three-quarter view, exactly as in attached image A: her body turned about halfway between a pure profile and facing the viewer, so the viewer sees her chest, both shoulders, both arms, both legs and both boots, while the hood and visor look ahead to the right. Keep that same turn in every frame unless a frame says she turns further toward or away from the viewer.",
+      "- A clean, hand-inked, cel-shaded 2D illustration matching the attached design (image A) in every shape, colour and detail: bold, even dark outlines, flat colour fills with one hard-edged shadow tone per colour and at most a small highlight, simple shapes that read at a small size. No soft gradients, airbrushing or texture. NOT pixel art: no pixel grid, no blocky pixels, no dithering.",
+      "- A dark outline #0E0D12 round the whole figure and its main shapes, one even weight: " + outline + ".",
+      "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. He faces right in a three-quarter view, exactly as in attached image A: his body turned about halfway between a pure profile and facing the viewer, so the viewer sees his chest and the gold ring, both shoulders, both arms, both legs and both feet, while the head looks ahead to the right. Keep that same turn in every frame unless a frame says he turns further toward or away from the viewer.",
       "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
-      "- Colours: her design's own. The magenta visor (#DC4BB3) is her one bright colour. Never use pure green #00FF00, pure red #FF0000 or pure blue #0000FF anywhere on her: the game reserves them as markers.",
+      "- Colours: his design's own: black fur, the wine-red robe (#852A37), the gold ring (#FAD75C) and the pale gold eyes. Never use pure green #00FF00, pure red #FF0000 or pure blue #0000FF anywhere on him: the game reserves them as markers.",
       "",
       "Canvas",
       "- Exact canvas: " + canvas + ".",
-      "- Background: fully transparent (alpha) PNG. Never paint a checkerboard, paper texture, white or a scene behind her. If transparency is impossible, use one flat pure blue #0000FF background with no gradient, noise, shadow or glow.",
+      "- Background: fully transparent (alpha) PNG. Never paint a checkerboard, paper texture, white or a scene behind him. If transparency is impossible, use one flat pure blue #0000FF background with no gradient, noise, shadow or glow.",
       "- No grid lines, frames, borders, labels, numbers, captions, swatches, logos, signatures or watermarks. No text of any kind.",
       "- No other characters, creatures or scenery."
     ].join("\n");
@@ -43,12 +43,12 @@
   var MOTION = [
     "THE MOTION STANDARD: TOP-TIER, VERY FLUID (this matters most: stiff sheets are rejected)",
     "- These frames play in order at 60 frames per second. The number before each frame is how many ticks (sixtieths of a second) it shows for.",
-    "- Every frame is a new drawing: no two frames on the sheet are copies, even in a held pose. In a hold something still moves: the breath, the cloak's hem, the fingers.",
-    "- In-betweens: each frame sits between its neighbours. Apart from the one smear frame, no part of her jumps more than about a quarter of her height from one frame to the next.",
+    "- Every frame is a new drawing: no two frames on the sheet are copies, even in a held pose. In a hold something still moves: the breath, the robe's hem, the tail's tip, an ear.",
+    "- In-betweens: each frame sits between its neighbours. Apart from the one smear frame, no part of him jumps more than about a quarter of his height from one frame to the next.",
     "- Ease in and out: frames bunch up where a motion starts and stops and spread out in its fast middle. In a strike the fastest frame is one deliberate painted smear of the blade and arm, part of the drawing, not a blur over everything.",
-    "- Overlap and follow-through: the long cloak, its ragged hem and the hood's peak lag one or two frames behind her body and overshoot when it stops. They are what makes her read as fluid at game size.",
-    "- Weight: she is light and quick, with real weight on landings and strikes. Squash on landings and impacts, stretch on take-offs and lunges, keeping the volume the same.",
-    "- Arcs: the hood, hands, feet and the blade's tip travel on curves, never in straight lines.",
+    "- Overlap and follow-through: the robe's hem, its wide sleeves and the tail lag one or two frames behind his body and overshoot when it stops; the ears flick a frame late on sharp moves. They are what makes him read as fluid at game size.",
+    "- Weight: he is stocky and grounded but quick: snappy on take-offs and turns, with heavy weight on landings and strikes. Squash on landings and impacts, stretch on take-offs and lunges, keeping the volume the same.",
+    "- Arcs: the head, paws, feet, the tail's tip and the blade's tip travel on curves, never in straight lines.",
     "- Legs: both legs read as two separate shapes in every frame. Never let one leg hide behind the other, even standing still.",
     "- Silhouette: every key pose reads if filled solid black.",
     "- Strikes have five phases: a wind-up that reads clearly (the clearest silhouette on the sheet), a smear on release, contact at full extension, an overshoot past balance, and a recovery.",
@@ -56,15 +56,15 @@
   ].join("\n");
 
   var STYLE_LOCK = [
-    "MATCH HER DESIGN",
-    "- Image A is canon: her shapes, proportions, colours and details exactly, and its pose is canon for her view and how she stands. When the approved model sheet H1 is attached, match it for her view and size.",
-    "- Paint her as an illustration, by hand, at full detail. Do not build her from vector shapes or repeated copies of one part, and never turn her into pixel art."
+    "MATCH HIS DESIGN",
+    "- Image A is canon: his shapes, proportions, colours and details exactly, and its pose is canon for his view and how he stands. When the approved model sheet H1 is attached, match it for his view and size.",
+    "- Draw him by hand in image A's inked, cel-shaded style. Do not build him from vector shapes or repeated copies of one part, never add soft painted shading, and never turn him into pixel art."
   ].join("\n");
 
   var FX_LOCK = [
     "EFFECTS RULES",
-    "- Paint every effect in white and pale grey (#FFFFFF to #C8CCD2) with soft, hand-painted edges, on a fully transparent canvas: the game tints and lights each one (each sword's own colour, magenta for her ghost-light).",
-    "- Graphic, hand-painted shapes with a soft falloff: not airbrushed clouds, not photographic light.",
+    "- Paint every effect as flat, graphic cel-style shapes in white and pale grey (#FFFFFF to #C8CCD2), with crisp edges and one paler inner tone, on a fully transparent canvas: the game tints and lights each one (each sword's own colour, gold for his ember-light).",
+    "- Bold, simple shapes like the hero's inked style: not airbrushed clouds, not photographic light.",
     "- Only the effect: no character, no weapon, no outlines, no background."
   ].join("\n");
 
@@ -72,8 +72,8 @@
     return [
       "SHEET RULES",
       "- Cells are " + card.cell + "×" + card.cell + " px: 4 columns × " + card.rows + " rows. One frame per cell, left to right, top to bottom, in the order listed.",
-      "- One fixed camera, the same scale in every cell. She faces RIGHT in every cell unless a frame says otherwise.",
-      "- " + WHO[card.who].place + ". Moves across the room show as poses, not as travel across the cell: the game moves her.",
+      "- One fixed camera, the same scale in every cell. He faces RIGHT in every cell unless a frame says otherwise.",
+      "- " + WHO[card.who].place + ". Moves across the room show as poses, not as travel across the cell: the game moves him.",
       "- Nothing crosses a cell edge; keep " + (card.cell >= 1024 ? 32 : 16) + " px clear."
     ].join("\n");
   }

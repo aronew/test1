@@ -12,8 +12,8 @@ stay here as the record of what was asked.
 for the pieces worth redoing.
 
 The hero has a prompt book of its own, [`hero-motion-book.html`](hero-motion-book.html): 33 copy-ready SOL prompts
-for the Ghost Tech, the design the hero is to be redrawn as, from her model sheet through every move, strike, weapon
-and effect. Open it in a browser. Its brief is [`hero.md`](hero.md); its cards are in `tools/book/hero_book_data.py`.
+for the Cat, the sturdy black cat in a wine-red robe the hero is to be redrawn as, from his model sheet through every
+move, strike, weapon and effect. Open it in a browser. Its brief is [`hero.md`](hero.md); its cards are in `tools/book/hero_book_data.py`.
 
 ## How to use a page
 

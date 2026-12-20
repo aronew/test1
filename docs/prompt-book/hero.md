@@ -1,4 +1,10 @@
-# The hero: Ghost Tech animation brief
+# The hero: animation brief
+
+> **The hero is now the Cat** (20 December 2026): a sturdy black cat in an open wine-red robe with a gold ring on his
+> chest, drawn hand-inked and cel-shaded, [`hero-attach/A-cat-wine-robe.webp`](hero-attach/A-cat-wine-robe.webp). The
+> prompt book describes him. This brief was written for the Ghost Tech, the first design: tested in the game she was
+> too slender to read at 82 px and her painted style did not fit the world. Read her character notes below as
+> history; the moves, timings and rules still apply to him.
 
 > **Use the prompt book now:** [`hero-motion-book.html`](hero-motion-book.html) has a copy-ready SOL prompt for every
 > sheet below, with its frames, ticks, canvas, the images to attach and fixes for when SOL falls short. Rebuild it with
