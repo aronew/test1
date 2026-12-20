@@ -1,8 +1,15 @@
 // Global constants. World space is pixels; gameplay logic is in cells (1 cell = CELL px).
 
 export const CELL = 48;
-/** Vertical size of the camera view, in cells. */
-export const VIEW_CELLS_H = 15.5;
+/** Vertical size of the camera view, in cells (it was 15.5 until the camera came in closer). */
+export const VIEW_CELLS_H = 13.5;
+/**
+ * A soft light that rides on every fighter (the hero and each foe), so they read in the dark corners of a room: the
+ * room's light map multiplies them like the walls, and this lifts them out of it without lighting the whole room.
+ * Radius in world px, centred `up` px above the feet; intensity on the light map's scale (the hero's wide carried
+ * light is 0.46). Set `on` false to go back to how it was.
+ */
+export const FIGHTER_LIGHT = { on: true, color: 0xffeede, hero: { r: 150, i: 0.5, up: 40 }, foe: { r: 160, i: 0.6 } };
 /** Fixed logic step (seconds). */
 export const STEP = 1 / 60;
 /** The internal render height is capped so post-processing stays cheap on 4K screens. */

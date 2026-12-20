@@ -1,7 +1,7 @@
 // The wanderer: movement, the three-stroke sword, the ranged off-hand, and the puppet that shows it all.
 
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT, RangedKind } from '../config';
+import { CELL, DEPTH, FIGHTER_LIGHT, LOADOUT, RangedKind } from '../config';
 import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, PartName, blendPose, copyPose } from '../render/rig';
@@ -1271,6 +1271,9 @@ export class Player {
     }
     // the hero carries a little light so the action is never lost in the dark
     w.lighting.add(x, y - 44, 400, 0xfff0dc, this.dead ? 0.22 : 0.46);
+    // and a tight one on his body, so he reads against a dark wall (FIGHTER_LIGHT)
+    const FL = FIGHTER_LIGHT;
+    if (FL.on && !this.dead) w.lighting.add(x, y - FL.hero.up, FL.hero.r, FL.color, FL.hero.i);
   }
 
   /** Shows the Cat or the old puppet. */

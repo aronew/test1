@@ -3,7 +3,7 @@
 
 import { CORNERED_AT, KNACKS, LONGSHOT_AT, TAILWIND_SECS } from './perks';
 import * as Phaser from 'phaser';
-import { CELL, DEPTH, LOADOUT, MARKS, META } from '../config';
+import { CELL, DEPTH, FIGHTER_LIGHT, LOADOUT, MARKS, META } from '../config';
 import { Level, MobSpawn } from '../level/Level';
 import { approach, clamp, clamp01, lerp, rnd, rndInt, TAU } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
@@ -334,6 +334,9 @@ export abstract class Enemy {
     this.animT += dt;
     const x = lerp(this.prevX, b.x, alpha) * CELL, y = lerp(this.prevY, b.y, alpha) * CELL;
     this.draw(dt, x, y, w);
+    // a soft light on its body, so it reads in the dark (FIGHTER_LIGHT), as big as it is
+    const FL = FIGHTER_LIGHT;
+    if (FL.on) w.lighting.add(x, y - b.h * CELL * 0.5, FL.foe.r * Math.max(1, b.h / 1.9), FL.color, FL.foe.i);
     const show = !this.boss && this.hpShow > 0 && this.hp < this.maxHp;
     if (this.hpBg && this.hpFill) {
       this.hpBg.setVisible(show);
