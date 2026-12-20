@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ghost Tech's Motion Book</title>
+<meta name="claude:search" content="A prompt book for painting the hero of a side-view action-platformer: a hooded, cloaked figure with a magenta visor. Each card holds a copy-ready image prompt for one animation sheet (idle, run, jump, roll, strikes, aiming, death), with its frame timings, canvas size and the images to attach, and a Done tick. Like an animation production bible or a shot list for sprite sheets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+
+/* The Emberwake prompt books.
+   Layout: a working manual. Sticky control bar, a contents rail on wide screens,
+   one reading column of rules and specs, and prompt cards you copy from.
+   Palette: the game's own: station dark, the hero's plum, ghost-light cyan, ember amber. */
+:root {
+  color-scheme: dark;
+  --bg: #120f17;
+  --panel: #1a1622;
+  --panel-2: #241d2d;
+  --line: #3a2f44;
+  --fg: #efe5da;
+  --muted: #b3a5ad;
+  --accent: #8ff5dc;
+  --accent-ink: #120f17;
+  --brass: #ffb65a;
+  --red: #ff8a70;
+  --code: #0c0a10;
+  --font-display: "Marcellus", "Cormorant Garamond", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+    --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+    --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+  --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+  --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { text-wrap: balance; font-weight: 400; margin: 0; }
+h1 { font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: 0.01em; }
+h2 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; }
+h3 { font-family: var(--font-body); font-weight: 600; font-size: 1.08rem; }
+p { margin: 0; max-width: 68ch; }
+code, kbd { font-family: var(--font-mono); font-size: 0.88em; background: var(--panel-2); padding: 0.05em 0.35em; border-radius: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+
+.page { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 40px; padding-block: 28px 80px; }
+@media (min-width: 1100px) { .page { grid-template-columns: 210px minmax(0, 1fr); } }
+.rail { display: none; }
+@media (min-width: 1100px) {
+  .rail { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 96px); align-self: start; }
+  .rail nav { display: grid; gap: 2px; font-size: 0.9rem; }
+  .rail a { color: var(--muted); text-decoration: none; padding: 4px 10px; border-left: 2px solid var(--line); }
+  .rail a:hover { color: var(--fg); border-left-color: var(--accent); }
+  .rail .group { margin-top: 12px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); padding-left: 12px; }
+}
+main { min-width: 0; display: grid; gap: 64px; }
+section { display: grid; gap: 20px; scroll-margin-top: 110px; }
+.lede { font-size: 1.12rem; color: var(--muted); }
+
+.hero { display: grid; gap: 14px; padding-block: 12px 4px; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+
+.controls {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 10px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.controls .inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.controls .title { font-family: var(--font-display); font-size: 1.15rem; margin-right: auto; }
+.field { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.84rem; color: var(--fg); background: transparent; border: 0; padding: 5px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.progress { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+ol.steps li { counter-increment: step; display: grid; grid-template-columns: 2.2rem 1fr; gap: 10px; align-items: start; }
+ol.steps li::before { content: counter(step); font-family: var(--font-display); font-size: 1.3rem; color: var(--accent); line-height: 1.3; text-align: right; }
+ol.steps li > div { min-width: 0; }
+
+.note { border-left: 3px solid var(--brass); padding: 10px 14px; background: var(--panel); border-radius: 0 6px 6px 0; max-width: 72ch; }
+.note.warn { border-left-color: var(--red); }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); font-weight: 500; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td code { white-space: nowrap; }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.swatch { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; font-size: 0.84rem; }
+.swatch i { width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+.swatch b { font-weight: 500; display: block; }
+.swatch span { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); }
+
+.cols { display: grid; gap: 24px; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.figure { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.figure svg { width: 100%; height: auto; display: block; }
+.figure figcaption { font-size: 0.84rem; color: var(--muted); }
+svg .ln { stroke: var(--muted); }
+svg .acc { stroke: var(--accent); }
+svg .accf { fill: var(--accent); }
+svg .redl { stroke: var(--red); }
+svg .txt { fill: var(--fg); font-family: var(--font-mono); font-size: 11px; }
+svg .txt-m { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+
+.refs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: grid; }
+.ref img { aspect-ratio: 16 / 10; object-fit: cover; width: 100%; background: var(--code); }
+.ref div { padding: 10px 12px; display: grid; gap: 2px; font-size: 0.86rem; }
+.ref span { color: var(--muted); font-size: 0.8rem; }
+
+.cards { display: grid; gap: 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.card.is-done { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-ink); background: var(--brass); padding: 1px 8px; border-radius: 999px; }
+.card-head h3 { margin-right: auto; }
+.done { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+.done input { accent-color: var(--accent); width: 16px; height: 16px; }
+.card .about { color: var(--muted); font-size: 0.93rem; }
+dl.spec { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 0.88rem; }
+dl.spec dt { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); padding-top: 3px; }
+dl.spec dd { margin: 0; min-width: 0; }
+@media (max-width: 520px) { dl.spec { grid-template-columns: 1fr; } dl.spec dd { margin-bottom: 6px; } }
+.anims { display: flex; flex-wrap: wrap; gap: 6px; }
+.anim { font-family: var(--font-mono); font-size: 0.76rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--panel-2); white-space: nowrap; }
+.prompt { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
+.prompt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: var(--panel-2); font-size: 0.82rem; color: var(--muted); }
+.prompt-bar strong { color: var(--fg); font-weight: 600; margin-right: auto; }
+.copy { font: inherit; font-size: 0.84rem; font-weight: 600; color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.copy:hover { filter: brightness(1.06); }
+.copy.copied { background: var(--brass); }
+pre { margin: 0; padding: 14px 16px; background: var(--code); font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto; }
+details.full summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); }
+details.full pre { max-height: 360px; border-top: 1px solid var(--line); }
+
+ul.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; max-width: 78ch; }
+ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; border: 2px solid var(--accent); border-radius: 3px; }
+.kv { display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+.shots { display: grid; gap: 16px; }
+.shot { position: relative; margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code); }
+.shot img { display: block; width: 100%; height: auto; }
+.pin { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-mono); font-size: 0.72rem; line-height: 1; font-weight: 500; text-decoration: none; color: #120f17; background: #8ff5dc; border: 2px solid #190e1a; border-radius: 999px; padding: 3px 6px; white-space: nowrap; }
+.pin:hover { background: #fff; }
+.pin.hero { background: #dc4bb3; }
+@media (max-width: 620px) { .pin { font-size: 0.56rem; padding: 2px 3px; border-width: 1px; } }
+.group-head { display: grid; gap: 6px; }
+.status { font-family: var(--font-mono); font-size: 0.74rem; white-space: nowrap; }
+.status.need { color: var(--red); }
+.status.ok { color: var(--accent); }
+.status.code { color: var(--muted); }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); background: var(--panel-2); border-radius: 6px; padding: 4px 10px 4px 4px; text-decoration: none; }
+.thumb img { width: 44px; height: 30px; object-fit: cover; border-radius: 3px; background: #fff; display: block; }
+.thumb b { color: var(--fg); font-weight: 600; }
+.guide { background: var(--panel-2); border-radius: 8px; padding: 10px; display: grid; gap: 6px; max-width: 460px; font-size: 0.8rem; color: var(--muted); }
+.guide img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.pack img { aspect-ratio: 2 / 1; }
+.pilot { border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; background: var(--panel); }
+.pilot strong { color: var(--accent); font-weight: 600; }
+
+/* The designs are portraits: show them whole in the image pack. */
+.pack img { aspect-ratio: 4 / 3; object-fit: contain; background: var(--panel-2); }
+</style>
+</head>
+<body>
+<div class="controls" role="region" aria-label="Prompt options">
+  <div class="inner">
+    <span class="title">The Ghost Tech's Motion Book</span>
+    <label class="field" for="include-rules"><input type="checkbox" id="include-rules" checked> Copy shared rules with each prompt</label>
+    <span class="progress" id="progress">0 of 33 done</span>
+  </div>
+</div>
+
+<div class="page">
+  <aside class="rail" aria-label="Contents">
+    <nav>
+      <span class="group">Start</span>
+      <a href="#bar">The direction</a>
+      <a href="#cards-table">The cards</a>
+      <a href="#motion">The motion standard</a>
+      <a href="#game">What the game adds</a>
+      <a href="#workflow">How to use this book</a>
+      <a href="#pack">Images to attach</a>
+      <span class="group">Prompts</span>
+      <a href="#keys">The model sheet and the key poses</a>
+      <a href="#move">Movement</a>
+      <a href="#swords">Strikes</a>
+      <a href="#offhand">Bow, gun, sigil and shield</a>
+      <a href="#weapons">The weapons</a>
+      <a href="#fx">Trails and ghost-light</a>
+      <span class="group">Finish</span>
+      <a href="#checks">Check every result</a>
+      <a href="#fixes">If SOL falls short</a>
+      <a href="#after">What happens next</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">Emberwake · art production · the hero</span>
+      <h1>The Ghost Tech's Motion</h1>
+      <p class="lede">Your Ghost Tech becomes the hero: painted at full detail, not pixel art, and animated with enough drawings that everything she does (running, jumping, rolling, falling, landing, climbing, striking, getting hurt, dying) feels top tier. She moves empty-handed; a weapon appears only for the move that uses it. 33 copy-ready prompts for GPT-6 SOL.</p>
+      <div class="meta"><span>33 sheets</span><span>512-px cells, 0.41 in game</span><span>60 fps ticks</span><span>20 December 2026</span></div>
+    </header>
+
+    <section id="bar">
+      <span class="eyebrow">Start</span>
+      <h2>The direction</h2>
+      <p>Your notes, December 2026:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>What</th><th>Now</th><th>With this book</th></tr></thead>
+        <tbody>
+          <tr><td>The hero</td><td>A small figure drawn by the game's code</td><td>Your Ghost Tech design, painted, at the same size on screen (82 px tall)</td></tr>
+          <tr><td>The look</td><td>Flat shapes</td><td>A detailed hand-painted illustration, not pixel art: the cloak's folds, the leather, the skeletal hand, the visor's shine</td></tr>
+          <tr><td>The motion</td><td>A few poses bent by code</td><td>12 to 16 drawings for every move, timed to the sixtieth of a second, with the cloak lagging and overshooting</td></tr>
+          <tr><td>Weapons</td><td>The sword always in her hand</td><td>Empty-handed until she strikes, shoots, casts or guards; the weapon forms out of ghost-light and fades after</td></tr>
+          <tr><td>Aiming</td><td>She keeps moving while she uses the bow, gun, sigil and shield</td><td>The same: her upper body is drawn on its own and laid over her legs</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">The strikes keep the game's timing, so the combat's feel does not change: strike 1 is 20 ticks and lands on tick 3, strike 2 is 22 and lands on tick 4, strike 3 is 37 and lands on tick 9; the roll is 24 ticks, a hurt 15, the flask 37. More drawings in the same ticks make a move more fluid without making it slower.</p>
+    </section>
+
+    <section id="cards-table">
+      <span class="eyebrow">Start</span>
+      <h2>The cards</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Card</th><th>What</th><th>Size</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#H1"><code>H1</code></a></td><td>Model sheet: the Ghost Tech in strict side view</td><td>8 views, reference</td><td>First</td></tr>
+          <tr><td><a href="#H2"><code>H2</code></a></td><td>Key poses: the moves that matter most</td><td>8 views, reference</td><td></td></tr>
+          <tr><td><a href="#H3"><code>H3</code></a></td><td>Idle (loop): breathing, alive</td><td>16 drawings, 128 ticks</td><td></td></tr>
+          <tr><td><a href="#H4"><code>H4</code></a></td><td>Idle break: looking back, the hand</td><td>16 drawings, 128 ticks</td><td></td></tr>
+          <tr><td><a href="#H5"><code>H5</code></a></td><td>Walk (loop): when she aims</td><td>16 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#H6"><code>H6</code></a></td><td>Run (loop): fast and light</td><td>16 drawings, 32 ticks</td><td></td></tr>
+          <tr><td><a href="#H7"><code>H7</code></a></td><td>Run start, skid stop and turn</td><td>16 drawings, 42 ticks</td><td></td></tr>
+          <tr><td><a href="#H8"><code>H8</code></a></td><td>Jump: take-off, rise, top, fall and landing</td><td>16 drawings, 52 ticks</td><td></td></tr>
+          <tr><td><a href="#H9"><code>H9</code></a></td><td>Air jump and air dash</td><td>16 drawings, 36 ticks</td><td></td></tr>
+          <tr><td><a href="#H10"><code>H10</code></a></td><td>Hard landing</td><td>12 drawings, 24 ticks</td><td></td></tr>
+          <tr><td><a href="#H11"><code>H11</code></a></td><td>Roll: the dodge</td><td>16 drawings, 24 ticks</td><td></td></tr>
+          <tr><td><a href="#H12"><code>H12</code></a></td><td>Ladder climb (loop)</td><td>12 drawings, 36 ticks</td><td></td></tr>
+          <tr><td><a href="#H13"><code>H13</code></a></td><td>Onto a ladder, over its top, and the ledge pull-up</td><td>16 drawings, 45 ticks</td><td></td></tr>
+          <tr><td><a href="#H14"><code>H14</code></a></td><td>Hurt and the big hit</td><td>16 drawings, 42 ticks</td><td></td></tr>
+          <tr><td><a href="#H15"><code>H15</code></a></td><td>Death</td><td>16 drawings, 96 ticks</td><td></td></tr>
+          <tr><td><a href="#H16"><code>H16</code></a></td><td>Drinking the flask</td><td>16 drawings, 37 ticks</td><td></td></tr>
+          <tr><td><a href="#H17"><code>H17</code></a></td><td>Strike 1: high to low</td><td>12 drawings, 20 ticks</td><td></td></tr>
+          <tr><td><a href="#H18"><code>H18</code></a></td><td>Strike 2: the backhand, low to high</td><td>12 drawings, 22 ticks</td><td></td></tr>
+          <tr><td><a href="#H19"><code>H19</code></a></td><td>Strike 3: the overhead chop</td><td>16 drawings, 37 ticks</td><td></td></tr>
+          <tr><td><a href="#H20"><code>H20</code></a></td><td>Air strikes 1 and 2</td><td>16 drawings, 42 ticks</td><td></td></tr>
+          <tr><td><a href="#H21"><code>H21</code></a></td><td>Air strike 3</td><td>12 drawings, 37 ticks</td><td></td></tr>
+          <tr><td><a href="#H22"><code>H22</code></a></td><td>The slam</td><td>16 drawings, 41 ticks</td><td></td></tr>
+          <tr><td><a href="#H23"><code>H23</code></a></td><td>Into and out of the strikes</td><td>16 drawings, 33 ticks</td><td></td></tr>
+          <tr><td><a href="#H24"><code>H24</code></a></td><td>Bow: draw, hold and loose</td><td>16 drawings, 79 ticks</td><td></td></tr>
+          <tr><td><a href="#H25"><code>H25</code></a></td><td>Bow: aiming up and down</td><td>8 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#H26"><code>H26</code></a></td><td>Gun: the shot, level, up and down</td><td>16 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#H27"><code>H27</code></a></td><td>Sigil: the cast, level, up and down</td><td>16 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#H28"><code>H28</code></a></td><td>Shield: raise, guard, parry and lower</td><td>16 drawings, 60 ticks</td><td></td></tr>
+          <tr><td><a href="#W1"><code>W1</code></a></td><td>The swords</td><td>6 images</td><td></td></tr>
+          <tr><td><a href="#W2"><code>W2</code></a></td><td>The bows, guns and shields</td><td>8 images</td><td></td></tr>
+          <tr><td><a href="#W3"><code>W3</code></a></td><td>The sigils and the flask</td><td>4 images</td><td></td></tr>
+          <tr><td><a href="#X1"><code>X1</code></a></td><td>Trails for the strikes</td><td>12 cells</td><td></td></tr>
+          <tr><td><a href="#X2"><code>X2</code></a></td><td>Ghost-light: a weapon forming and fading</td><td>8 cells</td><td></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="motion">
+      <span class="eyebrow">Start</span>
+      <h2>The motion standard</h2>
+      <p>Every animation card copies these rules into its prompt.</p>
+      <ol class="steps">
+        <li><div><strong>Twelve to sixteen drawings for every move.</strong> Every frame is a new drawing; no two are copies, even in a hold.</div></li>
+        <li><div><strong>In-betweens.</strong> Each frame sits between its neighbours. Apart from the one smear frame, nothing jumps more than about a quarter of her height from one frame to the next.</div></li>
+        <li><div><strong>Ease in and out.</strong> Frames bunch up where a motion starts and stops and spread out in its fast middle. A strike's fastest frame is one painted smear.</div></li>
+        <li><div><strong>The cloak.</strong> Her long cloak and the hood's peak lag one or two frames behind her and overshoot when she stops. At game size they are what makes her read as fluid.</div></li>
+        <li><div><strong>Weight.</strong> Squash on landings and impacts, stretch on take-offs and lunges, keeping the volume the same.</div></li>
+        <li><div><strong>One arc per strike.</strong> The blade's tip travels on one continuous curve around her shoulder, named in clock directions on every frame, and each strike's settle is the next one's start.</div></li>
+      </ol>
+    </section>
+
+    <section id="game">
+      <span class="eyebrow">Start</span>
+      <h2>What the game adds</h2>
+      <p>Keep these out of the drawings.</p>
+      <div class="cols">
+        <div class="kv"><h3>The weapons</h3><ul class="checks">
+          <li>The game finds the green stand-in blade in each strike frame, measures its grip and tip, and draws the sword she has along it, in front of her or behind as drawn.</li>
+          <li>The off-hand sheets are laid over her legs at the belt and turned to the aim; the other bows, guns and shields are tinted from the first.</li>
+          <li>A weapon forms out of magenta ghost-light as it appears and fades back into it after (X2).</li>
+        </ul></div>
+        <div class="kv"><h3>Light and feel</h3><ul class="checks">
+          <li>The trails (X1) play over the smear and contact frames, tinted per sword.</li>
+          <li>The visor's glow, the station's lights, hit sparks, the camera's kick and hit-stop are the game's.</li>
+          <li>The game plays the walk and run at her real speed, and the rise and fall of the jump by her speed in the air.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <span class="eyebrow">Start</span>
+      <h2>How to use this book</h2>
+      <div class="pilot">
+        <strong>Start with H1, then H2, then H3, H6 and H17.</strong>
+        <p>H1 turns your design into her side view at the game's size: approve it first, since every other card attaches it. H2 locks how she moves. Then the idle and the run (H3, H6), which are on screen most, and strike 1 (H17) as the pilot for the stand-in blade: if it reads, the other strikes follow from it. Make the weapon sheets W1 to W3 before the off-hand cards, which attach them. The rest in any order.</p>
+      </div>
+      <ol class="steps">
+        <li><div><strong>Attach the images each card lists</strong>: A and B are in <code>docs/prompt-book/hero-attach/</code>, with each approved sheet the card names.</div></li>
+        <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules and the motion standard, unless you untick the box at the top.</div></li>
+        <li><div><strong>Check the result</strong> against <a href="#checks">the checklist</a>, above all by flipping through the frames quickly. If it jumps, freezes or drifts, use the fixes in <a href="#fixes">If SOL falls short</a>.</div></li>
+        <li><div><strong>Save it under the card's file name and hand it to me.</strong> I cut, ground and time it in the game.</div></li>
+        <li><div><strong>Tick it done.</strong> Ticks are saved in this browser only.</div></li>
+      </ol>
+      <p class="note"><strong>Sheet sizes.</strong> Eight-frame sheets are 2048 × 1024 px (4 × 2 cells), twelve-frame sheets 2048 × 1536 px (4 × 3), sixteen-frame sheets 2048 × 2048 px (4 × 4). If SOL cannot make a size, each card says how to split it; save the parts with <code>_a</code> and <code>_b</code> on the end of the file name, and I join them. In every cell she stands about 200 px tall with her boot soles on y = 430, so she is shown at 0.41 in the game.</p>
+    </section>
+
+    <section id="pack">
+      <span class="eyebrow">Start</span>
+      <h2>Images to attach</h2>
+      <p>Both are your designs, in <code>docs/prompt-book/hero-attach/</code>. Image B shows the cleaver; every animation card tells SOL to leave weapons out.</p>
+      <div class="refs pack" id="pack-list"></div>
+    </section>
+
+    <section id="keys" class="group-section">
+      <span class="eyebrow">Prompts · First</span>
+      <h2>The model sheet and the key poses</h2>
+      <p>Two sheets that turn your three-quarter design into the strict side view the game needs and lock how she moves. Approve H1 first, then H2: every other card attaches them.</p>
+      <div class="cards" id="cards-keys"></div>
+    </section>
+
+    <section id="move" class="group-section">
+      <span class="eyebrow">Prompts · Empty-handed</span>
+      <h2>Movement</h2>
+      <p>Everything she does without a weapon: the idle, the walk, the run, starting, stopping and turning, the jump, the air jump and dash, landings, the roll, the ladder and the ledge, getting hurt, death and the flask.</p>
+      <div class="cards" id="cards-move"></div>
+    </section>
+
+    <section id="swords" class="group-section">
+      <span class="eyebrow">Prompts · The stand-in blade</span>
+      <h2>Strikes</h2>
+      <p>One set of strikes for every sword. She holds a flat green stand-in bar; the game measures it in each frame and puts whichever sword she has in its place, in front of or behind her as drawn. Each strike starts from the last one's settle, so the string flows.</p>
+      <div class="cards" id="cards-swords"></div>
+    </section>
+
+    <section id="offhand" class="group-section">
+      <span class="eyebrow">Prompts · From the belt up</span>
+      <h2>Bow, gun, sigil and shield</h2>
+      <p>She keeps moving while she aims, as the game plays now: these are drawn from the belt up and laid over her walk, run or jump. The game turns each one to the aim.</p>
+      <div class="cards" id="cards-offhand"></div>
+    </section>
+
+    <section id="weapons" class="group-section">
+      <span class="eyebrow">Prompts · The arms</span>
+      <h2>The weapons</h2>
+      <p>Every weapon as a flat image, once. They appear in her hand only while she uses them, and each also serves as its pickup and icon.</p>
+      <div class="cards" id="cards-weapons"></div>
+    </section>
+
+    <section id="fx" class="group-section">
+      <span class="eyebrow">Prompts · Effects</span>
+      <h2>Trails and ghost-light</h2>
+      <p>Painted in white for the game to tint and light.</p>
+      <div class="cards" id="cards-fx"></div>
+    </section>
+
+    <section id="checks">
+      <span class="eyebrow">Finish</span>
+      <h2>Check every result</h2>
+      <div class="cols">
+        <div class="kv"><h3>Flip through it</h3><ul class="checks">
+          <li>Play the frames in order, fast. Nothing jumps, pops or freezes.</li>
+          <li>Count the drawings: as many as the card lists, and no two the same.</li>
+          <li>Loops run from the last frame back to the first without a hitch.</li>
+          <li>The cloak lags behind her and settles after she stops.</li>
+        </ul></div>
+        <div class="kv"><h3>Same character</h3><ul class="checks">
+          <li>Painted, not pixel art; the same size, colours and details in every cell as H1.</li>
+          <li>No face or hair in the hood: only the magenta visor.</li>
+          <li>The boot soles on the same line (y = 430) in every grounded frame, the body in the middle of the cell.</li>
+        </ul></div>
+        <div class="kv"><h3>The weapons</h3><ul class="checks">
+          <li>No weapon anywhere in H1 and H3 to H16.</li>
+          <li>In the strikes: the green stand-in bar in every frame, straight, the same length, in her skeletal hand, following the card's clock directions.</li>
+          <li>The off-hand sheets stop at the belt, with the belt level at y = 330.</li>
+        </ul></div>
+        <div class="kv"><h3>No painted light</h3><ul class="checks">
+          <li>No glow, sparks, trails or speed lines in her frames.</li>
+          <li>The trails and ghost-light (X1, X2) are white on transparency, with nothing else in the cells.</li>
+          <li>The weapons' glowing parts are pure white.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section id="fixes">
+      <span class="eyebrow">Finish</span>
+      <h2>If SOL falls short</h2>
+      <p>Copy a fix into the same SOL conversation, with the sheet it made.</p>
+      <div class="cards" id="fix-list"></div>
+    </section>
+
+    <section id="after">
+      <span class="eyebrow">Finish</span>
+      <h2>What happens next</h2>
+      <ol class="steps">
+        <li><div><strong>I check each sheet</strong> against its card and these checks, and join any split sheets.</div></li>
+        <li><div><strong>I cut it into the game</strong>: a tool slices the cells, removes the background, puts her feet on the ground line and scales her to 82 px, and finds the stand-in blade's grip and tip in every strike frame.</div></li>
+        <li><div><strong>I swap the hero over</strong>: her drawn frames replace the code-drawn figure, each move at its card's timing, the sword drawn along the stand-in's line, the off-hand sheets laid over her legs, the ghost-light where a weapon appears. The old figure stays behind a switch, so it can come back if you prefer it.</div></li>
+        <li><div><strong>You play it</strong> and we tune the feel.</div></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var state = { rules: true, done: {} };
+  try {
+    var saved = JSON.parse(localStorage.getItem("emberwake-hero-motion-book") || "{}");
+    if (typeof saved.rules === "boolean") state.rules = saved.rules;
+    if (saved.done && typeof saved.done === "object") state.done = saved.done;
+  } catch (e) { /* storage unavailable: defaults */ }
+  function save() {
+    try { localStorage.setItem("emberwake-hero-motion-book", JSON.stringify(state)); } catch (e) { /* not saved */ }
+  }
+
+  var PACK = [
+ [
+  "A",
+  "hero-attach/A-ghost-tech.webp",
+  "The Ghost Tech, unarmed",
+  "Your design, and canon for all of her: hood, visor, cloak, suit, straps, the skeletal hand and the boots. Every card."
+ ],
+ [
+  "B",
+  "hero-attach/B-ghost-tech-cleaver.webp",
+  "The Ghost Tech with her cleaver",
+  "The same design holding the Wakeblade. For H1 and the weapons cards only: the animation cards leave the weapon out."
+ ]
+];
+  var NAMES = {
+ "A": "A: the creative lead's design of the Ghost Tech, unarmed (canon for all of her)",
+ "B": "B: the same design holding her cleaver, the Wakeblade (for the weapon's look only)"
+};
+  var WHO = {
+ "hero": {
+  "text": [
+   "THE CHARACTER: THE GHOST TECH (match attached image A for her whole design: shapes, proportions, colours and details; image B shows the same design holding her cleaver. When the approved model sheet H1 is attached, match it exactly)",
+   "- A tall, slender woman, a ghost technician: lean and long-legged, quiet and precise in how she moves, light on her feet but with real weight when she lands or strikes.",
+   "- Size: about 200 px tall from the boot soles to the top of the hood when standing upright, at this cell size. The same size in every cell.",
+   "- Hood: a deep, pointed hood of worn charcoal-plum cloth (#634B5A, shadow #4A3545, a few paler worn patches), its peak standing up and back. Inside it there is no face: a smooth, glossy magenta visor (#DC4BB3, darker edge #683E51, one small pale highlight) on a dark, faceless head. The visor is the one bright thing on her.",
+   "- Cloak: a heavy, worn cream cloth (#DDB29D, folds #AE8682, deep folds #8B6368), wrapped as a thick cowl around her neck and over her shoulders, then hanging long down her back to below the knee. Its hem is ragged and torn, with metal grommets along the edge, and its lining shows a faint magenta-plum (#683E51). It is the part of her that moves most: it trails, swings, lifts and settles after every move.",
+   "- Body: a fitted charcoal-plum body suit (#4D3D4D, darks #312130) with panel seams down the arms and legs.",
+   "- Straps: brown leather straps with brass buckles across the chest and over one shoulder, a belt at the waist with two leather pouches on the hip, a strap around each thigh, dark cuffs at the wrists.",
+   "- Hands: her near hand (the one toward the viewer) is a skeletal metal hand, bare steel finger bones (#B8B0B8 with dark joints) below a dark wrist cuff. Her far hand is a dark gloved hand.",
+   "- Boots: heavy charcoal-plum combat boots with thick treaded soles and a strap and buckle at the ankle.",
+   "- NO WEAPON: in this sheet she carries nothing. Both hands are empty. No sword, no bow, no gun, nothing on her back or belt.",
+   "- Never: a face, a mouth, hair or skin showing, a different cloak colour, a weapon on her back or belt, a sheath, pixel art, a pixel grid or dithering."
+  ],
+  "place": "The point between her feet when standing is at x = 256, y = 430 in every cell, and her boot soles rest on that line; her body stays centred on x = 256"
+ },
+ "striker": {
+  "text": [
+   "THE CHARACTER: THE GHOST TECH (match attached image A for her whole design; when the approved model sheet H1 is attached, match it exactly)",
+   "- A tall, slender woman, a ghost technician: lean and long-legged, quiet and precise in how she moves, light on her feet but with real weight when she lands or strikes.",
+   "- Size: about 200 px tall from the boot soles to the top of the hood when standing upright, at this cell size. The same size in every cell.",
+   "- Hood: a deep, pointed hood of worn charcoal-plum cloth (#634B5A, shadow #4A3545, a few paler worn patches), its peak standing up and back. Inside it there is no face: a smooth, glossy magenta visor (#DC4BB3, darker edge #683E51, one small pale highlight) on a dark, faceless head. The visor is the one bright thing on her.",
+   "- Cloak: a heavy, worn cream cloth (#DDB29D, folds #AE8682, deep folds #8B6368), wrapped as a thick cowl around her neck and over her shoulders, then hanging long down her back to below the knee. Its hem is ragged and torn, with metal grommets along the edge, and its lining shows a faint magenta-plum (#683E51). It is the part of her that moves most: it trails, swings, lifts and settles after every move.",
+   "- Body: a fitted charcoal-plum body suit (#4D3D4D, darks #312130) with panel seams down the arms and legs.",
+   "- Straps: brown leather straps with brass buckles across the chest and over one shoulder, a belt at the waist with two leather pouches on the hip, a strap around each thigh, dark cuffs at the wrists.",
+   "- Hands: her near hand (the one toward the viewer) is a skeletal metal hand, bare steel finger bones (#B8B0B8 with dark joints) below a dark wrist cuff. Her far hand is a dark gloved hand.",
+   "- Boots: heavy charcoal-plum combat boots with thick treaded soles and a strap and buckle at the ankle.",
+   "- THE STAND-IN BLADE: in every frame of this sheet she holds a stand-in, not a real sword: a perfectly straight flat bar of pure green #00FF00, 135 px long and 14 px wide, with square ends, no outline, no shading and no texture, like a placeholder in a storyboard. Its grip end is in her near (skeletal) hand, with her fingers drawn wrapped over it; the other end is the tip. It never bends, never changes length and never vanishes, except in the one smear frame, where it becomes one flat smear shape of the same pure green. Where her body passes in front of it, draw her body over it; where it passes in front of her, draw it over her. The game replaces it with whichever sword she has, so draw no real sword and never use that green anywhere else.",
+   "- Clock directions for the stand-in blade (from the hand to the tip): 12 = straight up, 3 = straight ahead to the right, 6 = straight down, 9 = straight behind.",
+   "- Never: a face, a mouth, hair or skin showing, a different cloak colour, a weapon on her back or belt, a sheath, pixel art, a pixel grid or dithering."
+  ],
+  "place": "The point between her feet when standing is at x = 256, y = 430 in every cell, and her boot soles rest on that line; her body stays centred on x = 256. Lunges show as the feet spreading and the body leaning, never as the body travelling across the cell"
+ },
+ "shooter": {
+  "text": [
+   "THE CHARACTER: THE GHOST TECH, FROM THE BELT UP (match attached image A for her whole design; when the approved model sheet H1 is attached, match it exactly)",
+   "- A tall, slender woman, a ghost technician: lean and long-legged, quiet and precise in how she moves, light on her feet but with real weight when she lands or strikes.",
+   "- Size: about 200 px tall from the boot soles to the top of the hood when standing upright, at this cell size. The same size in every cell.",
+   "- Hood: a deep, pointed hood of worn charcoal-plum cloth (#634B5A, shadow #4A3545, a few paler worn patches), its peak standing up and back. Inside it there is no face: a smooth, glossy magenta visor (#DC4BB3, darker edge #683E51, one small pale highlight) on a dark, faceless head. The visor is the one bright thing on her.",
+   "- Cloak: a heavy, worn cream cloth (#DDB29D, folds #AE8682, deep folds #8B6368), wrapped as a thick cowl around her neck and over her shoulders, then hanging long down her back to below the knee. Its hem is ragged and torn, with metal grommets along the edge, and its lining shows a faint magenta-plum (#683E51). It is the part of her that moves most: it trails, swings, lifts and settles after every move.",
+   "- Body: a fitted charcoal-plum body suit (#4D3D4D, darks #312130) with panel seams down the arms and legs.",
+   "- Straps: brown leather straps with brass buckles across the chest and over one shoulder, a belt at the waist with two leather pouches on the hip, a strap around each thigh, dark cuffs at the wrists.",
+   "- Hands: her near hand (the one toward the viewer) is a skeletal metal hand, bare steel finger bones (#B8B0B8 with dark joints) below a dark wrist cuff. Her far hand is a dark gloved hand.",
+   "- Boots: heavy charcoal-plum combat boots with thick treaded soles and a strap and buckle at the ankle.",
+   "- Only her upper body: hood, cowl, cloak from the shoulders (its long back panel cut off level with the belt), torso, arms and belt. No hips, legs or boots.",
+   "- The off-hand weapon the card names is held in her FAR hand, the arm extended forward past her body so it reads against the background. Her near (skeletal) hand helps where the card says (it draws the bow's string). Draw that weapon as the card describes, and nothing else in her hands.",
+   "- Never: a face, a mouth, hair or skin showing, a different cloak colour, a weapon on her back or belt, a sheath, pixel art, a pixel grid or dithering."
+  ],
+  "place": "Draw her from the belt up only, with nothing below the belt: the game puts this over the legs of whatever she is doing (standing, walking, running or jumping). Her belt is a clear, level band whose middle is at x = 256, y = 330 in every cell, and it stays there"
+ },
+ "weapon": {
+  "text": [
+   "THE WEAPONS: the Ghost Tech's arms, in the same painted style as her design (image B shows her cleaver, the Wakeblade). Salvaged station hardware: worn grey steel and dark metal, scuffed and chipped, dark wrapped grips, brass rivets, small tech details.",
+   "- Paint every part that glows (edges, lights, small screens, runes) in pure white #FFFFFF with no halo: the game lights and tints them per weapon.",
+   "- One weapon per cell, lying flat and pointing straight to the right, its grip toward the left, centred in the cell, at the same scale as her (one cell of the game is 118 px at this size). Nothing else in the cell."
+  ],
+  "place": ""
+ },
+ "fx": {
+  "text": [],
+  "place": ""
+ }
+};
+  var CARDS = [
+ {
+  "id": "H1",
+  "group": "keys",
+  "who": "hero",
+  "file": "ghost_model",
+  "title": "Model sheet: the Ghost Tech in strict side view",
+  "about": "Turns the three-quarter design into the strict side view every animation needs, at the game's scale. Approve it first: every other card attaches it.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Reference only",
+  "attach": [
+   "A",
+   "B"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a model sheet of the Ghost Tech, one view per cell, all at the same scale with the feet on the same ground line. Strict side view facing right unless a cell says otherwise. No weapon in any cell.",
+   "",
+   "1. Standing at ease, strict side view facing right: weight centred, arms relaxed at her sides, the cloak hanging straight down her back.",
+   "2. Standing, seen from directly behind: the hood's peak, the cowl and the long cloak with its ragged, grommeted hem. (The ladder is climbed in this view.)",
+   "3. Standing, seen from directly in front: the visor, the cowl, the straps and buckles, both hands (the skeletal one on the left of the image).",
+   "4. Side view, mid-stride in a walk, so the boots, the thigh straps and the cloak's swing read.",
+   "5. Side view, crouched low with one hand on the floor, as after a hard landing.",
+   "6. Side view, both arms raised overhead, the cloak lifting off her back.",
+   "7. Side view, the near (skeletal) hand reaching forward, palm open, fingers spread, so its bones read clearly.",
+   "8. Side view, falling, legs reaching down, the cloak and hood blown up and back."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": true,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "H2",
+  "group": "keys",
+  "who": "striker",
+  "file": "ghost_keys",
+  "title": "Key poses: the moves that matter most",
+  "about": "Locks how she moves before the full sheets: the idle, the run, a jump, the roll, two strike poses with the stand-in blade and a bow draw. Approve it after H1; the animation cards attach both.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Reference only",
+  "attach": [
+   "Your approved H1",
+   "A",
+   "B"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a key-pose sheet of the Ghost Tech in strict side view facing right, one pose per cell, all at the same scale, the feet on the same ground line where she is grounded. Cells 1 to 5 and 8: no weapon, both hands empty (ignore the stand-in blade rule for them). Cells 6 and 7: the stand-in blade in her near hand.",
+   "",
+   "1. The idle: standing easy, weight a little on the back foot, the near (skeletal) hand loose and slightly open at her side, the far hand resting on the belt pouch, the hood level, the cloak hanging.",
+   "2. The run, passing position: leaning forward about 25 degrees, the near leg driving forward under her, both arms pumping with the hands loose, the cloak streaming flat behind her.",
+   "3. The run, contact position: the front boot reaching far ahead, heel to the ground, the back leg extended, the arms opposite to the legs, the cloak rippling.",
+   "4. The top of a jump: the knees tucked up, the body opening out, the arms spread for balance, the cloak lifting and floating above her back.",
+   "5. The roll, tucked: curled into a tight ball on her shoulder, the hood tucked to her chest, the cloak wrapped around her (no taller than 100 px).",
+   "6. Strike 1's wind-up: the stand-in blade cocked high over her back shoulder at half past 10, the elbow high, the weight on the back foot, the torso turned slightly away.",
+   "7. Strike 3's wind-up: both hands on the stand-in blade, raised straight overhead and tipped back to 11 o'clock, the body tall and arched back, the front knee lifting.",
+   "8. Drawing a bow, from the belt up: the far arm extended forward holding a short recurve bow upright, the near (skeletal) hand drawing the string back to the visor, the shoulders square. Draw the bow simply, in dark steel."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "H3",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_idle",
+  "title": "Idle (loop): breathing, alive",
+  "about": "Standing at rest, never frozen: breathing under the cowl, the weight easing between the feet, the cloak stirring, the skeletal fingers flexing once. 16 drawings, 128 ticks.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's idle, a seamless loop, strict side view facing right. She stands easy, both hands empty. Calm and alive: something moves in every frame.",
+   "",
+   "1. (8) At rest (the idle key pose of H2), breathing in: the chest and the cowl rising a little.",
+   "2. (8) Still breathing in: the shoulders lifting, the cloak's back panel swelling slightly.",
+   "3. (8) Top of the breath: the hood tilting up a degree or two.",
+   "4. (8) Breathing out: the shoulders settling, the cloak hem swaying back.",
+   "5. (8) The weight easing onto the back foot, the hips shifting a few pixels.",
+   "6. (8) The near (skeletal) hand's fingers curling slowly.",
+   "7. (8) The fingers closed into a loose fist.",
+   "8. (8) The fingers opening again, one after another.",
+   "9. (8) Low point of the breath: the cowl at its lowest, the hood dipping a little.",
+   "10. (8) Breathing in again; the cloak hem swaying the other way.",
+   "11. (8) The weight easing back to the middle.",
+   "12. (8) The hood turning a few degrees toward the viewer, as if listening.",
+   "13. (8) The hood turning back to face right.",
+   "14. (8) The far hand shifting on the belt pouch.",
+   "15. (8) The cloak settling; the breath rising.",
+   "16. (8) Leading back into frame 1."
+  ],
+  "ticks": 128,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H4",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_idle_break",
+  "title": "Idle break: looking back, the hand",
+  "about": "Plays now and then from the idle: she glances back over her shoulder, then lifts the skeletal hand and turns it, flexing its fingers. Starts and ends on the idle's first frame. 16 drawings, 128 ticks.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a one-off idle variation of the Ghost Tech, strict side view facing right, no weapon. Frame 1 and frame 16 must match frame 1 of the idle (H3).",
+   "",
+   "1. (8) The idle pose.",
+   "2. (8) The hood starting to turn back over the far shoulder.",
+   "3. (8) Looking back: the visor turned toward the left edge of the cell, the cowl twisting.",
+   "4. (10) Holding the look back; the cloak swaying.",
+   "5. (8) The hood turning back toward the right.",
+   "6. (6) Facing right again, the near hand starting to rise.",
+   "7. (6) The skeletal hand raised in front of her chest, palm toward her.",
+   "8. (8) The hand turning: the back of the hand toward her.",
+   "9. (8) The fingers spreading wide.",
+   "10. (8) The fingers closing one after another into a fist.",
+   "11. (8) The fist tightening; the visor tilted down at it.",
+   "12. (8) The hand opening and lowering.",
+   "13. (8) The hand back at her side; the hood lifting level.",
+   "14. (8) The shoulders settling.",
+   "15. (8) The cloak settling.",
+   "16. (10) The idle pose, as frame 1."
+  ],
+  "ticks": 128,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H5",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_walk",
+  "title": "Walk (loop): when she aims",
+  "about": "A purposeful, steady walk: she walks at half speed while drawing the bow, holding a cast or guarding, and the off-hand sheets are laid over these legs. Two steps, 16 drawings, 48 ticks (the game matches it to her speed).",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech walking, a seamless loop of two steps, strict side view facing right, no weapon. A steady, purposeful walk, upright with a slight forward lean, the arms swinging easily opposite to the legs, the cloak swinging and lagging behind. Keep the belt clear and level in every frame: the game cuts her there.",
+   "",
+   "1. (3) Contact: the near boot heel touching down ahead, the far leg behind, the far arm forward.",
+   "2. (3) Loading: the weight coming onto the near foot, the knee bending.",
+   "3. (3) Down: the lowest point, the cloak dipping.",
+   "4. (3) Passing: the far leg swinging past the near one.",
+   "5. (3) Up: rising onto the near toes, the highest point.",
+   "6. (3) The far leg reaching forward.",
+   "7. (3) The far heel about to touch down; the cloak swinging back.",
+   "8. (3) Nearly contact on the far side.",
+   "9. (3) Contact: the far boot heel touching down ahead, the near arm forward.",
+   "10. (3) Loading onto the far foot.",
+   "11. (3) Down: the lowest point.",
+   "12. (3) Passing: the near leg swinging past.",
+   "13. (3) Up: rising onto the far toes.",
+   "14. (3) The near leg reaching forward.",
+   "15. (3) The near heel about to touch down.",
+   "16. (3) Leading back into frame 1."
+  ],
+  "ticks": 48,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H6",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_run",
+  "title": "Run (loop): fast and light",
+  "about": "A full sprint: leaning forward, arms pumping, long strides, the cloak streaming flat behind and rippling. Two strides, 16 drawings, 32 ticks (the game matches it to her speed, about 10 cells a second).",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech running, a seamless loop of two strides, strict side view facing right, no weapon. A fast, athletic sprint: the torso leaning forward about 25 degrees, the arms pumping hard with loose hands, long strides with a clear flight phase, the hood steady, the cloak streaming flat behind her and rippling along its ragged hem. Keep the belt clear and level in every frame: the game cuts her there.",
+   "",
+   "1. (2) Contact: the near boot reaching far ahead, heel just touching the ground line, the far leg extended behind, the far arm forward.",
+   "2. (2) Down: the weight landing on the near foot, the knee bent deep, the body at its lowest (a little squash), the cloak dipping.",
+   "3. (2) Passing low: the far leg swinging forward under her.",
+   "4. (2) Passing: the far knee driving forward, the near leg pushing back.",
+   "5. (2) Push-off: the near toes leaving the ground, the body rising (a little stretch).",
+   "6. (2) Flight: both feet off the ground, the far knee high in front, the cloak lifting.",
+   "7. (2) Flight, the far leg reaching forward.",
+   "8. (2) About to land on the far foot; the cloak cracking like a flag.",
+   "9. (2) Contact on the far side: the far boot ahead, the near leg behind, the near arm forward.",
+   "10. (2) Down on the far foot, at the lowest point.",
+   "11. (2) Passing low: the near leg swinging forward.",
+   "12. (2) Passing: the near knee driving forward.",
+   "13. (2) Push-off from the far toes.",
+   "14. (2) Flight, the near knee high in front.",
+   "15. (2) Flight, the near leg reaching forward.",
+   "16. (2) Leading back into frame 1."
+  ],
+  "ticks": 32,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H7",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_run_start_stop_turn",
+  "title": "Run start, skid stop and turn",
+  "about": "Three short pieces on one sheet: pushing off from standing into the run, braking from a full run into the idle with a skid and the cloak swinging past her, and reversing in the middle of a run.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: three short animations of the Ghost Tech, strict side view facing right, no weapon. Frames 1 to 5: the start, from the idle into the run's contact pose (H6 frame 1). Frames 6 to 11: the stop, from the run into the idle (H3 frame 1). Frames 12 to 16: the turn, running right, planting, and pushing off running LEFT (frames 15 and 16 face left).",
+   "",
+   "1. (2) Start: the idle, the weight dropping forward, a small anticipation crouch.",
+   "2. (2) Start: leaning hard forward, the far foot pushing off, the near knee driving up.",
+   "3. (2) Start: the first stride, the arms pumping, the cloak beginning to trail.",
+   "4. (2) Start: the second stride, the lean deepening.",
+   "5. (2) Start: arriving in the run's contact pose; the cloak streaming.",
+   "6. (3) Stop: the near foot planted far ahead and skidding, the body leaning back, the arms out for balance.",
+   "7. (3) Stop: sliding, the back knee bending deep, the cloak swinging forward past her shoulders.",
+   "8. (3) Stop: the slide ending, the cloak at its furthest forward.",
+   "9. (3) Stop: rising, the cloak falling back down.",
+   "10. (4) Stop: nearly upright, the cloak settling against her back.",
+   "11. (4) Stop: arriving in the idle pose.",
+   "12. (2) Turn: running right, the near foot planting hard ahead, the body leaning back against the speed.",
+   "13. (2) Turn: pivoting on the planted foot, the hood turning toward the viewer, the cloak swinging round.",
+   "14. (3) Turn: facing the viewer mid-pivot, the weight low, the cloak flaring out wide.",
+   "15. (3) Turn: now facing LEFT, pushing off, the cloak sweeping across behind her.",
+   "16. (2) Turn: facing left, the first stride of the run to the left."
+  ],
+  "ticks": 42,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H8",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_jump",
+  "title": "Jump: take-off, rise, top, fall and landing",
+  "about": "The whole jump on one sheet. The rise and the fall loop for as long as she is going up or coming down; the game picks each part by her speed.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's jump, strict side view facing right, no weapon. Frames 1 to 3: the take-off from a stand. Frames 4 to 6: rising (a loop). Frames 7 to 10: the top, turning over. Frames 11 to 13: falling (a loop). Frames 14 to 16: a light landing back into the idle. Keep the belt clear and level: the game cuts her there. In the air keep the same feet position as if the ground were still there.",
+   "",
+   "1. (2) Take-off: a quick crouch, the arms swinging back, the cloak dipping.",
+   "2. (2) Take-off: springing up, the legs straightening, the arms swinging up (stretch).",
+   "3. (2) Take-off: the toes leaving the ground, the cloak dragging down behind.",
+   "4. (4) Rising: the knees coming up, the arms raised, the cloak trailing down below her.",
+   "5. (4) Rising: the knees higher, the cloak streaming straight down.",
+   "6. (4) Rising: as frame 4 with the cloak's hem rippling, leading back into frame 4.",
+   "7. (3) Top: slowing, the knees tucked, the cloak starting to lift.",
+   "8. (3) Top: weightless, the body opening out, the arms spread, the cloak floating level with her shoulders.",
+   "9. (3) Top: starting to fall, the legs reaching down, the cloak rising above her back.",
+   "10. (3) Top: falling, the hood tipping forward, the cloak lifting higher.",
+   "11. (4) Falling: the legs reaching down, the arms up and out, the cloak and hood blown up and back.",
+   "12. (4) Falling: the cloak flapping higher.",
+   "13. (4) Falling: the cloak flapping, leading back into frame 11.",
+   "14. (3) Landing: the boots touching down, the knees bending (squash), the arms dropping, the cloak still up.",
+   "15. (3) Landing: at the lowest point, the cloak falling onto her back.",
+   "16. (4) Landing: rising back into the idle pose, the cloak settling."
+  ],
+  "ticks": 52,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H9",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_air_jump_dash",
+  "title": "Air jump and air dash",
+  "about": "The second jump in mid-air, a tucked forward flip with a kick of the legs, and the dodge in the air, a fast flat lunge forward.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: two animations of the Ghost Tech in the air, strict side view facing right, no weapon. Frames 1 to 10: the air jump, a full forward flip, from falling back into rising. Frames 11 to 16: the air dash, a fast horizontal lunge forward.",
+   "",
+   "1. (2) Air jump: falling, then a sharp tuck begins, the knees snapping up, the cloak whipping up.",
+   "2. (2) Air jump: tucked tight, rotating forward a quarter turn, the hood leading.",
+   "3. (2) Air jump: upside down at the half turn, the cloak spiralling round her.",
+   "4. (2) Air jump: three quarters round, the boots coming over the top.",
+   "5. (2) Air jump: almost upright again, the legs kicking out downward hard.",
+   "6. (2) Air jump: upright, the legs extended down from the kick, the arms up (stretch), the cloak trailing below.",
+   "7. (3) Air jump: rising fast, the knees drawing up.",
+   "8. (3) Air jump: rising, the cloak streaming down behind.",
+   "9. (3) Air jump: slowing toward the top.",
+   "10. (3) Air jump: arriving in the rising pose (H8 frame 4).",
+   "11. (1) Air dash: a sharp anticipation, the body coiling back, the knees up.",
+   "12. (2) Air dash: launched forward, the body nearly horizontal, the leading arm forward, the legs trailing straight back, the cloak flat out behind (stretch).",
+   "13. (2) Air dash: holding the flat lunge, the cloak's hem snapping.",
+   "14. (2) Air dash: the lunge slowing, the legs coming down under her.",
+   "15. (2) Air dash: upright again, the arms out, the cloak catching up and overshooting forward.",
+   "16. (3) Air dash: arriving in the falling pose (H8 frame 11)."
+  ],
+  "ticks": 36,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H10",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_land_hard",
+  "title": "Hard landing",
+  "about": "After a long fall: she hits the floor in a deep crouch with one hand down, the cloak thrown forward over her, then rises. 12 drawings, 24 ticks.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech landing hard from a long fall, strict side view facing right, no weapon, from the falling pose (H8 frame 11) into the idle (H3 frame 1).",
+   "",
+   "1. (1) The falling pose, the boots just touching the ground line.",
+   "2. (2) The impact: the knees driving down, the body compressing hard (strong squash), the cloak still up.",
+   "3. (2) The deep crouch: one knee near the floor, the near (skeletal) hand flat on the floor, the far arm out behind for balance.",
+   "4. (2) The cloak crashing down and forward over her shoulders; the hood bowed.",
+   "5. (2) Holding the crouch, the cloak settling over her back.",
+   "6. (2) The hand pushing off the floor.",
+   "7. (2) Rising, the back straightening, the cloak sliding back.",
+   "8. (2) Rising further, the knees straightening.",
+   "9. (2) Nearly upright, the arms coming back to her sides.",
+   "10. (2) Upright, a small overshoot, the hood lifting.",
+   "11. (2) Settling, the cloak swaying back.",
+   "12. (3) The idle pose."
+  ],
+  "ticks": 24,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "H11",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_roll",
+  "title": "Roll: the dodge",
+  "about": "The dodge roll along the floor: she dives forward, rolls over her shoulder in a tight ball and comes up running. 16 drawings in 24 ticks. No taller than 100 px in the middle frames: she must fit through low gaps.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's dodge roll, strict side view facing right, no weapon, from the run into a forward roll and back into the run (H6 frame 1). Frames 4 to 13 are no taller than 100 px. The cloak wraps around her as she rolls and flies out as she comes up.",
+   "",
+   "1. (1) Diving: low and leaning far forward, the arms reaching ahead.",
+   "2. (1) Diving: the body nearly horizontal, the far hand about to touch the floor.",
+   "3. (1) Tucking: the hood tucked to her chest, the knees coming up.",
+   "4. (2) Rolling: a tight ball on her near shoulder, the cloak wrapping round her (no taller than 100 px).",
+   "5. (2) Rolling: a quarter turn further, on her back, the boots over the top.",
+   "6. (2) Rolling: half way round, the cloak spiralling.",
+   "7. (2) Rolling: three quarters round, the boots coming down ahead.",
+   "8. (1) Rolling: the boots touching the floor.",
+   "9. (1) Coming up: crouched on both boots, the hood rising.",
+   "10. (2) Coming up: pushing forward, low.",
+   "11. (2) Coming up: the cloak flying out behind.",
+   "12. (1) Rising: the torso lifting into the run's lean.",
+   "13. (1) Rising: the arms swinging into the run.",
+   "14. (2) The first stride, the cloak streaming.",
+   "15. (2) The second stride.",
+   "16. (1) Arriving in the run's contact pose (H6 frame 1)."
+  ],
+  "ticks": 24,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H12",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_ladder",
+  "title": "Ladder climb (loop)",
+  "about": "Climbing hand over hand, seen from behind: the hood and the long cloak toward the viewer. The game plays it backward for climbing down. 12 drawings, 36 ticks.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech climbing a ladder, a seamless loop of one full climb cycle (each hand and each foot moves once), seen from directly BEHIND, no weapon. Do not draw the ladder: her hands and feet grip invisible rungs 32 px apart. Her body stays centred on x = 256; the game moves her up.",
+   "",
+   "1. (3) The near hand reaching up to the next rung, the far foot lifting.",
+   "2. (3) The near hand gripping; the far knee rising.",
+   "3. (3) The far foot stepping up onto the next rung.",
+   "4. (3) Pulling up: the body rising, the cloak swaying.",
+   "5. (3) The far hand letting go and reaching up.",
+   "6. (3) The far hand gripping higher.",
+   "7. (3) The far hand reaching up to the next rung, the near foot lifting.",
+   "8. (3) The far hand gripping; the near knee rising.",
+   "9. (3) The near foot stepping up onto the next rung.",
+   "10. (3) Pulling up: the body rising, the cloak swaying the other way.",
+   "11. (3) The near hand letting go and reaching up.",
+   "12. (3) Leading back into frame 1."
+  ],
+  "ticks": 36,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "H13",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_ladder_ends_mantle",
+  "title": "Onto a ladder, over its top, and the ledge pull-up",
+  "about": "Stepping onto a ladder from the floor, climbing over the top onto the deck, and catching a ledge's lip to haul herself up onto it.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: three short animations of the Ghost Tech, no weapon. Frames 1 to 4: stepping onto a ladder, from the idle in side view facing right to the climbing pose seen from behind (H12 frame 1). Frames 5 to 10: climbing over the top of a ladder onto the deck above, from the climbing pose seen from behind to the idle in side view facing right, standing on the deck at the top (the deck's floor is 150 px above the ground line, at y = 280). Frames 11 to 16: the ledge pull-up in side view facing right: hanging by both hands from a ledge's lip at the top of the cell, then hauling up onto it, ending standing on it with her soles on y = 280.",
+   "",
+   "1. (3) Onto the ladder: the idle, turning toward the ladder, the hood turning away from the viewer.",
+   "2. (3) Onto the ladder: her back turned to the viewer, the near hand reaching up.",
+   "3. (3) Onto the ladder: both hands up on invisible rungs, one boot lifting onto the first rung.",
+   "4. (3) Onto the ladder: the climbing pose seen from behind.",
+   "5. (3) Over the top: from behind, both hands gripping the top, the body rising.",
+   "6. (3) Over the top: the chest over the deck's edge, the elbows bending.",
+   "7. (3) Over the top: one knee up onto the deck, turning toward the right.",
+   "8. (3) Over the top: kneeling on the deck in side view facing right, the far boot coming up.",
+   "9. (3) Over the top: rising to her feet on the deck.",
+   "10. (3) Over the top: the idle, standing on the deck.",
+   "11. (2) Ledge: hanging by both hands from the lip, the body straight down, the cloak hanging, swaying a little.",
+   "12. (2) Ledge: pulling up, the elbows bending, the knees drawing up.",
+   "13. (3) Ledge: the chest at the lip, the near forearm flat on the ledge.",
+   "14. (3) Ledge: swinging a knee up onto the ledge.",
+   "15. (3) Ledge: crouched on the ledge, the hands pushing off it.",
+   "16. (2) Ledge: standing on the ledge in the idle pose, the cloak settling."
+  ],
+  "ticks": 45,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H14",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_hurt",
+  "title": "Hurt and the big hit",
+  "about": "Two reactions to being struck from the front: a quick hurt (15 ticks) she shakes off, and a heavy blow (27 ticks) that knocks her off balance so she staggers back and catches herself.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: two hit reactions of the Ghost Tech, strict side view facing right, no weapon, each from the idle and back into it. She is struck from the right. Frames 1 to 7: the quick hurt. Frames 8 to 16: the big hit.",
+   "",
+   "1. (1) Hurt: the impact, the hood snapping back, the shoulders jerking back, the arms flung out.",
+   "2. (2) Hurt: bent back from the hit, the cloak flung forward.",
+   "3. (2) Hurt: rocking back on her heels.",
+   "4. (2) Hurt: starting to recover, the hood coming forward.",
+   "5. (2) Hurt: leaning forward again, the cloak swinging back.",
+   "6. (3) Hurt: nearly upright.",
+   "7. (3) Hurt: the idle pose.",
+   "8. (2) Big hit: the impact, the whole body thrown back, the hood thrown back, one boot leaving the ground.",
+   "9. (3) Big hit: knocked off balance, staggering back a step, the arms flailing.",
+   "10. (3) Big hit: a second stumbling step back, the cloak whipping round.",
+   "11. (3) Big hit: the back foot planting, the body low.",
+   "12. (3) Big hit: catching herself in a crouch, the near hand touching the floor.",
+   "13. (3) Big hit: the hood shaking, rising.",
+   "14. (3) Big hit: rising.",
+   "15. (3) Big hit: upright, squaring the shoulders.",
+   "16. (4) Big hit: the idle pose."
+  ],
+  "ticks": 42,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H15",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_death",
+  "title": "Death",
+  "about": "She staggers, drops to her knees, falls face down, and the visor's light dies. It ends on a held frame. 16 drawings, 96 ticks.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's death, strict side view facing right, no weapon, from a hurt pose to lying still. The visor dims step by step in the last frames: from its bright magenta to a dark, dull plum in frame 16.",
+   "",
+   "1. (4) Struck, bent back, the arms out.",
+   "2. (4) Staggering forward a step, the hood bowed.",
+   "3. (4) A second step, the knees buckling.",
+   "4. (6) Falling to her knees, the arms hanging, the cloak billowing.",
+   "5. (6) On her knees, the body swaying, the hood bowed.",
+   "6. (6) The near hand reaching for the floor.",
+   "7. (6) Toppling forward, the cloak sliding over her shoulders.",
+   "8. (6) Falling face down, the arms not catching her.",
+   "9. (6) Hitting the floor, the body bouncing slightly, the cloak still in the air.",
+   "10. (6) The cloak falling over her back and legs.",
+   "11. (6) Lying face down, the cloak settling; the visor's light a little dimmer.",
+   "12. (6) The near (skeletal) hand's fingers curling once.",
+   "13. (6) The fingers going still; the visor dimmer.",
+   "14. (8) Still; the visor dark magenta.",
+   "15. (8) Still; the visor nearly out.",
+   "16. (8) Still; the visor dark plum, its light gone. This frame is held."
+  ],
+  "ticks": 96,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H16",
+  "group": "move",
+  "who": "hero",
+  "file": "ghost_flask",
+  "title": "Drinking the flask",
+  "about": "She takes a small flask from the belt pouch, drinks under the hood and puts it back. 16 drawings, 37 ticks (she cannot move while she drinks).",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved W3"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech drinking from her flask (the small dented steel flask with a glowing white window of the attached sheet W3), strict side view facing right, from the idle back into it. The flask appears only while it is in her far hand.",
+   "",
+   "1. (2) The idle, the far hand moving to the belt pouch.",
+   "2. (2) The far hand opening the pouch.",
+   "3. (2) Drawing the flask out.",
+   "4. (2) The flask coming up in front of her chest.",
+   "5. (2) The near (skeletal) hand flicking the cap open.",
+   "6. (2) Raising the flask to the lower edge of the visor.",
+   "7. (3) Drinking: the hood tipped back, the flask tipped up under the visor.",
+   "8. (3) Drinking, the shoulders lifting with the swallow.",
+   "9. (3) Drinking, the last of it.",
+   "10. (3) Lowering the flask, the hood coming level, the shoulders dropping in relief.",
+   "11. (2) The near hand snapping the cap shut.",
+   "12. (2) The flask going back to the pouch.",
+   "13. (2) The flask in the pouch, the flap closing.",
+   "14. (2) The far hand leaving the pouch.",
+   "15. (2) The arms settling.",
+   "16. (3) The idle pose."
+  ],
+  "ticks": 37,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H17",
+  "group": "swords",
+  "who": "striker",
+  "file": "ghost_sword1",
+  "title": "Strike 1: high to low",
+  "about": "A quick forward slash, high over the back shoulder down to low in front. 12 drawings in 20 ticks; the cut lands on tick 3 (wind-up 3 ticks, cut 5, recovery 12), the game's own timing.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's first strike, strict side view facing right, the stand-in blade in her near hand, from the idle (the blade appears in her hand on frame 1). The blade's tip travels one continuous arc from half past 10 over her back shoulder, over the top, down to half past 4 in front. The feet stay planted: the lunge is the feet spreading and the body leaning.",
+   "",
+   "1. (1) Wind-up: the blade cocked over the back shoulder at half past 10, the elbow high, the weight on the back foot, the torso turned slightly away (the clearest silhouette on the sheet).",
+   "2. (2) Wind-up: a tiny further coil, the front foot lifting, the cloak swinging back.",
+   "3. (1) Release: the smear frame: one flat green smear from 11 to 2 o'clock, the arm a blur of the same pose, the body twisting forward.",
+   "4. (2) Contact: the arm at full extension, the blade at 3 o'clock slanting down, the front foot planted far forward, the torso turned toward the viewer, the cloak flared back.",
+   "5. (2) Follow-through: the blade at half past 4, the body low, the weight forward.",
+   "6. (1) Overshoot: the blade past half past 4 toward 5, the shoulders past balance.",
+   "7. (1) Recovery: the body pulling back up, the blade at 5.",
+   "8. (2) Recovery: the blade lifting to 4, the back foot stepping in.",
+   "9. (2) Recovery: the cloak swinging forward past her.",
+   "10. (2) Recovery: the settle pose, the blade held low and forward at 4. (Strike 2 starts from this pose.)",
+   "11. (2) Holding the settle, the cloak falling back.",
+   "12. (2) Holding the settle, breathing."
+  ],
+  "ticks": 20,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "H18",
+  "group": "swords",
+  "who": "striker",
+  "file": "ghost_sword2",
+  "title": "Strike 2: the backhand, low to high",
+  "about": "A backhand slash rising from low in front to high over her head, starting from strike 1's settle pose. 12 drawings in 22 ticks; the cut lands on tick 4 (wind-up 4, cut 5, recovery 13).",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved H17"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's second strike, strict side view facing right, the stand-in blade in her near hand. Frame 1 continues exactly from the attached strike 1's settle pose (H17 frame 10). The tip travels one arc from 4 o'clock forward and up, over the top, to 11 o'clock behind her head.",
+   "",
+   "1. (2) Wind-up: from strike 1's settle, the blade dropping to 5, the body coiling low, the near shoulder forward.",
+   "2. (2) Wind-up: crouched low, the blade at half past 5 almost at the floor, the weight on the front foot.",
+   "3. (1) Release: the smear frame: one flat green smear rising from 4 to 1 o'clock, the body springing up.",
+   "4. (2) Contact: the arm extended up and forward, the blade at 1 o'clock, up on her toes, the cloak flung up.",
+   "5. (2) Follow-through: the blade over her head at 12, the body stretched tall.",
+   "6. (1) Overshoot: the blade past 12 to 11, the body arched back.",
+   "7. (2) Recovery: the heels dropping, the blade coming down behind at 10.",
+   "8. (2) Recovery: the cloak falling.",
+   "9. (2) Recovery: the blade lowering to 9.",
+   "10. (2) Recovery: the settle pose, the blade held high behind at 10, the elbow high. (Strike 3 starts from this pose.)",
+   "11. (2) Holding the settle, the cloak settling.",
+   "12. (2) Holding the settle, breathing."
+  ],
+  "ticks": 22,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "H19",
+  "group": "swords",
+  "who": "striker",
+  "file": "ghost_sword3",
+  "title": "Strike 3: the overhead chop",
+  "about": "The finisher: both hands raise the blade overhead and drive it down in front, biting into the floor, then pull it free. 16 drawings in 37 ticks; the blow lands on tick 9 (wind-up 9, cut 6, recovery 22). Its trail and the game's shake reach about 3 cells ahead.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved H18"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's heavy third strike, strict side view facing right, the stand-in blade gripped in BOTH hands. Frame 1 continues exactly from the attached strike 2's settle pose (H18 frame 10). The tip travels one arc from 11 o'clock overhead, forward and down to half past 4, where it bites the floor ahead of her.",
+   "",
+   "1. (2) Wind-up: the far hand joining the near one on the grip, the blade rising to 12.",
+   "2. (2) Wind-up: the blade straight overhead, tipping back to 11, the body tall.",
+   "3. (2) Wind-up: arched back, the front knee lifting high, the cloak hanging (the clearest silhouette on the sheet).",
+   "4. (3) Wind-up: the held peak, a tremor of effort, the front knee at its highest.",
+   "5. (1) Release: the smear frame: one big flat green smear from 12 down to 4 o'clock, the body slamming forward.",
+   "6. (2) Impact: a deep lunge, both arms extended, the blade at half past 4 with its tip biting the floor ahead (strong squash), the cloak thrown forward.",
+   "7. (3) Biting: the blade's tip held in the floor, the body braced low over it.",
+   "8. (2) Recovery: pulling at the blade, the shoulders twisting.",
+   "9. (2) Recovery: the blade wrenched free, rising to 4.",
+   "10. (2) Recovery: the cloak falling back over her shoulders.",
+   "11. (2) Recovery: straightening, the far hand letting go of the grip.",
+   "12. (3) Recovery: the blade swinging down to her side at 5.",
+   "13. (3) Recovery: the back foot stepping in.",
+   "14. (3) Recovery: upright, the blade low at her side at half past 5.",
+   "15. (3) Recovery: settling, the cloak swaying.",
+   "16. (2) The settle pose, the blade low at half past 5."
+  ],
+  "ticks": 37,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H20",
+  "group": "swords",
+  "who": "striker",
+  "file": "ghost_air_sword12",
+  "title": "Air strikes 1 and 2",
+  "about": "Strikes 1 and 2 in the air: the legs tucked, the cuts flatter, at the same timing as on the ground (20 and 22 ticks, landing on ticks 3 and 4).",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved H17",
+   "Your approved H18"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: two strikes of the Ghost Tech in the air, strict side view facing right, the stand-in blade in her near hand. Frames 1 to 8: air strike 1, the tip from half past 10 over the top to 4 o'clock, flatter than on the ground. Frames 9 to 16: air strike 2, the tip from 4 o'clock rising to 11. Her knees are tucked up, the cloak floating; she keeps the same feet position as if the ground were still there.",
+   "",
+   "1. (1) Air 1, wind-up: the blade cocked over the back shoulder at half past 10, the knees tucked, the cloak lifting.",
+   "2. (2) Air 1, wind-up: coiled, the torso turned slightly away.",
+   "3. (1) Air 1, the smear frame: one flat green smear from 11 to 3 o'clock.",
+   "4. (2) Air 1, contact: the arm extended forward, the blade at 3, the legs kicking back.",
+   "5. (2) Air 1, follow-through: the blade at 4, the body turning toward the viewer.",
+   "6. (3) Air 1, recovery: the knees tucking back up, the cloak floating.",
+   "7. (4) Air 1, recovery: the blade held low and forward at 4.",
+   "8. (5) Air 1, the settle pose, held low and forward at 4.",
+   "9. (2) Air 2, wind-up: from air strike 1's settle, the blade dropping to 5, the body curling.",
+   "10. (2) Air 2, wind-up: coiled tight, the blade at half past 5.",
+   "11. (1) Air 2, the smear frame: one flat green smear rising from 4 to 12 o'clock.",
+   "12. (2) Air 2, contact: the arm extended up and forward, the blade at 1, the body stretched.",
+   "13. (2) Air 2, follow-through: the blade at 12.",
+   "14. (3) Air 2, recovery: the blade past 12 to 11, the knees drawing up.",
+   "15. (4) Air 2, recovery: the cloak floating up.",
+   "16. (6) Air 2, the settle pose, the blade high behind at 10."
+  ],
+  "ticks": 42,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H21",
+  "group": "swords",
+  "who": "striker",
+  "file": "ghost_air_sword3",
+  "title": "Air strike 3",
+  "about": "The finisher in the air: both hands bring the blade overhead and down in a flat, heavy chop with no floor to bite. 12 drawings in 37 ticks, landing on tick 9.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved H19"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's third strike in the air, strict side view facing right, the stand-in blade gripped in both hands, the tip from 11 o'clock overhead forward and down to 4 o'clock. Her body jack-knifes forward with the blow; the cloak whips up.",
+   "",
+   "1. (2) Wind-up: from air strike 2's settle, the far hand joining on the grip, the blade overhead at 12.",
+   "2. (2) Wind-up: the blade tipping back to 11, the body arching back, the knees drawn up.",
+   "3. (2) Wind-up: the arched peak (the clearest silhouette on the sheet).",
+   "4. (3) Wind-up: holding the peak, the cloak floating.",
+   "5. (1) The smear frame: one big flat green smear from 12 down to 4 o'clock, the body jack-knifing forward.",
+   "6. (2) Impact: the arms extended down and forward, the blade at 4, the legs kicking back, the cloak whipping up.",
+   "7. (3) Follow-through: the blade at half past 4, the body folded forward.",
+   "8. (4) Recovery: the body uncurling, the far hand letting go.",
+   "9. (4) Recovery: the blade swinging down to her side.",
+   "10. (4) Recovery: the knees tucking up, the cloak floating.",
+   "11. (5) Recovery: the blade low at her side at half past 5.",
+   "12. (5) The settle pose in the air, the blade low at half past 5."
+  ],
+  "ticks": 37,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "H22",
+  "group": "swords",
+  "who": "striker",
+  "file": "ghost_slam",
+  "title": "The slam",
+  "about": "Pressing down in the air: she flips over into a plunge with the blade pointed straight down, drops (a loop held while falling), and hits the floor with the blade driven into it.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's down-slam, strict side view facing right, the stand-in blade in both hands. Frames 1 to 5: in the air, a half flip forward into a plunge with the blade pointing straight down (6 o'clock) below her. Frames 6 to 8: the plunge, a loop held while she falls. Frames 9 to 16: the impact, the blade driven into the floor at her feet, then rising out of the crouch.",
+   "",
+   "1. (2) In the air, the knees snapping up, the blade raised.",
+   "2. (2) Flipping forward, the hood leading, the blade swinging over.",
+   "3. (2) The blade coming round to point down, both hands on the grip.",
+   "4. (2) Upright over the blade: the blade straight down at 6, the knees tucked, the cloak streaming up.",
+   "5. (2) The plunge pose: the body straight above the blade, the legs together.",
+   "6. (3) Plunging: the cloak and hood streaming straight up above her.",
+   "7. (3) Plunging: the cloak flapping.",
+   "8. (3) Plunging: the cloak flapping, leading back into frame 6.",
+   "9. (2) Impact: the blade's tip driven into the floor at her feet, the knees driving down (strong squash), the cloak still up.",
+   "10. (2) Impact: crouched over the blade, the cloak crashing down over her.",
+   "11. (2) Holding the crouch, the cloak settling.",
+   "12. (3) Pulling the blade free, starting to rise.",
+   "13. (3) Rising, the blade coming up to her side.",
+   "14. (3) Nearly upright, the far hand letting go.",
+   "15. (3) Upright, the blade low at her side.",
+   "16. (4) The settle pose, the blade low at half past 5."
+  ],
+  "ticks": 41,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H23",
+  "group": "swords",
+  "who": "striker",
+  "file": "ghost_sword_runs",
+  "title": "Into and out of the strikes",
+  "about": "Short joins so the string flows into movement: each strike's settle running out into the run, and the run going straight into strike 1 without stopping.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved H17",
+   "Your approved H18",
+   "Your approved H19"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: four short joins of the Ghost Tech, strict side view facing right, the stand-in blade in her near hand. Frames 1 to 4: from strike 1's settle (H17 frame 10) into the run's contact pose (H6 frame 1). Frames 5 to 8: from strike 2's settle (H18 frame 10) into the run. Frames 9 to 12: from strike 3's settle (H19 frame 16) into the run. Frames 13 to 16: from the run's contact pose straight into strike 1's wind-up (H17 frame 1). The blade fades out of the joins into the run: draw it in frames 1 to 3, 5 to 7 and 9 to 11, and in frames 14 to 16 (the game dissolves it).",
+   "",
+   "1. (2) From strike 1's settle, leaning forward, the back foot pushing off.",
+   "2. (2) The first stride, the blade swinging back low.",
+   "3. (2) The second stride, the blade trailing behind.",
+   "4. (2) The run's contact pose, no blade.",
+   "5. (2) From strike 2's settle, the blade coming down, leaning forward.",
+   "6. (2) The first stride, the blade trailing low behind.",
+   "7. (2) The second stride.",
+   "8. (2) The run's contact pose, no blade.",
+   "9. (3) From strike 3's settle, the body rising into a lean.",
+   "10. (3) The first stride, the blade trailing low.",
+   "11. (3) The second stride.",
+   "12. (3) The run's contact pose, no blade.",
+   "13. (1) From the run's contact pose, no blade, the near arm swinging up.",
+   "14. (1) The blade appearing in her near hand, swinging up and back over the shoulder.",
+   "15. (1) Planting the front foot, the blade at 11.",
+   "16. (2) Strike 1's wind-up pose (H17 frame 1)."
+  ],
+  "ticks": 33,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H24",
+  "group": "offhand",
+  "who": "shooter",
+  "file": "ghost_bow",
+  "title": "Bow: draw, hold and loose",
+  "about": "From the belt up, laid over her legs: raising the bow and drawing to full (37 ticks), holding the draw (a loop), and the release and recoil (18 ticks). The game turns the shot to the aim; these are drawn level.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved W2"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's bow, from the belt up, strict side view facing right. The bow is the Thornbow of the attached sheet W2: a short recurve bow of dark steel with white light along its limbs, held upright in her far hand. Her near (skeletal) hand draws the string. Frames 1 to 8: the draw. Frames 9 to 12: holding at full draw (a loop). Frames 13 to 16: the release.",
+   "",
+   "1. (3) The bow appearing in her far hand at her side, the shoulders turning toward it.",
+   "2. (4) The far arm raising the bow in front, the near hand reaching for the string.",
+   "3. (4) The bow arm extending forward level with her shoulder, the near hand on the string.",
+   "4. (5) Drawing: the string pulled back a third, the near elbow rising.",
+   "5. (5) Drawing: half way, the shoulder blades squeezing.",
+   "6. (5) Drawing: two thirds, the bow bending.",
+   "7. (5) Drawing: nearly full, the near hand at the lower edge of the visor.",
+   "8. (6) Full draw: the near hand at the visor, the bow bent, the body still (the clearest silhouette on the sheet).",
+   "9. (6) Holding: a faint tremor in the bow arm.",
+   "10. (6) Holding: the cloak stirring at the shoulders.",
+   "11. (6) Holding: the tremor the other way.",
+   "12. (6) Holding, leading back into frame 9.",
+   "13. (2) Release: the near hand flying open and back past the hood, the string snapping forward, the bow kicking.",
+   "14. (3) Recoil: the bow arm rising a little, the near hand open behind.",
+   "15. (4) Recoil: the arms relaxing.",
+   "16. (9) Lowering the bow toward her side."
+  ],
+  "ticks": 79,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H25",
+  "group": "offhand",
+  "who": "shooter",
+  "file": "ghost_bow_aim",
+  "title": "Bow: aiming up and down",
+  "about": "The full draw and the release aimed 45 degrees up and 45 degrees down. The game uses the nearest of level, up and down for the aim.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved W2",
+   "Your approved H24"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's bow aimed up and down, from the belt up, strict side view facing right, matching the attached bow sheet H24. Frames 1 to 4: aimed 45 degrees UP (the bow arm and the arrow pointing up and to the right). Frames 5 to 8: aimed 45 degrees DOWN. The upper body turns with the aim; the belt stays level at the same place.",
+   "",
+   "1. (6) Up: full draw aimed 45 degrees up.",
+   "2. (6) Up: holding, a faint tremor.",
+   "3. (3) Up: the release, the near hand flying back, the bow kicking.",
+   "4. (9) Up: the recoil, the arms relaxing.",
+   "5. (6) Down: full draw aimed 45 degrees down, the hood tipped down.",
+   "6. (6) Down: holding, a faint tremor.",
+   "7. (3) Down: the release.",
+   "8. (9) Down: the recoil."
+  ],
+  "ticks": 48,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "H26",
+  "group": "offhand",
+  "who": "shooter",
+  "file": "ghost_gun",
+  "title": "Gun: the shot, level, up and down",
+  "about": "From the belt up: raising the two-barrel hand cannon, firing with a hard kick back through the arm and shoulder, lowering (24 ticks); then the shot aimed 45 degrees up and down.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved W2"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech firing her gun, from the belt up, strict side view facing right. The gun is the Emberlock of the attached sheet W2: a heavy two-barrel hand cannon of dark steel with white-lit vents, in her far hand, the arm extended. No muzzle flash or smoke: the game adds them. Frames 1 to 8: the level shot. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
+   "",
+   "1. (2) Level: the gun appearing in her far hand, swinging up.",
+   "2. (1) Level: the arm extended level, the near hand bracing the far wrist.",
+   "3. (2) Level: the shot: the gun kicking up hard, the arm bending, the shoulder thrown back (stretch).",
+   "4. (3) Level: the recoil at its peak, the barrels pointing up, the hood rocked back.",
+   "5. (3) Level: the arm coming back down.",
+   "6. (4) Level: aiming level again.",
+   "7. (4) Level: lowering.",
+   "8. (5) Level: the gun at her side.",
+   "9. (2) Up: aimed 45 degrees up, braced.",
+   "10. (3) Up: the shot, kicking back and up.",
+   "11. (3) Up: the recoil.",
+   "12. (4) Up: lowering.",
+   "13. (2) Down: aimed 45 degrees down, braced, the hood tipped down.",
+   "14. (3) Down: the shot, kicking back.",
+   "15. (3) Down: the recoil.",
+   "16. (4) Down: lowering."
+  ],
+  "ticks": 48,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H27",
+  "group": "offhand",
+  "who": "shooter",
+  "file": "ghost_cast",
+  "title": "Sigil: the cast, level, up and down",
+  "about": "From the belt up: the far hand opens, a rune disc forms above the palm and is thrown with a swing of the arm (24 ticks); then the cast aimed 45 degrees up and down.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved W3"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech casting her sigil, from the belt up, strict side view facing right. The sigil is the Cinder Sigil of the attached sheet W3: a small rune disc of white light that hangs above her far hand's open palm. Paint it only in frames 2 to 5 (and 10 to 11, 14 to 15), in pure white with no halo; the game lights it. Frames 1 to 8: the level cast. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
+   "",
+   "1. (3) Level: the far arm drawing back, the palm turning up.",
+   "2. (3) Level: the rune disc forming above the palm.",
+   "3. (2) Level: the arm cocked back, the disc bright, the body coiled.",
+   "4. (1) Level: the throw: the arm whipping forward, the disc leaving the hand (smear of the arm).",
+   "5. (2) Level: the arm extended forward, the hand open, the disc gone from the hand.",
+   "6. (3) Level: the follow-through, the shoulder forward.",
+   "7. (4) Level: the arm relaxing.",
+   "8. (6) Level: the arm lowering to her side.",
+   "9. (3) Up: the arm cocked back, the disc above the palm, aimed 45 degrees up.",
+   "10. (1) Up: the throw, upward.",
+   "11. (3) Up: the arm extended up and forward.",
+   "12. (5) Up: lowering.",
+   "13. (3) Down: the arm cocked back, aimed 45 degrees down.",
+   "14. (1) Down: the throw, downward.",
+   "15. (3) Down: the arm extended down and forward.",
+   "16. (5) Down: lowering."
+  ],
+  "ticks": 48,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "H28",
+  "group": "offhand",
+  "who": "shooter",
+  "file": "ghost_shield",
+  "title": "Shield: raise, guard, parry and lower",
+  "about": "From the belt up: bracing behind a shield held in front, holding the guard (a loop), the parry (a sharp shove that turns a blow aside, 18 ticks) and lowering it.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: she stands 82 px tall",
+  "attach": [
+   "Your approved H1",
+   "Your approved H2",
+   "A",
+   "Your approved W2"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech guarding with her shield, from the belt up, strict side view facing right. The shield is the Hatchplate of the attached sheet W2: a tall rectangular plate of salvaged hatch steel with a white-lit seam, held upright in front of her in her far hand. Frames 1 to 4: raising it. Frames 5 to 8: holding the guard (a loop). Frames 9 to 14: the parry. Frames 15 and 16: lowering it.",
+   "",
+   "1. (2) Raise: the shield appearing in her far hand, swinging up.",
+   "2. (2) Raise: coming up in front of her chest.",
+   "3. (2) Raise: braced, the near shoulder behind it.",
+   "4. (3) Raise: the guard pose: the shield upright in front, the hood low behind its top edge.",
+   "5. (6) Guard: holding, braced.",
+   "6. (6) Guard: the shoulders shifting under the weight.",
+   "7. (6) Guard: a faint tremor.",
+   "8. (6) Guard: leading back into frame 5.",
+   "9. (1) Parry: the shove: the shield driven forward hard, the far arm extending, the body behind it (stretch).",
+   "10. (2) Parry: the shield at full extension, tipped outward as it turns the blow aside.",
+   "11. (3) Parry: the overshoot, the shoulder past balance.",
+   "12. (3) Parry: pulling the shield back in.",
+   "13. (4) Parry: bracing again.",
+   "14. (5) Parry: back in the guard pose.",
+   "15. (4) Lower: the shield dropping to her side.",
+   "16. (5) Lower: the shield at her side."
+  ],
+  "ticks": 60,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "W1",
+  "group": "weapons",
+  "who": "weapon",
+  "file": "ghost_swords",
+  "title": "The swords",
+  "about": "Every sword she can find, one image each. The game puts the one she has into her hand along the stand-in blade's line, so they can be any shape. Each also serves as its pickup and icon.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Each scaled to 0.41, like her",
+  "attach": [
+   "B",
+   "Your approved H1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's six swords, one per cell, each lying flat, pointing right, its grip toward the left. In each, put a small pure red #FF0000 dot (8 px) at the middle of the grip where her fist closes and a small pure blue #0000FF dot (8 px) at the very tip. Cells 7 and 8 stay empty.",
+   "",
+   "1. The Wakeblade, her cleaver from image B: a huge, blocky slab of worn grey steel with a squared, angled tip, a small inset screen panel near the guard, a glowing edge (pure white), a dark wrapped grip and a ring pommel. 135 px long from the pommel to the tip.",
+   "2. The Gutting Rasp: a heavy blade with a saw-toothed edge like a salvaged rasp, rust in the teeth, the teeth lit white. 130 px long.",
+   "3. The Mire Fang: a hooked, curved blade like a long fang, its inner edge lit white, a stained grip. 130 px long.",
+   "4. The Slagbrand: a thick blade of rough dark iron, cracked down its middle, the cracks lit white like hot metal inside. 140 px long.",
+   "5. The Longarm: a long, slender blade on a longer grip, a third longer than the others: 180 px long.",
+   "6. The Backbiter: a short, wicked dagger with a reverse curve, its edge lit white. 90 px long.",
+   "7. Empty.",
+   "8. Empty."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "W2",
+  "group": "weapons",
+  "who": "weapon",
+  "file": "ghost_offhand",
+  "title": "The bows, guns and shields",
+  "about": "The off-hand weapons, one image each. The bow, gun and shield sheets show the first of each; the others are tinted from it in the game. Each also serves as its pickup and icon.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Each scaled to 0.41, like her",
+  "attach": [
+   "B",
+   "Your approved H1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Ghost Tech's off-hand weapons, one per cell. The bows stand upright with the string on the left; the guns point right; the shields stand upright, seen from the front. In each, put a small pure red #FF0000 dot (8 px) where her hand holds it.",
+   "",
+   "1. The Thornbow: a short recurve bow of dark steel, its limbs ribbed like springs, a thin line of white light along each limb, a taut string. 150 px tall.",
+   "2. The Bramblebow: the same bow with barbed hooks along the limbs.",
+   "3. The Mirebow: the same bow, the steel stained dark and wrapped in rags.",
+   "4. The Twinstring: the same bow with two strings.",
+   "5. The Emberlock: a heavy two-barrel hand cannon of dark steel with a short grip, white-lit vents along the barrels. 90 px long.",
+   "6. The Slaglock: the same hand cannon, its barrels cracked and lit white from inside like hot metal.",
+   "7. The Hatchplate: a tall rectangular shield cut from a station hatch, rivets round the edge, a white-lit seam across it, a handle on the back. 165 px tall.",
+   "8. The Thornplate: the same shield with steel teeth along its front edge."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "W3",
+  "group": "weapons",
+  "who": "weapon",
+  "file": "ghost_sigils_flask",
+  "title": "The sigils and the flask",
+  "about": "The three sigils (rune discs of light that hang above her palm when she casts) and the flask she drinks from.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Each scaled to 0.41, like her",
+  "attach": [
+   "B",
+   "Your approved H1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: three sigils and a flask, one per cell, each centred. Cells 5 to 8 stay empty.",
+   "",
+   "1. The Cinder Sigil: a rune disc of pure white light, 40 px across: a ring of small angular glyphs around a spark, flat and graphic, no halo.",
+   "2. The Pyre Sigil: the same disc with flame-like glyphs.",
+   "3. The Blight Sigil: the same disc with dripping, crooked glyphs.",
+   "4. The flask: a small, dented steel flask with a cap on a short chain and a glowing window (pure white) showing the liquid inside, a leather strap round it. 30 px tall.",
+   "5. Empty.",
+   "6. Empty.",
+   "7. Empty.",
+   "8. Empty."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "X1",
+  "group": "fx",
+  "who": "fx",
+  "file": "ghost_trails",
+  "title": "Trails for the strikes",
+  "about": "The painted trails that play over each strike's smear and contact frames, in white for the game to tint and light: three cells for each ground strike and three for the air strikes.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Tinted per sword and lit by the game",
+  "attach": [
+   "Your approved H1",
+   "Your approved H17",
+   "Your approved H18",
+   "Your approved H19"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: slash trails, one per cell, each the arc the blade's tip travels in the attached strike sheets, as seen from the side with her facing right (she is not drawn). The arc's centre (her shoulder) is at x = 256, y = 300 in every cell.",
+   "",
+   "1. Strike 1, the release: a thin crescent arc from 11 to 2 o'clock, 150 px from the centre, sharp at its leading end.",
+   "2. Strike 1, contact: the full crescent from 11 to 4 o'clock, thick in the middle.",
+   "3. Strike 1, fading: the crescent breaking up into wisps along its trailing half.",
+   "4. Strike 2, the release: a rising crescent from 4 to 1 o'clock.",
+   "5. Strike 2, contact: the full rising crescent from 5 to 12 o'clock.",
+   "6. Strike 2, fading.",
+   "7. Strike 3, the release: a broad, heavy crescent from 12 to 3 o'clock.",
+   "8. Strike 3, impact: the full heavy crescent from 11 to half past 4, ending in a burst where it meets the floor at y = 430.",
+   "9. Strike 3, fading: the crescent breaking up, the burst scattering.",
+   "10. Air strikes, a flat crescent from 11 to 4 o'clock.",
+   "11. Air strikes, a rising crescent from 4 to 12 o'clock.",
+   "12. Air strikes, fading wisps."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "X2",
+  "group": "fx",
+  "who": "fx",
+  "file": "ghost_materialise",
+  "title": "Ghost-light: a weapon forming and fading",
+  "about": "The flicker of ghost-light the game plays where a weapon appears in her hand and where it fades away after.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Tinted magenta, lit by the game",
+  "attach": [
+   "Your approved H1",
+   "B"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a weapon forming out of ghost-light and fading back into it, one stage per cell, centred, as a horizontal shape about 150 px long (a blade's size) pointing right. Painted in white only.",
+   "",
+   "1. Forming: a few scattered motes of light drawn toward a line.",
+   "2. Forming: the motes joining into a broken, flickering outline of a blade.",
+   "3. Forming: a bright, solid line with sparks peeling off it.",
+   "4. Formed: a clean bright edge with a last few sparks.",
+   "5. Fading: the edge cracking into fragments.",
+   "6. Fading: the fragments drifting apart.",
+   "7. Fading: motes scattering upward.",
+   "8. Gone: a last few faint motes."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ }
+];
+  var FIXES = [
+ [
+  "It came out as pixel art",
+  "This came out as pixel art. Repaint every frame as a detailed, hand-painted HD illustration like the attached design's shapes and colours: smooth painted forms with soft shading and crisp edges, no pixel grid, no blocky pixels, no dithering. Keep the poses, the canvas and the frame count."
+ ],
+ [
+  "It is not fluid: frames jump",
+  "These frames jump. Keep every key pose, and redraw the frames between them so each one sits halfway between its neighbours: apart from the one smear frame, no part of her moves more than about a quarter of her height from one frame to the next. Bunch the frames up where each motion starts and stops, and spread them out in its fast middle. Keep the canvas and the frame count."
+ ],
+ [
+  "Some drawings are copies",
+  "Some frames are copies of others. Every frame must be a new drawing: in a held pose, change something small in each one (the breath, the cloak's hem, the fingers). Keep the poses and the canvas."
+ ],
+ [
+  "The cloak is stiff",
+  "The cloak moves with her body like a rigid shape. Redraw it as heavy, loose cloth: it lags one or two frames behind every move, swings past her when she stops, streams out behind when she runs, lifts when she falls and settles slowly when she lands, its ragged hem always moving. Keep her body's poses and the canvas."
+ ],
+ [
+  "A weapon appeared where it should not",
+  "Remove every weapon completely from these frames: no sword, bow, gun, shield, sheath or holster, nothing on her back or belt. Her hands are empty. Keep everything else."
+ ],
+ [
+  "The stand-in blade bent, changed or vanished",
+  "The stand-in blade must be the same in every frame but the smear frame: a perfectly straight flat bar of pure green #00FF00, 135 px long and 14 px wide, square ends, no outline or shading, its grip end in her near (skeletal) hand with her fingers over it. Redraw the frames where it bends, grows, shrinks, changes colour, becomes a real sword or hides behind her for no reason."
+ ],
+ [
+  "The swing goes the wrong way",
+  "Redraw the strike so the stand-in blade's tip follows the card's clock directions exactly (12 = straight up, 3 = straight ahead to the right, 6 = straight down, 9 = straight behind), on one continuous arc around her shoulder. Keep the poses' timing and the canvas."
+ ],
+ [
+  "One strike does not flow into the next",
+  "Frame 1 of this strike must continue exactly from the attached strike's settle frame: the same feet, the same blade direction, the same cloak. Redraw the first frames so the two sheets join with no pop."
+ ],
+ [
+  "The off-hand sheet has legs",
+  "Draw her from the belt up only: remove the hips, legs and boots, and cut the cloak's long back panel off level with the belt. Keep the belt a clear level band with its middle at x = 256, y = 330 in every cell. Keep the upper body's poses."
+ ],
+ [
+  "The character changes between frames",
+  "She must be identical in every cell: the same size, proportions, colours and details as the approved model sheet H1. Only the pose changes. Redraw the frames that drift, keeping the poses."
+ ],
+ [
+  "She drifts around the cells",
+  "Keep the poses, but put her boot soles back on the same ground line (y = 430) in every grounded frame and keep her body centred on x = 256. The game moves her; the drawing must not."
+ ],
+ [
+  "She has a face or hair",
+  "Inside the hood there is no face, mouth, hair or skin: only a smooth glossy magenta visor (#DC4BB3) on a dark, faceless head. Redraw the hood's inside in every frame. Keep everything else."
+ ],
+ [
+  "Glow or effects are painted in",
+  "Remove every glow, spark, trail, speed line and effect from the frames. Keep the smear on the smear frame only. The game adds the trails and the light."
+ ],
+ [
+  "It came back on white or a checkerboard",
+  "Remove the background completely. If you cannot make it transparent, use one flat pure blue #0000FF background instead."
+ ]
+];
+
+  // ---------------------------------------------------------------------------
+  // Shared text, added to each prompt when it is copied
+  // ---------------------------------------------------------------------------
+  function rules(outline, canvas) {
+    return [
+      "STYLE AND TECHNICAL RULES (they apply to everything in this request)",
+      "Project: \"Emberwake\", an original 2D side-view roguelite action-platformer for the browser, set in a derelict deep-space station: rusted decks, overgrown heaths, drowned hollows and fens, lit by embers and ghost-light. These images become the game's animation frames of its hero, the Ghost Tech, so the technical rules matter as much as the look.",
+      "",
+      "Look",
+      "- A detailed, hand-painted HD 2D illustration matching the attached design (image A) in every shape, colour and detail, but painted, NOT pixel art: smooth painted forms with soft shading and crisp edges, the cloth's folds and wear, the leather's scuffs, the metal's shine. No pixel grid, no blocky pixels, no dithering, no limited palette.",
+      "- A dark outline #190E1A round the whole figure and its main shapes, one even weight: " + outline + ".",
+      "- Strict orthographic side view, like a 2D platformer: no perspective, no camera tilt, no floor plane, no three-quarter view (unless a frame says she turns toward or away from the viewer).",
+      "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
+      "- Colours: her design's own. The magenta visor (#DC4BB3) is her one bright colour. Never use pure green #00FF00, pure red #FF0000 or pure blue #0000FF anywhere on her: the game reserves them as markers.",
+      "",
+      "Canvas",
+      "- Exact canvas: " + canvas + ".",
+      "- Background: fully transparent (alpha) PNG. Never paint a checkerboard, paper texture, white or a scene behind her. If transparency is impossible, use one flat pure blue #0000FF background with no gradient, noise, shadow or glow.",
+      "- No grid lines, frames, borders, labels, numbers, captions, swatches, logos, signatures or watermarks. No text of any kind.",
+      "- No other characters, creatures or scenery."
+    ].join("\n");
+  }
+
+  var MOTION = [
+    "THE MOTION STANDARD: TOP-TIER, VERY FLUID (this matters most: stiff sheets are rejected)",
+    "- These frames play in order at 60 frames per second. The number before each frame is how many ticks (sixtieths of a second) it shows for.",
+    "- Every frame is a new drawing: no two frames on the sheet are copies, even in a held pose. In a hold something still moves: the breath, the cloak's hem, the fingers.",
+    "- In-betweens: each frame sits between its neighbours. Apart from the one smear frame, no part of her jumps more than about a quarter of her height from one frame to the next.",
+    "- Ease in and out: frames bunch up where a motion starts and stops and spread out in its fast middle. In a strike the fastest frame is one deliberate painted smear of the blade and arm, part of the drawing, not a blur over everything.",
+    "- Overlap and follow-through: the long cloak, its ragged hem and the hood's peak lag one or two frames behind her body and overshoot when it stops. They are what makes her read as fluid at game size.",
+    "- Weight: she is light and quick, with real weight on landings and strikes. Squash on landings and impacts, stretch on take-offs and lunges, keeping the volume the same.",
+    "- Arcs: the hood, hands, feet and the blade's tip travel on curves, never in straight lines.",
+    "- Silhouette: every key pose reads if filled solid black.",
+    "- Strikes have five phases: a wind-up that reads clearly (the clearest silhouette on the sheet), a smear on release, contact at full extension, an overshoot past balance, and a recovery.",
+    "- Loops: the last frame leads back into the first without a hitch, as if the sheet went round forever."
+  ].join("\n");
+
+  var STYLE_LOCK = [
+    "MATCH HER DESIGN",
+    "- Image A is canon: her shapes, proportions, colours and details exactly, turned into the view each frame asks for. When the approved model sheet H1 is attached, match it for her side view and size.",
+    "- Paint her as an illustration, by hand, at full detail. Do not build her from vector shapes or repeated copies of one part, and never turn her into pixel art."
+  ].join("\n");
+
+  var FX_LOCK = [
+    "EFFECTS RULES",
+    "- Paint every effect in white and pale grey (#FFFFFF to #C8CCD2) with soft, hand-painted edges, on a fully transparent canvas: the game tints and lights each one (each sword's own colour, magenta for her ghost-light).",
+    "- Graphic, hand-painted shapes with a soft falloff: not airbrushed clouds, not photographic light.",
+    "- Only the effect: no character, no weapon, no outlines, no background."
+  ].join("\n");
+
+  function animRules(card) {
+    return [
+      "SHEET RULES",
+      "- Cells are " + card.cell + "×" + card.cell + " px: 4 columns × " + card.rows + " rows. One frame per cell, left to right, top to bottom, in the order listed.",
+      "- One fixed camera, the same scale in every cell. She faces RIGHT in every cell unless a frame says otherwise.",
+      "- " + WHO[card.who].place + ". Moves across the room show as poses, not as travel across the cell: the game moves her.",
+      "- Nothing crosses a cell edge; keep " + (card.cell >= 1024 ? 32 : 16) + " px clear."
+    ].join("\n");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  function shared(card) {
+    var parts = [rules(card.outline, card.canvas)];
+    var who = WHO[card.who];
+    if (who && who.text.length) parts.push(who.text.join("\n"));
+    if (card.who !== "fx" && card.who !== "weapon" && !card.model) {
+      parts.push(MOTION);
+      parts.push(animRules(card));
+    }
+    if (card.who === "fx") parts.push(FX_LOCK);
+    else if (card.who !== "weapon") parts.push(STYLE_LOCK);
+    return parts.join("\n\n");
+  }
+  function attachLine(card) {
+    var list = card.attach.map(function (a) {
+      if (NAMES[a]) return NAMES[a];
+      var id = a.replace(/^Your approved /, "");
+      var c = CARDS.filter(function (x) { return x.id === id; })[0];
+      return "your approved sheet " + id + (c ? " (" + c.title + ")" : "");
+    });
+    return "\n\nATTACHED: " + list.join("; ") + ".";
+  }
+  function body(card) {
+    return card.text.join("\n") + attachLine(card);
+  }
+  function fullPrompt(card) {
+    return state.rules ? shared(card) + "\n\n" + body(card) : body(card);
+  }
+
+  function copyText(text, button) {
+    function ok() {
+      var label = button.textContent;
+      button.textContent = "Copied";
+      button.classList.add("copied");
+      setTimeout(function () { button.textContent = label; button.classList.remove("copied"); }, 1400);
+    }
+    function fallback() {
+      var area = el("textarea", { readonly: "readonly", "aria-hidden": "true" });
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { if (document.execCommand("copy")) ok(); } catch (e) { /* select by hand */ }
+      document.body.removeChild(area);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+    else fallback();
+  }
+
+  function progress() {
+    var n = CARDS.filter(function (c) { return state.done[c.id]; }).length;
+    document.getElementById("progress").textContent = n + " of " + CARDS.length + " done";
+  }
+
+  function thumb(letter) {
+    var item = PACK.filter(function (p) { return p[0] === letter; })[0];
+    if (!item) return el("span", { class: "thumb", style: "grid-template-columns:1fr;padding-left:10px", text: letter.replace(/^Your approved /, "Approved ") });
+    return el("a", { class: "thumb", href: "#pack" }, [
+      el("img", { src: item[1], alt: "", loading: "lazy" }),
+      el("span", {}, [el("b", { text: item[0] + " " }), document.createTextNode(item[2])])
+    ]);
+  }
+
+  function renderCard(card) {
+    var check = el("input", { type: "checkbox", id: "done-" + card.id });
+    check.checked = !!state.done[card.id];
+    var head = el("div", { class: "card-head" }, [
+      el("span", { class: "tag", text: card.id + (card.pilot ? " · make first" : "") }),
+      el("h3", { text: card.title }),
+      el("label", { class: "done", for: "done-" + card.id }, [check, document.createTextNode("Done")])
+    ]);
+    var node = el("article", { class: "card" + (check.checked ? " is-done" : ""), id: card.id }, [head, el("p", { class: "about", text: card.about })]);
+    check.addEventListener("change", function () {
+      if (check.checked) state.done[card.id] = true; else delete state.done[card.id];
+      node.classList.toggle("is-done", check.checked);
+      save();
+      progress();
+    });
+    node.appendChild(el("dl", { class: "spec" }, [
+      el("dt", { text: "Save as" }), el("dd", {}, [el("code", { text: card.file + ".png" })]),
+      el("dt", { text: "SOL canvas" }), el("dd", { text: card.canvas }),
+      el("dt", { text: "In game" }), el("dd", { text: card.game })
+    ]));
+    node.appendChild(el("div", { class: "thumbs" }, card.attach.map(thumb)));
+    var pre = el("pre", { text: body(card) });
+    var button = el("button", { class: "copy", type: "button", text: "Copy", "aria-label": "Copy the prompt for " + card.id });
+    button.addEventListener("click", function () { copyText(fullPrompt(card), button); });
+    var prompt = el("div", { class: "prompt" }, [el("div", { class: "prompt-bar" }, [el("strong", { text: "Prompt" }), el("span", { text: "The shared rules are added when you copy" }), button]), pre]);
+    node.appendChild(prompt);
+    return node;
+  }
+
+  CARDS.forEach(function (card) { document.getElementById("cards-" + card.group).appendChild(renderCard(card)); });
+
+  PACK.forEach(function (p) {
+    document.getElementById("pack-list").appendChild(el("div", { class: "ref" }, [
+      el("img", { src: p[1], alt: p[2], loading: "lazy" }),
+      el("div", {}, [el("strong", { text: p[0] + ". " + p[2] }), el("span", { text: p[3] }), el("span", {}, [el("code", { text: p[1] })])])
+    ]));
+  });
+
+  FIXES.forEach(function (f) {
+    var button = el("button", { class: "copy", type: "button", text: "Copy" });
+    button.addEventListener("click", function () { copyText(f[1], button); });
+    document.getElementById("fix-list").appendChild(el("div", { class: "prompt" }, [
+      el("div", { class: "prompt-bar" }, [el("strong", { text: f[0] }), button]),
+      el("pre", { text: f[1] })
+    ]));
+  });
+
+  var rulesBox = document.getElementById("include-rules");
+  rulesBox.checked = state.rules;
+  rulesBox.addEventListener("change", function () { state.rules = rulesBox.checked; save(); });
+  progress();
+})();
+</script>
+</body>
+</html>

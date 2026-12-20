@@ -1,5 +1,10 @@
 # The hero: Ghost Tech animation brief
 
+> **Use the prompt book now:** [`hero-motion-book.html`](hero-motion-book.html) has a copy-ready SOL prompt for every
+> sheet below, with its frames, ticks, canvas, the images to attach and fixes for when SOL falls short. Rebuild it with
+> `python3 tools/book/build_hero_book.py` after changing a card in `tools/book/hero_book_data.py`. This page stays as
+> the brief the book was written from.
+
 Reference: [`ref/ghost-tech-unarmed.webp`](ref/ghost-tech-unarmed.webp), the character as she moves (no weapon), and
 [`ref/ghost-tech.webp`](ref/ghost-tech.webp), the first design with the cleaver. She is a hooded figure with a glowing
 magenta visor, a worn cream cloak, a charcoal body suit with brown leather straps and pouches, and a metal skeletal right

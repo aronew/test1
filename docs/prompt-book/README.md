@@ -11,8 +11,9 @@ stay here as the record of what was asked.
 [What came back](#what-came-back) lists how each page turned out, and [Second pass](#second-pass) has the prompts
 for the pieces worth redoing.
 
-The hero's own page is [`hero.md`](hero.md): the animation brief for the Ghost Tech character, the design the hero
-is to be redrawn as.
+The hero has a prompt book of its own, [`hero-motion-book.html`](hero-motion-book.html): 33 copy-ready SOL prompts
+for the Ghost Tech, the design the hero is to be redrawn as, from her model sheet through every move, strike, weapon
+and effect. Open it in a browser. Its brief is [`hero.md`](hero.md); its cards are in `tools/book/hero_book_data.py`.
 
 ## How to use a page
 
