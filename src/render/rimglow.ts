@@ -7,7 +7,7 @@ import { DEPTH } from '../config';
 
 /** The glow: tune here, or set `on` false to take it away. Strength 0 is none; distance is in pixels. */
 export const RIM_GLOW = {
-  on: true,
+  on: false,
   quality: 8,
   hero: { color: 0xffd2a0, outer: 0.8, distance: 5 },
   foe: { color: 0xb4d4ff, outer: 1.2, distance: 6 },
