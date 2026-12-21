@@ -32,7 +32,7 @@ import { Pickups } from '../game/pickups';
 import { Hud } from '../ui/hud';
 import type { World } from '../game/world';
 
-type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused' | 'choose';
+type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused' | 'choose' | 'warp';
 interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null; skills: (string | null)[]; skillTier: number[]; stats: Record<Stat, number>; slivers: number; knacks: string[]; kindling: number }
 
 const params = new URLSearchParams(location.search);
@@ -118,6 +118,7 @@ export class GameScene extends Phaser.Scene {
         setFoeArt(!foeArtOn());
         this.w.hud.toast(foeArtOn() ? 'Drawn enemies (G for the old ones)' : 'The old enemies (G for the drawn ones)', 2);
       }
+      if (this.mode === 'warp' && this.modeT > 0.15 && e.code === 'Enter') this.minimap?.pickConfirm();
       if (this.mode === 'choose' && this.modeT > 0.12) {
         if (/^Digit[1-9]$/.test(e.code)) this.w.hud.choicePick(+e.code.slice(5) - 1);
         if (e.code === 'Enter') this.w.hud.choicePick();
@@ -219,6 +220,13 @@ export class GameScene extends Phaser.Scene {
       this.mode = 'choose';
       this.modeT = 0;
       show(() => { this.mode = 'play'; w.hud.clearScreen(); });
+    };
+    // a waystone stops the world and opens the map, to choose which woken one to go to
+    w.pickups.onWaystone = (from, to, go) => {
+      if (this.mode !== 'play' || !this.minimap) return;
+      this.mode = 'warp';
+      this.modeT = 0;
+      this.minimap.pick(from, to, i => { this.mode = 'play'; if (i !== null) go(i); });
     };
     w.pickups.onTeleport = () => { this.snapCamera(); const tv = this.view(); this.chunks.prewarm(tv.x, tv.y, tv.w, tv.h); };
 
@@ -397,6 +405,15 @@ export class GameScene extends Phaser.Scene {
       if (inp.hit('pause')) { this.mode = 'play'; w.hud.pause(false, false, false, false); }
       else if (inp.hit('restart')) { w.hud.pause(false, false, false, false); this.restart(); return; }
       inp.endStep();
+    } else if (this.mode === 'warp') {
+      const m = this.minimap!;
+      if (inp.hit('left')) m.pickMove(-1, 0);
+      if (inp.hit('right')) m.pickMove(1, 0);
+      if (inp.hit('up')) m.pickMove(0, -1);
+      if (inp.hit('down')) m.pickMove(0, 1);
+      if (this.modeT > 0.15 && (inp.hit('interact') || inp.hit('jump'))) m.pickConfirm();
+      else if (inp.hit('pause')) m.pickCancel();
+      inp.endStep();
     } else if (this.mode === 'choose') {
       if (inp.hit('left')) w.hud.choiceMove(-1);
       if (inp.hit('right')) w.hud.choiceMove(1);
@@ -449,7 +466,7 @@ export class GameScene extends Phaser.Scene {
     }
     const alpha = running ? clamp(this.acc / STEP, 0, 1) : 1;
     // the pause screen and the choice of a stat both hold the picture still
-    const frozen = this.mode === 'paused' || this.mode === 'choose';
+    const frozen = this.mode === 'paused' || this.mode === 'choose' || this.mode === 'warp';
     const animDt = frozen ? 0 : fx.freeze > 0 ? 0 : real * (running ? simScale || 1 : 1);
 
     // ---- presentation
@@ -505,7 +522,7 @@ export class GameScene extends Phaser.Scene {
     else w.hud.trial(w.levelT, w.par, w.streak, w.bestStreak, w.need, false);
     if (w.boss) w.hud.boss(BOSS.name, w.boss.hp / w.boss.maxHp, (w.boss as Clinker).hot); else w.hud.boss(null);
     w.hud.update(p, foes, real);
-    if (this.mode === 'play' || this.mode === 'dead') this.minimap?.update(w, w.input.held('map') && this.mode === 'play');
+    if (this.mode === 'play' || this.mode === 'dead' || this.mode === 'warp') this.minimap?.update(w, this.mode === 'warp' || (w.input.held('map') && this.mode === 'play'));
   }
 
   /** Chunks still waiting to be painted around the camera, for tests. */

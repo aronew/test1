@@ -71,6 +71,12 @@ const lerpTint = (c: number) => ((((c >> 16) & 255) + 255) >> 1) << 16 | ((((c >
 const GATE_TINT: Record<string, number> = { lock: 0xffc060, paid: 0xffa030, speed: 0x8fffe0, streak: 0xff7a6a, flawless: 0xfff2c8, arena: 0xff7030 };
 /** The colour of kindling, and of the fire the Stoker carries. */
 const KINDLE = 0xa8d0ff;
+/**
+ * Waystones (teleporters). Each sleeps until the hero comes this near (cells across, cells up or down); only woken
+ * ones can be travelled to, and using one opens the map to choose which. `sleepTint`/`sleepAlpha`: the slot light of a
+ * sleeping one. (Before: every waystone worked from the start, and using one went to the next in the level's list.)
+ */
+export const WAYSTONE = { wakeX: 3, wakeY: 2.5, sleepTint: 0x5a6478, sleepAlpha: 0.14, wakeTint: 0x7fb0ff };
 /** The rest stop's figures are painted larger than they stand. */
 const NPC_SCALE = 0.56;
 const css = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -104,6 +110,10 @@ export class Pickups {
   private denyT = 0;
   onExit: (() => void) | null = null;
   onTeleport: (() => void) | null = null;
+  /** The hero used a woken waystone: the scene shows the map with the other woken ones, and calls `go` with the pick. */
+  onWaystone: ((from: { x: number; y: number }, to: { x: number; y: number }[], go: (i: number) => void) => void) | null = null;
+  /** The waystones the hero has come near (only these can be travelled to). */
+  private woken = new Set<Thing>();
   /** The hero reached for a Mark: the scene asks which of the offered stats to raise, then calls `taken` with the answer. */
   onMark: ((offer: Stat[], taken: (s: Stat, hp: number) => void) => void) | null = null;
   /** The hero spoke to someone with something to offer: the scene stops the world, `show` puts up the cards and calls `done` once one is picked. */
@@ -172,7 +182,7 @@ export class Pickups {
         this.things.push(this.thing('fountain', x, y, [prop(ftex('p_fountain'), x, y, DEPTH.interact), water]));
       } else if (m.type === 'Teleporter') {
         // the pylon's slot light is a white overlay on the same canvas, tinted and added over it
-        const rune = prop('p_teleRune', x, y, DEPTH.emissive).setBlendMode(Phaser.BlendModes.ADD).setTint(0x7fb0ff);
+        const rune = prop('p_teleRune', x, y, DEPTH.emissive).setBlendMode(Phaser.BlendModes.ADD).setTint(WAYSTONE.sleepTint).setAlpha(WAYSTONE.sleepAlpha);
         const t = this.thing('tele', x, y, [prop(ftex('p_tele'), x, y, DEPTH.interact), rune]);
         this.things.push(t);
         this.teles.push(t);
@@ -338,13 +348,13 @@ export class Pickups {
   }
 
   /** What the map shows: exits, waystones, chests not yet opened, gear left lying, and the people of a rest stop. */
-  mapMarks(): { x: number; y: number; kind: 'door' | 'tele' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' }[] {
-    const out: { x: number; y: number; kind: 'door' | 'tele' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' }[] = [];
+  mapMarks(): { x: number; y: number; kind: 'door' | 'tele' | 'teleAsleep' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' }[] {
+    const out: { x: number; y: number; kind: 'door' | 'tele' | 'teleAsleep' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' }[] = [];
     for (const t of this.things) {
       if (t.used) continue;
       const k = t.kind === 'door' ? 'door' : t.kind === 'tele' ? 'tele' : t.kind === 'chest' ? 'chest' : (t.kind === 'pedestal' || t.kind === 'loot') && t.weapon ? 'gear'
         : t.kind === 'shop' ? 'shop' : t.kind === 'smith' || t.kind === 'tutor' || t.kind === 'stoker' || t.kind === 'fountain' ? 'npc' : t.kind === 'gate' ? 'gate' : null;
-      if (k) out.push({ x: t.x, y: t.y, kind: k });
+      if (k) out.push({ x: t.x, y: t.y, kind: k === 'tele' && !this.woken.has(t) ? 'teleAsleep' : k });
     }
     return out;
   }
@@ -796,24 +806,49 @@ export class Pickups {
       w.sfx.play('heal');
       w.hud.toast('Wounds close. The flask is full.', 2.4);
     } else if (t.kind === 'tele') {
-      if (this.teles.length < 2) return;
-      const to = this.teles[(this.teles.indexOf(t) + 1) % this.teles.length];
-      fx.ring(px, py, 160, 0x8fb8ff, 0.4, 0.9);
-      fx.glow(px, py, 2.4, 0x6090ff, 0.4, 1);
-      p.teleport(to.x, to.y);
-      const tx = to.x * CELL, ty = (to.y - 1) * CELL;
-      fx.ring(tx, ty, 180, 0x8fb8ff, 0.5, 0.9);
-      fx.glow(tx, ty, 2.8, 0x6090ff, 0.5, 1);
-      for (let i = 0; i < 20; i++) fx.ember(tx + rnd(-30, 30), ty + rnd(-50, 40), rnd(-60, 60), -rnd(40, 200), 1, 0x9fc0ff, 1.5);
-      fx.light(tx, ty, 520, 0x7fa8ff, 1.3, 0.5);
-      w.sfx.play('tele');
-      this.onTeleport?.();
+      const others = this.teles.filter(o => o !== t && this.woken.has(o));
+      if (!others.length) { w.hud.toast('No other waystone is awake yet. Find one and walk up to it.', 2.6); return; }
+      if (this.onWaystone) this.onWaystone({ x: t.x, y: t.y }, others.map(o => ({ x: o.x, y: o.y })), i => this.travel(t, others[i]));
+      else this.travel(t, others[0]);
     } else if (t.kind === 'door') {
       t.used = true;
       if (t.item === 'sealed') { p.heal(p.maxHp); p.flasks = p.maxFlasks; w.hud.toast('The sealed way is kinder. Wounds close.', 2.4); }
       w.sfx.play('door');
       this.onExit?.();
     }
+  }
+
+  /** Steps the hero from one waystone to another, with the light of it at both ends. */
+  private travel(from: Thing, to: Thing) {
+    const w = this.w, p = w.player, fx = w.fx;
+    const px = from.x * CELL, py = (from.y - 1) * CELL;
+    fx.ring(px, py, 160, 0x8fb8ff, 0.4, 0.9);
+    fx.glow(px, py, 2.4, 0x6090ff, 0.4, 1);
+    p.teleport(to.x, to.y);
+    const tx = to.x * CELL, ty = (to.y - 1) * CELL;
+    fx.ring(tx, ty, 180, 0x8fb8ff, 0.5, 0.9);
+    fx.glow(tx, ty, 2.8, 0x6090ff, 0.5, 1);
+    for (let i = 0; i < 20; i++) fx.ember(tx + rnd(-30, 30), ty + rnd(-50, 40), rnd(-60, 60), -rnd(40, 200), 1, 0x9fc0ff, 1.5);
+    fx.light(tx, ty, 520, 0x7fa8ff, 1.3, 0.5);
+    w.sfx.play('tele');
+    this.onTeleport?.();
+  }
+
+  /** A waystone the hero has come near wakes: its slot lights, and from now on it can be travelled to. */
+  private wake(t: Thing) {
+    const w = this.w, fx = w.fx, x = t.x * CELL, y = (t.y - 1.2) * CELL;
+    this.woken.add(t);
+    t.imgs[1].setTint(WAYSTONE.wakeTint);
+    fx.ring(x, y, 130, 0x8fb8ff, 0.35, 0.8);
+    fx.light(x, y, 420, 0x7fa8ff, 1, 0.6);
+    for (let i = 0; i < 12; i++) fx.ember(x + rnd(-24, 24), y + rnd(-30, 30), rnd(-40, 40), -rnd(40, 160), 1, 0x9fc0ff, 1.2);
+    w.sfx.play('tele', 0.35, 1.4);
+    w.hud.toast(this.woken.size === 1 ? 'Waystone awake. Wake another, and you can travel between them.' : 'Waystone awake.', 2.6);
+  }
+
+  /** The waystones, woken or not, for the map. */
+  waystones(): { x: number; y: number; awake: boolean }[] {
+    return this.teles.map(t => ({ x: t.x, y: t.y, awake: this.woken.has(t) }));
   }
 
 /** What the paid door in this level costs. */
@@ -976,7 +1011,7 @@ export class Pickups {
       case 'stoker': return p.kindling > 0 ? `Hand ${p.kindling} kindling to the Stoker` : 'See what the Stoker keeps';
       case 'kindle': return '';
       case 'fountain': return 'Drink';
-      case 'tele': return this.teles.length > 1 ? 'Step through the waystone' : '';
+      case 'tele': return this.woken.has(t) ? (this.woken.size > 1 ? 'Travel to another waystone' : 'Waystone (wake another to travel)') : '';
       case 'door': return t.item === 'sealed' ? 'Descend by the sealed way' : 'Descend';
       case 'mark': return `Take the Mark: ${t.offer.map(s => STAT[s].name).join(t.offer.length > 2 ? ', ' : ' or ')}`;
       case 'sliver': return '';
@@ -1042,6 +1077,9 @@ export class Pickups {
       s.img.rotation += dt * (s.rest ? 1.5 : 9);
       if (Math.random() < 0.04) fx.ember(s.x * CELL, s.y * CELL - 6, 0, -30, 0.5, 0xffb054, 0.8);
     }
+
+    // waystones wake as the hero comes near
+    if (!p.dead) for (const t of this.teles) if (!this.woken.has(t) && Math.abs(t.x - b.x) < WAYSTONE.wakeX && Math.abs(t.y - b.y) < WAYSTONE.wakeY) this.wake(t);
 
     // fixtures in reach
     this.denyT -= dt;
@@ -1171,6 +1209,8 @@ export class Pickups {
         const lit = t.door ? 0.3 + 0.12 * t.door.k : open ? 0.14 : 0.42;
         t.imgs[1].setAlpha(lit * (1 + 0.3 * Math.sin(t.t * 2.4)));
         if (Math.random() < 0.3) fx.ember(t.x * CELL + rnd(-40, 40), (t.y - rnd(0.2, 3)) * CELL, 0, -50, 1.4, t.door?.color ?? 0x8fffe0, 1);
+      } else if (t.kind === 'tele' && near && !this.woken.has(t)) {
+        t.imgs[1].setAlpha(WAYSTONE.sleepAlpha * (0.8 + 0.2 * Math.sin(t.t * 1.2)));
       } else if (t.kind === 'tele' && near) {
         t.imgs[1].setAlpha(0.6 + 0.4 * Math.sin(t.t * 3));
         if (Math.random() < 0.12) fx.ember(t.x * CELL + rnd(-24, 24), (t.y - rnd(0.2, 2.4)) * CELL, 0, -40, 1.2, 0x8fb8ff, 0.9);

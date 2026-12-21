@@ -272,3 +272,8 @@ kbd {
 .fullmap canvas { border: 1px solid rgba(233, 226, 210, 0.25); background: rgba(10, 12, 18, 0.7); image-rendering: pixelated; }
 .fullmap p { display: flex; gap: 22px; align-items: center; font: 500 11px/1 var(--display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); }
 .fullmap span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--c); transform: rotate(45deg); }
+.fullmap .pickTitle { margin: 0; font: 600 clamp(18px, 2.2vw, 30px)/1 var(--display); letter-spacing: 0.3em; text-transform: uppercase; color: #cfe6ff;
+  text-shadow: 0 0 18px rgba(120, 180, 255, 0.5); }
+.fullmap .pickTitle:empty { display: none; }
+.fullmap.picking canvas { pointer-events: auto; cursor: pointer; }
+.fullmap.picking .legend { gap: 10px; }
