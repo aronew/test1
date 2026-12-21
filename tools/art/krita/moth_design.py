@@ -40,18 +40,6 @@ FEATHER = '#b8873e'
 FAR_XF = (-28, 8, -12, 548, 520)   # the far pair of wings, swung back behind the near pair
 
 
-def P(x, y):
-    return f'{x:.1f},{y:.1f}'
-
-
-def quad(p0, c, p1, t):
-    x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0]
-    y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1]
-    dx = 2 * (1 - t) * (c[0] - p0[0]) + 2 * t * (p1[0] - c[0]); dy = 2 * (1 - t) * (c[1] - p0[1]) + 2 * t * (p1[1] - c[1])
-    L = math.hypot(dx, dy) or 1
-    return x, y, -dy / L, dx / L
-
-
 def torn(p0, c, p1, ts, jit, bites):
     """A torn, burnt edge along a curve: a run of uneven bites. Returns the path from p0 on, and the edge alone."""
     pts = []
@@ -64,32 +52,6 @@ def torn(p0, c, p1, ts, jit, bites):
         _, _, nx, ny = quad(p0, c, p1, (ts[i] + ts[i + 1]) / 2)
         seg += f' Q{P((ax + bx) / 2 - nx * b, (ay + by) / 2 - ny * b)} {P(bx, by)}'
     return seg, 'M' + P(*pts[0]) + seg
-
-
-def poly(pts, close=False):
-    return 'M' + ' L'.join(P(x, y) for x, y in pts) + (' Z' if close else '')
-
-
-def furry(cx, cy, rx, ry, rot=0, n=20, amp=0.12, taper=0.0, amps=None, tip=0.55):
-    """A furred oval: tufts all round, optionally tapering toward its local -x end."""
-    a_r = math.radians(rot); ca, sa = math.cos(a_r), math.sin(a_r)
-
-    def at(a, s=1.0):
-        lx = rx * math.cos(a) * s
-        ly = ry * math.sin(a) * (1 - taper * (1 - math.cos(a)) / 2) * s
-        return cx + lx * ca - ly * sa, cy + lx * sa + ly * ca
-    step = 2 * math.pi / n
-    d = 'M' + P(*at(0))
-    for k in range(n):
-        a0 = k * step; m = amps[k % len(amps)] if amps else amp
-        d += f' Q{P(*at(a0 + step * tip * 0.4, 1 + m * 0.9))} {P(*at(a0 + step * tip, 1 + m))}'
-        d += f' Q{P(*at(a0 + step * (tip + (1 - tip) * 0.6), 1 + m * 0.15))} {P(*at(a0 + step))}'
-    return d + ' Z'
-
-
-def local(cx, cy, rot):
-    a_r = math.radians(rot); ca, sa = math.cos(a_r), math.sin(a_r)
-    return lambda lx, ly: (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
 
 
 def coin(g, cx, cy, r):

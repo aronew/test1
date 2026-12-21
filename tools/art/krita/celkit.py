@@ -1,6 +1,6 @@
 """Shared drawing kit for the enemy look tests: inked, cel-shaded figures as Krita layers of SVG shapes.
 
-A design module (husk_design.py, archer_design.py, moth_design.py) builds a list of Groups, back to front. Each Group is one depth
+A design module (husk_design.py, archer_design.py, moth_design.py, warden_design.py) builds a list of Groups, back to front. Each Group is one depth
 slice of the figure and becomes a Krita group of vector layers: flats, detail (clipped), shade (clipped, multiply),
 light (clipped), far side (clipped, multiply, for the limbs on the far side) and ink. build_figure.py makes the file.
 """
@@ -129,3 +129,41 @@ def bezier(p0, p1, p2, p3, u):
     dy = 3*(1-u)**2*(p1[1]-p0[1]) + 6*(1-u)*u*(p2[1]-p1[1]) + 3*u**2*(p3[1]-p2[1])
     L = math.hypot(dx, dy) or 1
     return bx, by, -dy / L, dx / L
+
+
+def P(x, y):
+    return f'{x:.1f},{y:.1f}'
+
+
+def quad(p0, c, p1, t):
+    x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0]
+    y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1]
+    dx = 2 * (1 - t) * (c[0] - p0[0]) + 2 * t * (p1[0] - c[0]); dy = 2 * (1 - t) * (c[1] - p0[1]) + 2 * t * (p1[1] - c[1])
+    L = math.hypot(dx, dy) or 1
+    return x, y, -dy / L, dx / L
+
+
+def poly(pts, close=False):
+    return 'M' + ' L'.join(P(x, y) for x, y in pts) + (' Z' if close else '')
+
+
+def furry(cx, cy, rx, ry, rot=0, n=20, amp=0.12, taper=0.0, amps=None, tip=0.55):
+    """A furred oval: tufts all round, optionally tapering toward its local -x end."""
+    a_r = math.radians(rot); ca, sa = math.cos(a_r), math.sin(a_r)
+
+    def at(a, s=1.0):
+        lx = rx * math.cos(a) * s
+        ly = ry * math.sin(a) * (1 - taper * (1 - math.cos(a)) / 2) * s
+        return cx + lx * ca - ly * sa, cy + lx * sa + ly * ca
+    step = 2 * math.pi / n
+    d = 'M' + P(*at(0))
+    for k in range(n):
+        a0 = k * step; m = amps[k % len(amps)] if amps else amp
+        d += f' Q{P(*at(a0 + step * tip * 0.4, 1 + m * 0.9))} {P(*at(a0 + step * tip, 1 + m))}'
+        d += f' Q{P(*at(a0 + step * (tip + (1 - tip) * 0.6), 1 + m * 0.15))} {P(*at(a0 + step))}'
+    return d + ' Z'
+
+
+def local(cx, cy, rot):
+    a_r = math.radians(rot); ca, sa = math.cos(a_r), math.sin(a_r)
+    return lambda lx, ly: (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)

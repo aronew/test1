@@ -23,7 +23,7 @@ and it can be changed with `ARCHER_COWL`.
 | `in-game.jpg` | pasted into the four districts at play size, facing the Cat, with the game's foe glow: Transfer Decks and Windward Heath on top, Glimmer Hollows and Drowned Fen below |
 | `archer.png` | the archer alone on transparency, 1024 px |
 | `briar-archer.kra` | the Krita file: a group per part (far shin, far thigh, far arm, near shin, near thigh, body, quiver, hood, bow, near arm), each with vector layers for flats, clipped detail, clipped multiply shade, clipped light and ink |
-| `../lineup.jpg` | the Cat, the husk (khaki coat), the archer and the moth side by side at the same scale |
+| `../lineup.jpg` | the Cat and all four foes side by side at the same scale |
 
 At play size the hood with its amber eye, the red fletching and the long bow carry it, as they do for the rig. It
 reads in all four districts.

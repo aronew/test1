@@ -28,7 +28,7 @@ The wing and fur colours can be changed with `MOTH_WING` and `MOTH_FUR`.
 | `in-game.jpg` | pasted into the four districts at play size, hanging up and ahead of the Cat where it hunts, facing the Cat, with the game's foe glow: Transfer Decks and Windward Heath on top, Glimmer Hollows and Drowned Fen below |
 | `moth.png` | the moth alone on transparency, 1024 px |
 | `joss-moth.kra` | the Krita file: a group per part (far hindwing, far forewing, far legs, far antenna, abdomen, thorax, near hindwing, near forewing, near legs, ruff, head, near antenna), each with vector layers for flats, clipped detail, clipped multiply shade, clipped light and ink |
-| `../lineup.jpg` | the Cat, the husk, the archer and the moth at the same scale, the moth in the air |
+| `../lineup.jpg` | the Cat and all four foes at the same scale, the moth in the air |
 
 **Size.** The body, tail ember to mouth, is 0.8 cells long, the size of the moth's hit box. With the wings up it
 stands about 1.25 cells, against about 1 cell for the moth in the game now, so it reads as a bigger threat. It
