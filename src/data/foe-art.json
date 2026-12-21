@@ -1,0 +1,738 @@
+{
+ "scale": 0.5,
+ "foes": {
+  "husk": {
+   "game": 0.41,
+   "anims": {
+    "idle": {
+     "file": "husk_idle.webp",
+     "card": "HK2",
+     "fw": 134,
+     "fh": 162,
+     "frames": 8,
+     "feetX": 41.0,
+     "feetY": 158.26,
+     "ticks": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+     ]
+    },
+    "walk": {
+     "file": "husk_walk.webp",
+     "card": "HK3",
+     "fw": 121,
+     "fh": 162,
+     "frames": 8,
+     "feetX": 46.74,
+     "feetY": 159.08,
+     "ticks": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+     ]
+    },
+    "chase": {
+     "file": "husk_chase.webp",
+     "card": "HK4",
+     "fw": 183,
+     "fh": 166,
+     "frames": 8,
+     "feetX": 54.94,
+     "feetY": 163.18,
+     "ticks": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "alert": {
+     "file": "husk_alert.webp",
+     "card": "HK5",
+     "fw": 139,
+     "fh": 164,
+     "frames": 8,
+     "feetX": 50.84,
+     "feetY": 160.72,
+     "ticks": [
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      2,
+      3
+     ]
+    },
+    "lunge": {
+     "file": "husk_lunge.webp",
+     "card": "HK6",
+     "fw": 206,
+     "fh": 160,
+     "frames": 12,
+     "feetX": 86.92,
+     "feetY": 156.62,
+     "ticks": [
+      4,
+      5,
+      5,
+      6,
+      6,
+      2,
+      3,
+      5,
+      6,
+      8,
+      8,
+      9
+     ]
+    },
+    "hurt": {
+     "file": "husk_hurt.webp",
+     "card": "HK7",
+     "fw": 125,
+     "fh": 158,
+     "frames": 8,
+     "feetX": 59.86,
+     "feetY": 154.98,
+     "ticks": [
+      3,
+      3,
+      3,
+      3,
+      12,
+      12,
+      12,
+      12
+     ]
+    }
+   },
+   "pieces": {
+    "file": "husk_pieces.webp",
+    "card": "HK8",
+    "fw": 98,
+    "fh": 73,
+    "frames": 8,
+    "list": [
+     {
+      "name": "head",
+      "x": 4.6,
+      "y": -66.2,
+      "twice": false
+     },
+     {
+      "name": "torso",
+      "x": 0,
+      "y": -46.2,
+      "twice": false
+     },
+     {
+      "name": "tank",
+      "x": -16.9,
+      "y": -50.8,
+      "twice": false
+     },
+     {
+      "name": "upper arm",
+      "x": 13.9,
+      "y": -55.4,
+      "twice": true
+     },
+     {
+      "name": "forearm",
+      "x": 29.3,
+      "y": -55.4,
+      "twice": true
+     },
+     {
+      "name": "thigh",
+      "x": 0,
+      "y": -27.7,
+      "twice": true
+     },
+     {
+      "name": "shin",
+      "x": 0,
+      "y": -10.8,
+      "twice": true
+     },
+     {
+      "name": "cap",
+      "x": 4.6,
+      "y": -75.5,
+      "twice": false
+     }
+    ]
+   }
+  },
+  "archer": {
+   "game": 0.41,
+   "anims": {
+    "idle": {
+     "file": "archer_idle.webp",
+     "card": "AR2",
+     "fw": 137,
+     "fh": 195,
+     "frames": 8,
+     "feetX": 59.04,
+     "feetY": 191.88,
+     "ticks": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+     ]
+    },
+    "walk": {
+     "file": "archer_walk.webp",
+     "card": "AR3",
+     "fw": 150,
+     "fh": 195,
+     "frames": 8,
+     "feetX": 62.32,
+     "feetY": 191.88,
+     "ticks": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+     ]
+    },
+    "alert": {
+     "file": "archer_alert.webp",
+     "card": "AR4",
+     "fw": 159,
+     "fh": 194,
+     "frames": 8,
+     "feetX": 59.86,
+     "feetY": 191.06,
+     "ticks": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      2,
+      3
+     ]
+    },
+    "shot": {
+     "file": "archer_shot.webp",
+     "card": "AR5",
+     "fw": 144,
+     "fh": 194,
+     "frames": 12,
+     "feetX": 51.66,
+     "feetY": 191.06,
+     "ticks": [
+      4,
+      5,
+      6,
+      6,
+      7,
+      7,
+      7,
+      8,
+      2,
+      4,
+      10,
+      13
+     ]
+    },
+    "shot_up": {
+     "file": "archer_shot_up.webp",
+     "card": "AR6",
+     "fw": 144,
+     "fh": 194,
+     "frames": 12,
+     "feetX": 53.3,
+     "feetY": 191.06,
+     "ticks": [
+      4,
+      5,
+      6,
+      6,
+      7,
+      7,
+      7,
+      8,
+      2,
+      4,
+      10,
+      13
+     ]
+    },
+    "shot_down": {
+     "file": "archer_shot_down.webp",
+     "card": "AR7",
+     "fw": 171,
+     "fh": 194,
+     "frames": 12,
+     "feetX": 67.24,
+     "feetY": 191.06,
+     "ticks": [
+      4,
+      5,
+      6,
+      6,
+      7,
+      7,
+      7,
+      8,
+      2,
+      4,
+      10,
+      13
+     ]
+    },
+    "hurt": {
+     "file": "archer_hurt.webp",
+     "card": "AR8",
+     "fw": 174,
+     "fh": 190,
+     "frames": 8,
+     "feetX": 76.26,
+     "feetY": 186.96,
+     "ticks": [
+      3,
+      3,
+      3,
+      3,
+      12,
+      12,
+      12,
+      12
+     ]
+    }
+   },
+   "pieces": {
+    "file": "archer_pieces.webp",
+    "card": "AR9",
+    "fw": 110,
+    "fh": 131,
+    "frames": 8,
+    "list": [
+     {
+      "name": "head",
+      "x": 2.8,
+      "y": -82.7,
+      "twice": false
+     },
+     {
+      "name": "torso",
+      "x": 0,
+      "y": -58.3,
+      "twice": false
+     },
+     {
+      "name": "upper arm",
+      "x": 11.3,
+      "y": -63.9,
+      "twice": true
+     },
+     {
+      "name": "forearm",
+      "x": 26.3,
+      "y": -62.0,
+      "twice": true
+     },
+     {
+      "name": "thigh",
+      "x": 0,
+      "y": -33.8,
+      "twice": true
+     },
+     {
+      "name": "shin",
+      "x": 0,
+      "y": -13.2,
+      "twice": true
+     },
+     {
+      "name": "bow",
+      "x": 28.2,
+      "y": -56.4,
+      "twice": false
+     },
+     {
+      "name": "quiver",
+      "x": -11.3,
+      "y": -42.3,
+      "twice": false
+     }
+    ]
+   }
+  },
+  "moth": {
+   "game": 0.41,
+   "anims": {
+    "hover": {
+     "file": "moth_hover.webp",
+     "card": "MO2",
+     "fw": 131,
+     "fh": 119,
+     "frames": 8,
+     "feetX": 65.6,
+     "feetY": 61.5,
+     "ticks": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "spit": {
+     "file": "moth_spit.webp",
+     "card": "MO3",
+     "fw": 125,
+     "fh": 119,
+     "frames": 8,
+     "feetX": 62.32,
+     "feetY": 59.04,
+     "ticks": [
+      5,
+      6,
+      6,
+      6,
+      7,
+      2,
+      6,
+      8
+     ]
+    },
+    "hurt": {
+     "file": "moth_hurt.webp",
+     "card": "MO4",
+     "fw": 128,
+     "fh": 142,
+     "frames": 8,
+     "feetX": 63.96,
+     "feetY": 70.52,
+     "ticks": [
+      4,
+      4,
+      4,
+      5,
+      12,
+      12,
+      12,
+      12
+     ]
+    }
+   },
+   "pieces": {
+    "file": "moth_pieces.webp",
+    "card": "MO5",
+    "fw": 75,
+    "fh": 81,
+    "frames": 8,
+    "list": [
+     {
+      "name": "head",
+      "x": 18.6,
+      "y": -3.1,
+      "twice": false
+     },
+     {
+      "name": "thorax",
+      "x": 6.2,
+      "y": 0,
+      "twice": false
+     },
+     {
+      "name": "abdomen",
+      "x": -18.6,
+      "y": 6.2,
+      "twice": false
+     },
+     {
+      "name": "forewing",
+      "x": 0,
+      "y": -15.5,
+      "twice": false
+     },
+     {
+      "name": "hindwing",
+      "x": -6.2,
+      "y": -9.3,
+      "twice": false
+     },
+     {
+      "name": "forewing half",
+      "x": 9.3,
+      "y": -18.6,
+      "twice": false
+     },
+     {
+      "name": "hindwing half",
+      "x": -12.4,
+      "y": -6.2,
+      "twice": false
+     },
+     {
+      "name": "antenna",
+      "x": 21.7,
+      "y": -12.4,
+      "twice": false
+     }
+    ]
+   }
+  },
+  "warden": {
+   "game": 0.51,
+   "anims": {
+    "idle": {
+     "file": "warden_idle.webp",
+     "card": "WD2",
+     "fw": 291,
+     "fh": 282,
+     "frames": 8,
+     "feetX": 155.04,
+     "feetY": 277.44,
+     "ticks": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+     ]
+    },
+    "walk": {
+     "file": "warden_walk.webp",
+     "card": "WD3",
+     "fw": 293,
+     "fh": 282,
+     "frames": 8,
+     "feetX": 163.2,
+     "feetY": 277.44,
+     "ticks": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+     ]
+    },
+    "alert": {
+     "file": "warden_alert.webp",
+     "card": "WD4",
+     "fw": 344,
+     "fh": 283,
+     "frames": 8,
+     "feetX": 191.76,
+     "feetY": 278.46,
+     "ticks": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      3,
+      4
+     ]
+    },
+    "block": {
+     "file": "warden_block.webp",
+     "card": "WD5",
+     "fw": 329,
+     "fh": 277,
+     "frames": 8,
+     "feetX": 176.46,
+     "feetY": 273.36,
+     "ticks": [
+      2,
+      3,
+      4,
+      4,
+      4,
+      4,
+      5,
+      5
+     ]
+    },
+    "slam": {
+     "file": "warden_slam.webp",
+     "card": "WD6",
+     "fw": 379,
+     "fh": 373,
+     "frames": 16,
+     "feetX": 180.54,
+     "feetY": 369.24,
+     "ticks": [
+      4,
+      5,
+      5,
+      6,
+      6,
+      6,
+      6,
+      2,
+      3,
+      6,
+      8,
+      9,
+      10,
+      10,
+      10,
+      10
+     ]
+    },
+    "hurt": {
+     "file": "warden_hurt.webp",
+     "card": "WD7",
+     "fw": 362,
+     "fh": 275,
+     "frames": 8,
+     "feetX": 175.44,
+     "feetY": 271.32,
+     "ticks": [
+      2,
+      2,
+      3,
+      3,
+      15,
+      15,
+      15,
+      15
+     ]
+    },
+    "break": {
+     "file": "warden_break.webp",
+     "card": "WD8",
+     "fw": 382,
+     "fh": 271,
+     "frames": 8,
+     "feetX": 181.56,
+     "feetY": 267.24,
+     "ticks": [
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6
+     ]
+    }
+   },
+   "pieces": {
+    "file": "warden_pieces.webp",
+    "card": "WD9",
+    "fw": 185,
+    "fh": 202,
+    "frames": 12,
+    "list": [
+     {
+      "name": "helm",
+      "x": 10.7,
+      "y": -117.9,
+      "twice": false
+     },
+     {
+      "name": "torso",
+      "x": 2.7,
+      "y": -83.1,
+      "twice": false
+     },
+     {
+      "name": "shoulder plate",
+      "x": -6.7,
+      "y": -100.5,
+      "twice": false
+     },
+     {
+      "name": "upper arm",
+      "x": -16.1,
+      "y": -87.1,
+      "twice": true
+     },
+     {
+      "name": "forearm",
+      "x": -24.1,
+      "y": -60.3,
+      "twice": true
+     },
+     {
+      "name": "thigh",
+      "x": 0,
+      "y": -42.9,
+      "twice": true
+     },
+     {
+      "name": "shin",
+      "x": 0,
+      "y": -16.1,
+      "twice": true
+     },
+     {
+      "name": "tabard",
+      "x": 6.7,
+      "y": -53.6,
+      "twice": false
+     },
+     {
+      "name": "shield",
+      "x": 37.5,
+      "y": -60.3,
+      "twice": false
+     },
+     {
+      "name": "hammer",
+      "x": -40.2,
+      "y": -33.5,
+      "twice": false
+     },
+     {
+      "name": "armour plate",
+      "x": 0,
+      "y": -73.7,
+      "twice": false
+     },
+     {
+      "name": "gear boss",
+      "x": 6.7,
+      "y": -83.1,
+      "twice": false
+     }
+    ]
+   }
+  }
+ }
+}
