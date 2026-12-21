@@ -1,8 +1,8 @@
 # The Talisman Husk: look test
 
 A first try at the husk redrawn for the taopunk direction, inked and cel-shaded to sit beside the Cat. It was drawn
-in Krita from code: `tools/art/krita/husk_design.py` holds the shapes, and `tools/art/krita/build_husk.py` builds
-the layered file (how to run it is at the top of that script).
+in Krita from code: `tools/art/krita/husk_design.py` holds the shapes, and `tools/art/krita/build_figure.py` builds
+the layered file (how to run it is at the top of that script; the husk is `FIG_DESIGN=husk_design`).
 
 **The design.** A dead station hand kept walking by a lamp canister on his back (its light is behind the glass, a
 hose runs to his skull) and held by a paper talisman pinned to the brim of his cap. He moves like a hopping corpse:

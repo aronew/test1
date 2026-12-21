@@ -1,4 +1,4 @@
-"""The Talisman Husk, side view facing right, as Krita layers of SVG shapes (read by build_husk.py).
+"""The Talisman Husk, side view facing right, as Krita layers of SVG shapes (read by build_figure.py).
 
 Coat and trim colours can be set with HUSK_COAT and HUSK_TRIM (hex), e.g. the khaki coat: HUSK_COAT=#7a6a44 HUSK_TRIM=#3f6b5c.
 
@@ -6,24 +6,15 @@ Each group is one depth slice of the body (back leg, back arm, pack, body, ...),
 Each group holds: flats, detail (clipped), shade (clipped, multiply), light (clipped), far (clipped, multiply), ink.
 """
 import math, os
+from celkit import *
 
 
-def tone(hexcol, k):
-    """Darken (k < 1) or lighten (k > 1) a colour."""
-    h = hexcol.lstrip('#'); c = [int(h[i:i + 2], 16) for i in (0, 2, 4)]
-    if k <= 1:
-        c = [round(v * k) for v in c]
-    else:
-        c = [round(v + (255 - v) * (k - 1)) for v in c]
-    return '#%02x%02x%02x' % tuple(c)
-
-W = H = 1024
-INK = '#0e1113'
-LW = 7.5        # outer ink line
-LWI = 3.6       # inner detail line
-SHADE = '#8d88ad'   # one multiply tone for all cel shadows
-DEEP = '#6f6a92'    # second, deeper multiply tone for creases
-FAR = '#a7abc4'     # far-side darkening
+# what build_figure.py needs to know
+NAME = 'Talisman Husk'
+FILE = 'husk'                 # husk-concept.png, husk-clean.png
+KRA = 'talisman-husk'         # talisman-husk.kra
+BOUNDS = (134, 958, 520)      # top of the drawing, the soles, the point between the feet (for pasting into the game)
+CONTACT = (500, 190)          # centre and half-width of the shadow under the feet on the backdrop
 
 # palette
 TUNIC = os.environ.get('HUSK_COAT', '#3f6b5c')
@@ -46,99 +37,6 @@ TASSEL = '#93372a'
 SASH = '#6a3326'
 BRASS = '#c99b3f'
 GLASS = '#9bffbf'
-
-
-def svg(body):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{body}</svg>'
-
-
-def fill(d, col, op=1.0):
-    return f'<path d="{d}" fill="{col}" fill-opacity="{op}" stroke="none"/>'
-
-
-def line(d, w=LWI, col=INK, cap='round'):
-    return f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w}" stroke-linecap="{cap}" stroke-linejoin="round"/>'
-
-
-def outline(d, w=LW):
-    return line(d, w)
-
-
-def tube(d, w, col, ink=LW):
-    """A hose or rod: ink stroke under a coloured stroke."""
-    return line(d, w + ink, INK) + line(d, w, col)
-
-
-def ellipse(cx, cy, rx, ry):
-    k = 0.5523
-    return (f'M{cx+rx},{cy} C{cx+rx},{cy+ry*k} {cx+rx*k},{cy+ry} {cx},{cy+ry} '
-            f'C{cx-rx*k},{cy+ry} {cx-rx},{cy+ry*k} {cx-rx},{cy} '
-            f'C{cx-rx},{cy-ry*k} {cx-rx*k},{cy-ry} {cx},{cy-ry} '
-            f'C{cx+rx*k},{cy-ry} {cx+rx},{cy-ry*k} {cx+rx},{cy} Z')
-
-
-def limb(a, b, w0, w1):
-    """Tapered capsule from a to b."""
-    ax, ay = a; bx, by = b
-    L = math.hypot(bx - ax, by - ay); ux, uy = (bx - ax) / L, (by - ay) / L
-    nx, ny = -uy, ux
-    r0, r1 = w0 / 2, w1 / 2
-    k = 0.5523
-    p = lambda x, y: f'{x:.1f},{y:.1f}'
-    d = f'M{p(ax + nx*r0, ay + ny*r0)} L{p(bx + nx*r1, by + ny*r1)} '
-    d += f'C{p(bx + nx*r1 + ux*r1*k, by + ny*r1 + uy*r1*k)} {p(bx + ux*r1 + nx*r1*k, by + uy*r1 + ny*r1*k)} {p(bx + ux*r1, by + uy*r1)} '
-    d += f'C{p(bx + ux*r1 - nx*r1*k, by + uy*r1 - ny*r1*k)} {p(bx - nx*r1 + ux*r1*k, by - ny*r1 + uy*r1*k)} {p(bx - nx*r1, by - ny*r1)} '
-    d += f'L{p(ax - nx*r0, ay - ny*r0)} '
-    d += f'C{p(ax - nx*r0 - ux*r0*k, ay - ny*r0 - uy*r0*k)} {p(ax - ux*r0 - nx*r0*k, ay - uy*r0 - ny*r0*k)} {p(ax - ux*r0, ay - uy*r0)} '
-    d += f'C{p(ax - ux*r0 + nx*r0*k, ay - uy*r0 + ny*r0*k)} {p(ax + nx*r0 - ux*r0*k, ay + ny*r0 - uy*r0*k)} {p(ax + nx*r0, ay + ny*r0)} Z'
-    return d
-
-
-def shift(d, dx, dy):
-    """Move every coordinate pair in a path by (dx, dy)."""
-    res = []
-    for t in d.split(' '):
-        if not t:
-            continue
-        cmd = t[0] if t[0].isalpha() else ''
-        t = t[len(cmd):]
-        if ',' in t:
-            x, y = t.split(',')
-            res.append(f'{cmd}{float(x) + dx:.1f},{float(y) + dy:.1f}')
-        else:
-            res.append(cmd + t)
-    return ' '.join(res)
-
-
-def xf_point(pt, tx=0, ty=0, ang=0, cx=0, cy=0):
-    x, y = pt; a = math.radians(ang)
-    dx, dy = x - cx, y - cy
-    return (cx + dx * math.cos(a) - dy * math.sin(a) + tx, cy + dx * math.sin(a) + dy * math.cos(a) + ty)
-
-
-class Group:
-    def __init__(self, name, far=False, xf=None):
-        self.name, self.far, self.xf = name, far, xf
-        self.flats, self.detail, self.shade, self.light, self.ink = [], [], [], [], []
-
-    def wrap(self, shapes):
-        if not self.xf or not shapes:
-            return shapes
-        tx, ty, ang, cx, cy = self.xf
-        return [f'<g transform="translate({tx},{ty}) rotate({ang} {cx} {cy})">'] + shapes + ['</g>']
-
-    def layers(self):
-        out = [(n, b, c, self.wrap(s) if n != 'Far side' else s) for n, b, c, s in self._layers()]
-        return out
-
-    def _layers(self):
-        out = [('Flats', 'normal', False, self.flats)]
-        if self.detail: out.append(('Detail', 'normal', True, self.detail))
-        if self.shade: out.append(('Shade', 'multiply', True, self.shade))
-        if self.light: out.append(('Light', 'normal', True, self.light))
-        if self.far: out.append(('Far side', 'multiply', True, [fill(f'M0,0 L{W},0 L{W},{H} L0,{H} Z', FAR)]))
-        out.append(('Ink', 'normal', False, self.ink))
-        return out
 
 
 # ---------------------------------------------------------------- legs
@@ -259,12 +157,7 @@ def build():
     for t in range(1, 9):
         u = t / 9.0
         # points along the cubic
-        p0, p1, p2, p3 = (392, 388), (396, 320), (500, 300), (590, 352)
-        bx = (1-u)**3*p0[0] + 3*(1-u)**2*u*p1[0] + 3*(1-u)*u**2*p2[0] + u**3*p3[0]
-        by = (1-u)**3*p0[1] + 3*(1-u)**2*u*p1[1] + 3*(1-u)*u**2*p2[1] + u**3*p3[1]
-        dxu = 3*(1-u)**2*(p1[0]-p0[0]) + 6*(1-u)*u*(p2[0]-p1[0]) + 3*u**2*(p3[0]-p2[0])
-        dyu = 3*(1-u)**2*(p1[1]-p0[1]) + 6*(1-u)*u*(p2[1]-p1[1]) + 3*u**2*(p3[1]-p2[1])
-        L = math.hypot(dxu, dyu); nx, ny = -dyu / L * 9, dxu / L * 9
+        bx, by, nx, ny = bezier((392, 388), (396, 320), (500, 300), (590, 352), u); nx, ny = nx * 9, ny * 9
         g.ink.append(line(f'M{bx+nx:.1f},{by+ny:.1f} L{bx-nx:.1f},{by-ny:.1f}', 2.6))
     # the bell-cap where the hose meets the canister
     g.ink.append(fill('M376,394 L408,392 L404,378 L380,380 Z', METAL_DK))

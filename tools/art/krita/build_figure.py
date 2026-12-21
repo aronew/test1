@@ -1,23 +1,23 @@
-"""Builds the Talisman Husk in Krita from husk_design.py: one group per depth slice, each with
-flats, clipped detail and cel shading, and ink on top. Saves a .kra and exports PNGs.
+"""Builds an enemy look test in Krita from a design module (husk_design, archer_design): one group per depth
+slice, each with flats, clipped detail and cel shading, and ink on top. Saves a .kra and exports PNGs.
 
 Run headless from the repository root (Krita and Xvfb installed):
 
-    mkdir -p out && HUSK_TOOLS=tools/art/krita HUSK_OUT=out PYTHONPATH=tools/art/krita \
-        xvfb-run -a kritarunner -s build_husk
+    mkdir -p out && FIG_DESIGN=husk_design FIG_OUT=out PYTHONPATH=tools/art/krita \
+        xvfb-run -a kritarunner -s build_figure
 
-HUSK_TAG adds a suffix to the file names; HUSK_COAT and HUSK_TRIM recolour the coat (see husk_design.py).
+FIG_TAG adds a suffix to the file names. A design may read its own colour switches (see its docstring).
 Krita draws vector layers in the background, so the script lets Qt run for a moment before each export.
 """
 import os, sys, time, math
 from krita import Krita, InfoObject
 from PyQt5.QtWidgets import QApplication
 
-TOOLS = os.path.abspath(os.environ['HUSK_TOOLS'])
-OUT = os.path.abspath(os.environ['HUSK_OUT'])
-TAG = os.environ.get('HUSK_TAG', '')
-sys.path.insert(0, TOOLS)
-import husk_design as D
+import importlib
+OUT = os.path.abspath(os.environ['FIG_OUT'])
+TAG = os.environ.get('FIG_TAG', '')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+D = importlib.import_module(os.environ.get('FIG_DESIGN', 'husk_design'))
 
 LOG = open(os.path.join(OUT, 'build.log'), 'w')
 def log(*a):
@@ -31,7 +31,7 @@ def pump(sec):
 def hexrgb(h):
     h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
-def paint_backdrop(node, w, h):
+def paint_backdrop(node, w, h, contact):
     """Dark teal wall falling to near-black, a floor line and a soft contact shadow."""
     top, bot = (24, 46, 44), (8, 14, 16)
     rows = []
@@ -48,7 +48,7 @@ def paint_backdrop(node, w, h):
         for x in range(w):
             i = (y * w + x) * 4; buf[i:i + 3] = bytes((70, 92, 84))
     # contact shadow under the feet
-    cx, cy, rx, ry = 500, 960, 190, 16
+    (cx, rx), cy, ry = contact, 960, 16
     for y in range(cy - ry, cy + ry):
         for x in range(cx - rx, cx + rx):
             d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
@@ -74,18 +74,18 @@ def glow_blobs(node, w, h, blobs):
 def __main__(args):
     app = Krita.instance()
     W, H = D.W, D.H
-    doc = app.createDocument(W, H, 'Talisman Husk', 'RGBA', 'U8', '', 72.0)
+    doc = app.createDocument(W, H, D.NAME, 'RGBA', 'U8', '', 72.0)
     root = doc.rootNode()
     for n in root.childNodes(): n.remove()
 
     back = doc.createNode('Backdrop (presentation only)', 'paintlayer')
     root.addChildNode(back, None)
-    paint_backdrop(back, W, H)
+    paint_backdrop(back, W, H, D.CONTACT)
     log('backdrop')
 
-    char = doc.createGroupLayer('Talisman Husk')
+    char = doc.createGroupLayer(D.NAME)
     root.addChildNode(char, back)
-    groups, _ = D.build()
+    groups, glows = D.build()
     prev_group = None
     for g in groups:
         grp = doc.createGroupLayer(g.name)
@@ -104,17 +104,17 @@ def __main__(args):
 
     glow = doc.createNode('Glow (preview only, the game adds its own)', 'paintlayer')
     root.addChildNode(glow, char)
-    glow_blobs(glow, W, H, D.build()[1])
+    glow_blobs(glow, W, H, glows)
     glow.setBlendingMode('screen')
     log('glow')
 
     pump(3); doc.refreshProjection(); pump(2)
     doc.setBatchmode(True)
-    doc.exportImage(os.path.join(OUT, f'husk-concept{TAG}.png'), InfoObject()); log('export concept')
+    doc.exportImage(os.path.join(OUT, f'{D.FILE}-concept{TAG}.png'), InfoObject()); log('export concept')
     back.setVisible(False); glow.setVisible(False)
     doc.refreshProjection(); pump(2)
-    doc.exportImage(os.path.join(OUT, f'husk-clean{TAG}.png'), InfoObject()); log('export clean')
+    doc.exportImage(os.path.join(OUT, f'{D.FILE}-clean{TAG}.png'), InfoObject()); log('export clean')
     back.setVisible(True); glow.setVisible(True)
     doc.refreshProjection(); pump(1)
-    ok = doc.saveAs(os.path.join(OUT, f'talisman-husk{TAG}.kra')); log('saved', ok)
+    ok = doc.saveAs(os.path.join(OUT, f'{D.KRA}{TAG}.kra')); log('saved', ok)
     pump(1); log('done')
