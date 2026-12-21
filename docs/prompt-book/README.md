@@ -15,6 +15,10 @@ The hero has a prompt book of its own, [`hero-motion-book.html`](hero-motion-boo
 for the Cat, the sturdy black cat in a wine-red robe the hero is to be redrawn as, from his model sheet through every
 move, strike, weapon and effect. Open it in a browser. Its brief is [`hero.md`](hero.md); its cards are in `tools/book/hero_book_data.py`.
 
+The enemies have one too, [`foe-motion-book.html`](foe-motion-book.html): 32 SOL prompts for the Husk, the Archer, the Moth
+and the Warden (with the hammer), from the designs in `foe-attach/`, recoloured and resized to stand apart, each move timed
+to the game's fight. Its cards are in `tools/book/foe_book_data.py`; build it with `python3 tools/book/build_foe_book.py`.
+
 ## How to use a page
 
 1. Attach two style anchors: the tileset preview and one preview from the window or parallax kit.

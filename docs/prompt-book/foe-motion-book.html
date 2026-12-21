@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Foes' Motion Book</title>
+<meta name="claude:search" content="A prompt book for painting the enemies of a side-view action-platformer: a lurching dead worker, a hooded archer, a lantern moth and an armoured shield-and-hammer brute, hand-inked and cel-shaded. Each card holds a copy-ready image prompt for one animation sheet (idle, walk, attack wind-up and strike, hurt, death), with its frame timings, canvas size and the images to attach, and a Done tick. Like an animation production bible or a shot list for sprite sheets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+
+/* The Emberwake prompt books.
+   Layout: a working manual. Sticky control bar, a contents rail on wide screens,
+   one reading column of rules and specs, and prompt cards you copy from.
+   Palette: the game's own: station dark, the hero's plum, ghost-light cyan, ember amber. */
+:root {
+  color-scheme: dark;
+  --bg: #120f17;
+  --panel: #1a1622;
+  --panel-2: #241d2d;
+  --line: #3a2f44;
+  --fg: #efe5da;
+  --muted: #b3a5ad;
+  --accent: #8ff5dc;
+  --accent-ink: #120f17;
+  --brass: #ffb65a;
+  --red: #ff8a70;
+  --code: #0c0a10;
+  --font-display: "Marcellus", "Cormorant Garamond", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+    --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+    --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+  --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+  --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { text-wrap: balance; font-weight: 400; margin: 0; }
+h1 { font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: 0.01em; }
+h2 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; }
+h3 { font-family: var(--font-body); font-weight: 600; font-size: 1.08rem; }
+p { margin: 0; max-width: 68ch; }
+code, kbd { font-family: var(--font-mono); font-size: 0.88em; background: var(--panel-2); padding: 0.05em 0.35em; border-radius: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+
+.page { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 40px; padding-block: 28px 80px; }
+@media (min-width: 1100px) { .page { grid-template-columns: 210px minmax(0, 1fr); } }
+.rail { display: none; }
+@media (min-width: 1100px) {
+  .rail { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 96px); align-self: start; }
+  .rail nav { display: grid; gap: 2px; font-size: 0.9rem; }
+  .rail a { color: var(--muted); text-decoration: none; padding: 4px 10px; border-left: 2px solid var(--line); }
+  .rail a:hover { color: var(--fg); border-left-color: var(--accent); }
+  .rail .group { margin-top: 12px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); padding-left: 12px; }
+}
+main { min-width: 0; display: grid; gap: 64px; }
+section { display: grid; gap: 20px; scroll-margin-top: 110px; }
+.lede { font-size: 1.12rem; color: var(--muted); }
+
+.hero { display: grid; gap: 14px; padding-block: 12px 4px; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+
+.controls {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 10px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.controls .inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.controls .title { font-family: var(--font-display); font-size: 1.15rem; margin-right: auto; }
+.field { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.84rem; color: var(--fg); background: transparent; border: 0; padding: 5px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.progress { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+ol.steps li { counter-increment: step; display: grid; grid-template-columns: 2.2rem 1fr; gap: 10px; align-items: start; }
+ol.steps li::before { content: counter(step); font-family: var(--font-display); font-size: 1.3rem; color: var(--accent); line-height: 1.3; text-align: right; }
+ol.steps li > div { min-width: 0; }
+
+.note { border-left: 3px solid var(--brass); padding: 10px 14px; background: var(--panel); border-radius: 0 6px 6px 0; max-width: 72ch; }
+.note.warn { border-left-color: var(--red); }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); font-weight: 500; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td code { white-space: nowrap; }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.swatch { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; font-size: 0.84rem; }
+.swatch i { width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+.swatch b { font-weight: 500; display: block; }
+.swatch span { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); }
+
+.cols { display: grid; gap: 24px; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.figure { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.figure svg { width: 100%; height: auto; display: block; }
+.figure figcaption { font-size: 0.84rem; color: var(--muted); }
+svg .ln { stroke: var(--muted); }
+svg .acc { stroke: var(--accent); }
+svg .accf { fill: var(--accent); }
+svg .redl { stroke: var(--red); }
+svg .txt { fill: var(--fg); font-family: var(--font-mono); font-size: 11px; }
+svg .txt-m { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+
+.refs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: grid; }
+.ref img { aspect-ratio: 16 / 10; object-fit: cover; width: 100%; background: var(--code); }
+.ref div { padding: 10px 12px; display: grid; gap: 2px; font-size: 0.86rem; }
+.ref span { color: var(--muted); font-size: 0.8rem; }
+
+.cards { display: grid; gap: 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.card.is-done { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-ink); background: var(--brass); padding: 1px 8px; border-radius: 999px; }
+.card-head h3 { margin-right: auto; }
+.done { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+.done input { accent-color: var(--accent); width: 16px; height: 16px; }
+.card .about { color: var(--muted); font-size: 0.93rem; }
+dl.spec { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 0.88rem; }
+dl.spec dt { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); padding-top: 3px; }
+dl.spec dd { margin: 0; min-width: 0; }
+@media (max-width: 520px) { dl.spec { grid-template-columns: 1fr; } dl.spec dd { margin-bottom: 6px; } }
+.anims { display: flex; flex-wrap: wrap; gap: 6px; }
+.anim { font-family: var(--font-mono); font-size: 0.76rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--panel-2); white-space: nowrap; }
+.prompt { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
+.prompt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: var(--panel-2); font-size: 0.82rem; color: var(--muted); }
+.prompt-bar strong { color: var(--fg); font-weight: 600; margin-right: auto; }
+.copy { font: inherit; font-size: 0.84rem; font-weight: 600; color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.copy:hover { filter: brightness(1.06); }
+.copy.copied { background: var(--brass); }
+pre { margin: 0; padding: 14px 16px; background: var(--code); font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto; }
+details.full summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); }
+details.full pre { max-height: 360px; border-top: 1px solid var(--line); }
+
+ul.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; max-width: 78ch; }
+ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; border: 2px solid var(--accent); border-radius: 3px; }
+.kv { display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+.shots { display: grid; gap: 16px; }
+.shot { position: relative; margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code); }
+.shot img { display: block; width: 100%; height: auto; }
+.pin { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-mono); font-size: 0.72rem; line-height: 1; font-weight: 500; text-decoration: none; color: #120f17; background: #8ff5dc; border: 2px solid #190e1a; border-radius: 999px; padding: 3px 6px; white-space: nowrap; }
+.pin:hover { background: #fff; }
+.pin.hero { background: #dc4bb3; }
+@media (max-width: 620px) { .pin { font-size: 0.56rem; padding: 2px 3px; border-width: 1px; } }
+.group-head { display: grid; gap: 6px; }
+.status { font-family: var(--font-mono); font-size: 0.74rem; white-space: nowrap; }
+.status.need { color: var(--red); }
+.status.ok { color: var(--accent); }
+.status.code { color: var(--muted); }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); background: var(--panel-2); border-radius: 6px; padding: 4px 10px 4px 4px; text-decoration: none; }
+.thumb img { width: 44px; height: 30px; object-fit: cover; border-radius: 3px; background: #fff; display: block; }
+.thumb b { color: var(--fg); font-weight: 600; }
+.guide { background: var(--panel-2); border-radius: 8px; padding: 10px; display: grid; gap: 6px; max-width: 460px; font-size: 0.8rem; color: var(--muted); }
+.guide img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.pack img { aspect-ratio: 2 / 1; }
+.pilot { border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; background: var(--panel); }
+.pilot strong { color: var(--accent); font-weight: 600; }
+
+/* The designs are portraits: show them whole in the image pack. */
+.pack img { aspect-ratio: 4 / 3; object-fit: contain; background: var(--panel-2); }
+</style>
+</head>
+<body>
+<div class="controls" role="region" aria-label="Prompt options">
+  <div class="inner">
+    <span class="title">The Foes' Motion Book</span>
+    <label class="field" for="include-rules"><input type="checkbox" id="include-rules" checked> Copy shared rules with each prompt</label>
+    <span class="progress" id="progress">0 of 32 done</span>
+  </div>
+</div>
+
+<div class="page">
+  <aside class="rail" aria-label="Contents">
+    <nav>
+      <span class="group">Start</span>
+      <a href="#bar">The direction</a>
+      <a href="#cards-table">The cards</a>
+      <a href="#motion">The motion standard</a>
+      <a href="#game">What the game adds</a>
+      <a href="#workflow">How to use this book</a>
+      <a href="#pack">Images to attach</a>
+      <span class="group">Prompts</span>
+      <a href="#keys">The four model sheets</a>
+      <a href="#husk">The Husk</a>
+      <a href="#archer">The Archer</a>
+      <a href="#moth">The Moth</a>
+      <a href="#warden">The Warden</a>
+      <span class="group">Finish</span>
+      <a href="#checks">Check every result</a>
+      <a href="#fixes">If SOL falls short</a>
+      <a href="#after">What happens next</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">Emberwake · art production · the enemies</span>
+      <h1>The Foes' Motion</h1>
+      <p class="lede">The four enemies you chose from SOL (the Husk, the Archer, the Moth and the Warden with the hammer) become the game's garrison, drawn in the same clean, hand-inked, cel-shaded style as the Cat and recoloured so each stands out from the dark rooms, from the Cat and from each other. Every move is timed to the game's own fight, so the player can read each attack coming. 32 copy-ready prompts for GPT-6 SOL.</p>
+      <div class="meta"><span>32 sheets</span><span>512-px cells</span><span>60 fps ticks</span><span>21 December 2026</span></div>
+    </header>
+
+    <section id="bar">
+      <span class="eyebrow">Start</span>
+      <h2>The direction</h2>
+      <p>Your choices, December 2026: these designs, a clear colour and size for each, and the Warden bigger and the Moth smaller.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Enemy</th><th>Size in the game</th><th>Colours</th><th>How it reads</th></tr></thead>
+        <tbody>
+          <tr><td>The Husk</td><td>1.6 cells, 77 px: a little shorter than the Cat</td><td>Rust-brown coat, ochre cap and sash, a pale yellow talisman, an amber eye slit</td><td>Arms out, stiff and lurching; the claws pulled high behind it before it lunges</td></tr>
+          <tr><td>The Archer</td><td>1.95 cells, 94 px: a little taller and much thinner</td><td>Bone hood and cloak with ochre trim, a black face with one amber eye</td><td>Tall and still; the slow draw under the game's red aiming line</td></tr>
+          <tr><td>The Moth</td><td>1.3 cells wingtip to wingtip: two thirds of the Cat's height</td><td>Lilac wings with orange edges and brass coins, a purple body, an orange lamp mouth</td><td>Small and quick in the air; it rears back before it spits</td></tr>
+          <tr><td>The Warden</td><td>2.8 cells, 134 px: 1.65 times the Cat</td><td>Pale steel with brass, a mustard tabard, an amber visor slit</td><td>Huge and slow behind its shield; the hammer raised high overhead before the slam</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Wine red belongs to the Cat alone, and none of them is teal-green like the walls. All four share the amber eye, so the player learns to look for it. The timings come from the game: the Husk winds up for 26 ticks, the Archer draws for 50 (its aim locks at 35), the Moth winds its spit for 30 and the Warden its slam for 38. The new drawings change how they look, not how they fight.</p>
+    </section>
+
+    <section id="cards-table">
+      <span class="eyebrow">Start</span>
+      <h2>The cards</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Card</th><th>What</th><th>Size</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#HK1"><code>HK1</code></a></td><td>Model sheet: the Husk</td><td>8 views, reference</td><td>First</td></tr>
+          <tr><td><a href="#AR1"><code>AR1</code></a></td><td>Model sheet: the Archer</td><td>8 views, reference</td><td>First</td></tr>
+          <tr><td><a href="#MO1"><code>MO1</code></a></td><td>Model sheet: the Moth</td><td>8 views, reference</td><td>First</td></tr>
+          <tr><td><a href="#WD1"><code>WD1</code></a></td><td>Model sheet: the Warden</td><td>8 views, reference</td><td>First</td></tr>
+          <tr><td><a href="#HK2"><code>HK2</code></a></td><td>Husk: idle (loop)</td><td>8 drawings, 64 ticks</td><td></td></tr>
+          <tr><td><a href="#HK3"><code>HK3</code></a></td><td>Husk: shamble (loop)</td><td>8 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#HK4"><code>HK4</code></a></td><td>Husk: chase (loop)</td><td>8 drawings, 32 ticks</td><td></td></tr>
+          <tr><td><a href="#HK5"><code>HK5</code></a></td><td>Husk: it sees the hero</td><td>8 drawings, 20 ticks</td><td></td></tr>
+          <tr><td><a href="#HK6"><code>HK6</code></a></td><td>Husk: claw lunge</td><td>12 drawings, 67 ticks</td><td></td></tr>
+          <tr><td><a href="#HK7"><code>HK7</code></a></td><td>Husk: hurt, and stunned</td><td>8 drawings, 60 ticks</td><td></td></tr>
+          <tr><td><a href="#HK8"><code>HK8</code></a></td><td>Husk: death</td><td>12 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#HK9"><code>HK9</code></a></td><td>Husk: hop chase (loop, if it hops)</td><td>8 drawings, 32 ticks</td><td></td></tr>
+          <tr><td><a href="#AR2"><code>AR2</code></a></td><td>Archer: idle (loop)</td><td>8 drawings, 64 ticks</td><td></td></tr>
+          <tr><td><a href="#AR3"><code>AR3</code></a></td><td>Archer: walk (loop)</td><td>8 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#AR4"><code>AR4</code></a></td><td>Archer: it sees the hero</td><td>8 drawings, 18 ticks</td><td></td></tr>
+          <tr><td><a href="#AR5"><code>AR5</code></a></td><td>Archer: shot, aimed level</td><td>12 drawings, 79 ticks</td><td></td></tr>
+          <tr><td><a href="#AR6"><code>AR6</code></a></td><td>Archer: shot, aimed up</td><td>12 drawings, 79 ticks</td><td></td></tr>
+          <tr><td><a href="#AR7"><code>AR7</code></a></td><td>Archer: shot, aimed down</td><td>12 drawings, 79 ticks</td><td></td></tr>
+          <tr><td><a href="#AR8"><code>AR8</code></a></td><td>Archer: hurt, and stunned</td><td>8 drawings, 60 ticks</td><td></td></tr>
+          <tr><td><a href="#AR9"><code>AR9</code></a></td><td>Archer: death</td><td>12 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#MO2"><code>MO2</code></a></td><td>Moth: hover (loop)</td><td>8 drawings, 16 ticks</td><td></td></tr>
+          <tr><td><a href="#MO3"><code>MO3</code></a></td><td>Moth: spit</td><td>8 drawings, 46 ticks</td><td></td></tr>
+          <tr><td><a href="#MO4"><code>MO4</code></a></td><td>Moth: hurt, and stunned</td><td>8 drawings, 65 ticks</td><td></td></tr>
+          <tr><td><a href="#MO5"><code>MO5</code></a></td><td>Moth: death</td><td>8 drawings, 36 ticks</td><td></td></tr>
+          <tr><td><a href="#WD2"><code>WD2</code></a></td><td>Warden: idle (loop)</td><td>8 drawings, 72 ticks</td><td></td></tr>
+          <tr><td><a href="#WD3"><code>WD3</code></a></td><td>Warden: stomp (loop)</td><td>8 drawings, 72 ticks</td><td></td></tr>
+          <tr><td><a href="#WD4"><code>WD4</code></a></td><td>Warden: it sees the hero</td><td>8 drawings, 27 ticks</td><td></td></tr>
+          <tr><td><a href="#WD5"><code>WD5</code></a></td><td>Warden: block</td><td>8 drawings, 31 ticks</td><td></td></tr>
+          <tr><td><a href="#WD6"><code>WD6</code></a></td><td>Warden: hammer slam</td><td>16 drawings, 106 ticks</td><td></td></tr>
+          <tr><td><a href="#WD7"><code>WD7</code></a></td><td>Warden: hurt, and stunned</td><td>8 drawings, 70 ticks</td><td></td></tr>
+          <tr><td><a href="#WD8"><code>WD8</code></a></td><td>Warden: guard broken</td><td>8 drawings, 32 ticks</td><td></td></tr>
+          <tr><td><a href="#WD9"><code>WD9</code></a></td><td>Warden: death</td><td>12 drawings, 60 ticks</td><td></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="motion">
+      <span class="eyebrow">Start</span>
+      <h2>The motion standard</h2>
+      <p>Every animation card copies these rules into its prompt.</p>
+      <ol class="steps">
+        <li><div><strong>Every frame a new drawing.</strong> No two are copies, even in a hold: a breath, the cloth or a charm still moves.</div></li>
+        <li><div><strong>Attacks are telegraphed.</strong> The wind-up is the biggest, clearest silhouette on the sheet and is held as long as the game holds it; then a fast release, the hit at full reach, and a slow, open recovery: the player's moment to strike back.</div></li>
+        <li><div><strong>In-betweens and easing.</strong> Each frame sits between its neighbours; frames bunch where a motion starts and stops. An attack's fastest frame is one painted smear.</div></li>
+        <li><div><strong>Overlap.</strong> The Husk's talisman and bell, the Archer's hood tail and cape, the Moth's antennae and wing tails, the Warden's tabard: they lag behind and overshoot.</div></li>
+        <li><div><strong>Each its own weight.</strong> The Husk stiff and jerky, the Archer light and patient, the Moth quick and nervous, the Warden enormous and slow.</div></li>
+      </ol>
+    </section>
+
+    <section id="game">
+      <span class="eyebrow">Start</span>
+      <h2>What the game adds</h2>
+      <p>Keep these out of the drawings.</p>
+      <div class="cols">
+        <div class="kv"><h3>The fight</h3><ul class="checks">
+          <li>The Archer's arrows, its red aiming line, the Moth's burning globs, the Warden's dust and the BREAK on a broken guard.</li>
+          <li>Hit sparks, the camera's shake and hit-stop.</li>
+          <li>Moving them across the room: every sheet stays on its spot in the cell.</li>
+        </ul></div>
+        <div class="kv"><h3>Light</h3><ul class="checks">
+          <li>The glow of the amber eyes, the Moth's lamp and tail tips and the Husk's tank, painted flat for the game to light.</li>
+          <li>The faint rim of light the game draws round every fighter, and the room's own light.</li>
+          <li>The warm tint of an elite, which the game lays over the same frames.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <span class="eyebrow">Start</span>
+      <h2>How to use this book</h2>
+      <div class="pilot">
+        <strong>Start with the four model sheets, HK1, AR1, MO1 and WD1.</strong>
+        <p>Each turns your design into the game's view, in its new colours, at its size. Approve them first, since every other card attaches its enemy's. Then the pilots: the Husk's chase and lunge (HK4, HK6), on screen most, and the Warden's slam (WD6), the biggest drawing in the book. The rest in any order. HK9, the hop, is only for if the Husk hops instead of runs.</p>
+      </div>
+      <ol class="steps">
+        <li><div><strong>Attach the images each card lists</strong>: K, R, M, W and C are in <code>docs/prompt-book/foe-attach/</code>, with each approved sheet the card names.</div></li>
+        <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules and the motion standard, unless you untick the box at the top.</div></li>
+        <li><div><strong>Check the result</strong> against <a href="#checks">the checklist</a>, above all by flipping through the frames quickly. If it jumps, freezes, drifts or keeps the old colours, use the fixes in <a href="#fixes">If SOL falls short</a>.</div></li>
+        <li><div><strong>Save it under the card's file name and hand it to me.</strong> I cut, ground and time it in the game.</div></li>
+        <li><div><strong>Tick it done.</strong> Ticks are saved in this browser only.</div></li>
+      </ol>
+      <p class="note"><strong>Sheet sizes.</strong> Eight-frame sheets are 2048 × 1024 px (4 × 2 cells), twelve-frame sheets 2048 × 1536 px (4 × 3), sixteen-frame sheets 2048 × 2048 px (4 × 4). If SOL cannot make a size, each card says how to split it; save the parts with <code>_a</code> and <code>_b</code> on the end of the file name, and I join them. In each cell the Husk stands about 188 px tall and the Archer 228, both shown at 0.41 in the game like the Cat; the Moth spans 152 px, also at 0.41; the Warden stands 264 px and is shown at 0.51, to fit its hammer in the cell.</p>
+    </section>
+
+    <section id="pack">
+      <span class="eyebrow">Start</span>
+      <h2>Images to attach</h2>
+      <p>Your four designs and the rough colour guide, in <code>docs/prompt-book/foe-attach/</code>. The designs set the shapes; the prompts set the colours and sizes.</p>
+      <div class="refs pack" id="pack-list"></div>
+    </section>
+
+    <section id="keys" class="group-section">
+      <span class="eyebrow">Prompts · First</span>
+      <h2>The four model sheets</h2>
+      <p>One sheet each that turns your design into the view the game uses (facing right, turned a little toward the viewer), in its new colours and at its size. Approve each before that enemy's other cards: they attach it.</p>
+      <div class="cards" id="cards-keys"></div>
+    </section>
+
+    <section id="husk" class="group-section">
+      <span class="eyebrow">Prompts · The Husk</span>
+      <h2>The Husk</h2>
+      <p>The common foe, met in every room: it patrols, lurches after the hero and lunges with its claws. Its wind-up is the clearest tell in the game, so it is drawn big and held.</p>
+      <div class="cards" id="cards-husk"></div>
+    </section>
+
+    <section id="archer" class="group-section">
+      <span class="eyebrow">Prompts · The Archer</span>
+      <h2>The Archer</h2>
+      <p>It keeps its distance and shoots. Its draw is slow and the game draws a red aiming line along it; one sheet each for a shot aimed level, up and down.</p>
+      <div class="cards" id="cards-archer"></div>
+    </section>
+
+    <section id="moth" class="group-section">
+      <span class="eyebrow">Prompts · The Moth</span>
+      <h2>The Moth</h2>
+      <p>A small flier that hangs in the air out of reach and spits burning globs from its lamp mouth. It is always on the wing, so it has no walk.</p>
+      <div class="cards" id="cards-moth"></div>
+    </section>
+
+    <section id="warden" class="group-section">
+      <span class="eyebrow">Prompts · The Warden</span>
+      <h2>The Warden</h2>
+      <p>The big one: it blocks blows from the front with its shield until its guard breaks, and its overhead hammer slam is the hardest hit outside the boss. Its back is open.</p>
+      <div class="cards" id="cards-warden"></div>
+    </section>
+
+    <section id="checks">
+      <span class="eyebrow">Finish</span>
+      <h2>Check every result</h2>
+      <div class="cols">
+        <div class="kv"><h3>Flip through it</h3><ul class="checks">
+          <li>Play the frames in order, fast. Nothing jumps, pops or freezes.</li>
+          <li>Count the drawings: as many as the card lists, and no two the same.</li>
+          <li>Loops run from the last frame back to the first without a hitch.</li>
+          <li>The wind-up reads at a glance and is held; the recovery is slow and open.</li>
+        </ul></div>
+        <div class="kv"><h3>Same character</h3><ul class="checks">
+          <li>Inked and cel-shaded, not pixel art, soft painting or grime; identical in every cell to its approved model sheet.</li>
+          <li>The new colours, never the design's old red, olive or green, and no wine red anywhere.</li>
+          <li>The right size, the same in every cell.</li>
+        </ul></div>
+        <div class="kv"><h3>In its place</h3><ul class="checks">
+          <li>The soles on the card's ground line in every grounded frame, the body on its x; the Moth's middle on its point.</li>
+          <li>Both legs and feet visible when it stands.</li>
+          <li>Nothing crosses a cell's edge; the Warden's hammer stays inside its cell.</li>
+        </ul></div>
+        <div class="kv"><h3>No painted light</h3><ul class="checks">
+          <li>No glow, sparks, trails or speed lines; the eyes, lamp, tank and tail tips are flat colour.</li>
+          <li>No arrows in flight, no globs, no dust: the game adds them.</li>
+          <li>The talisman's glyphs are made up, not real writing.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section id="fixes">
+      <span class="eyebrow">Finish</span>
+      <h2>If SOL falls short</h2>
+      <p>Copy a fix into the same SOL conversation, with the sheet it made.</p>
+      <div class="cards" id="fix-list"></div>
+    </section>
+
+    <section id="after">
+      <span class="eyebrow">Finish</span>
+      <h2>What happens next</h2>
+      <ol class="steps">
+        <li><div><strong>I check each sheet</strong> against its card and these checks, and join any split sheets.</div></li>
+        <li><div><strong>I cut it into the game</strong>: the hero's cutter slices the cells, removes the background, puts the feet on the ground line and scales each enemy to its size.</div></li>
+        <li><div><strong>I swap each enemy over</strong>: its drawn frames replace the code-drawn figure, each move at its card's timing. The Warden's body grows to its new size and the Moth's shrinks, and I check every room still has headroom for the Warden. The old figures stay behind a switch, so they can come back if you prefer them.</div></li>
+        <li><div><strong>You play it</strong> and we tune how they read.</div></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PACK = [
+ [
+  "K",
+  "foe-attach/K-husk.webp",
+  "The Husk",
+  "Your design, and canon for its shapes and details: the mask, the cap and rotor, the talisman, the coat, the tank and hose, the claws. Its colours change to the book's. Every Husk card."
+ ],
+ [
+  "R",
+  "foe-attach/R-archer.webp",
+  "The Archer",
+  "Your design, canon for its shapes: the pointed hood and its tail, the blank face and single eye, the cape, the quiver and the recurve bow. The olive cloak becomes bone. Every Archer card."
+ ],
+ [
+  "M",
+  "foe-attach/M-moth.webp",
+  "The Moth",
+  "Your design, canon for its shapes: the scalloped wings with coin eyespots, the tails, the ruff, the caged lamp mouth. The red wings become lilac. Every Moth card."
+ ],
+ [
+  "W",
+  "foe-attach/W-warden.webp",
+  "The Warden",
+  "Your design with the hammer, canon for its shapes: the bucket helm, the shoulder plates, the gear boss, the tower shield and the war hammer. The red tabard becomes mustard and the rust is kept to a few patches. Every Warden card."
+ ],
+ [
+  "C",
+  "foe-attach/C-colour-and-size-guide.webp",
+  "The colour and size guide",
+  "A rough mock of all four in the new colours beside the Cat, at their sizes in the game. A guide to the colours and the sizes only, not to the drawing. The four model sheets."
+ ]
+];
+  var NAMES = {
+ "K": "K: the creative lead's design of the Husk (canon for its shapes and details; its colours are this prompt's)",
+ "R": "R: the creative lead's design of the Archer (canon for its shapes and details; its colours are this prompt's)",
+ "M": "M: the creative lead's design of the Moth (canon for its shapes and details; its colours are this prompt's)",
+ "W": "W: the creative lead's design of the Warden with the war hammer (canon for its shapes and details; its colours are this prompt's)",
+ "C": "C: a rough colour and size guide showing the four enemies in their new colours beside the hero, at their sizes in the game (a guide to colour and size only, not to the drawing)"
+};
+  var WHO = {
+ "husk": {
+  "text": [
+   "THE CHARACTER: THE HUSK (match attached image K for its design: its shapes, proportions and details, but with the colours given here; when its approved model sheet HK1 is attached, match that exactly)",
+   "- What it is: a dead station worker kept walking by a machine. A riveted grey steel mask-helmet with one slit of light for an eye and a stitched seam, under a round ribbed cap with a small rotor disc on a stalk on top. A stiff, knee-length coat with long, wide sleeves, a sash at the waist and a small brass bell hanging from it. A breathing tank on its back, joined to the mask by a ribbed hose. A paper talisman hanging from the cap's brim down over its face. Clawed metal hands with long pale claws. Baggy trousers, wrapped shins and flat shoes.",
+   "- How it moves: stiff and jerky, like a body that has forgotten how to bend: the arms held straight out in front at shoulder height nearly all the time, the knees bent, the back straight. It lurches; there is no grace in it, but real weight when it lands a blow. The talisman, the sleeves, the coat's hem and the bell swing and lag behind every jerk.",
+   "- Size: about 188 px tall from the soles to the top of the rotor disc, at this cell size, the same in every cell: a little shorter than the hero. With its arms out it is about as wide as it is tall.",
+   "- Colours (these replace the design's): the coat rust brown #8A5236 (shadow #643A22) with an ochre trim #C8952E at the cuffs and hem; the cap ochre #C8952E (shadow #94681C) with a near-black brim band #1E1C20 and the rotor disc in the same ochre; the sash ochre #C8952E; the mask steel grey #8C8F96 (shadow #61646B); the tank and the hose dark iron #3A3B42; the talisman pale yellow #EDD27A with made-up glyphs in dark rust #5A2614 (never real writing); the trousers and shoes near-black #1E1D22; the shin wraps bone #D9CFB8; the bell brass #C9A24A; the claws bone #E6DFCC.",
+   "- The eye slit is flat amber #F5B847 and the tank's glass panel flat pale green #B8E6A0.",
+   "- The glowing parts are painted as flat colour, as this text gives them; the game adds the glow and the light.",
+   "- Never: wine red, crimson or teal-green anywhere (the design's red cap and sash and green coat are replaced above), a weapon, a cast shadow."
+  ],
+  "place": "The point between its feet is at x = 236, y = 440 in every cell, and its soles rest on that line; its body stays centred on x = 236. Its reaching claws may come as far as x = 480, never further"
+ },
+ "archer": {
+  "text": [
+   "THE CHARACTER: THE ARCHER (match attached image R for its design: its shapes, proportions and details, but with the colours given here; when its approved model sheet AR1 is attached, match that exactly)",
+   "- What it is: a hooded scavenger-sniper. A tall, pointed hood with a tied tail hanging at the back, over a blank, flat black face with a single eye and a small brass plate on the brow. A short cape over a knee-length tunic belted at the waist, a strap across the chest with a round brass buckle, a quiver of arrows at the hip. Long, thin arms with wrapped forearms; baggy trousers, wrapped shins and flat shoes. A long, dark recurve bow with brass fittings.",
+   "- How it moves: tall, thin and patient. Upright and still, light on its feet, every motion economical. Drawing the bow is slow and deliberate; the release is a snap. The hood's tail and the cape lag behind it.",
+   "- Size: about 228 px tall from the soles to the hood's tip, at this cell size, the same in every cell: a little taller than the hero, and thin, never bulky.",
+   "- Colours (these replace the design's): the hood, cape and tunic bone #BDB29A (shadow #8C836C) with ochre trim #C8952E; the under-tunic and the chest strap rust brown #7A4A32; the face a flat void #141318 with one eye of flat amber #F5B847; the brow plate and the buckle brass #C9A24A; the forearm and shin wraps bone-white #DDD4BF; the trousers and shoes near-black #1E1D22; the bow dark iron #2B2A30 with ochre plates #C8952E and a thin pale string #D9D4C8; the quiver leather #6E4A33 with rust fletching #A0522D.",
+   "- The glowing parts are painted as flat colour, as this text gives them; the game adds the glow and the light.",
+   "- Never: olive, green, wine red, crimson or teal anywhere (the design's olive cloak becomes bone above), a second eye, a visible face, a cast shadow."
+  ],
+  "place": "The point between its feet is at x = 240, y = 440 in every cell, and its soles rest on that line; its body stays centred on x = 240. The bow may come as far as x = 480, never further"
+ },
+ "moth": {
+  "text": [
+   "THE CHARACTER: THE MOTH (match attached image M for its design: its shapes, proportions and details, but with the colours given here; when its approved model sheet MO1 is attached, match that exactly)",
+   "- What it is: a lantern moth. A segmented, banded abdomen; a fluffy pale ruff round the neck; a round dark head with a small caged lamp for a mouth, from which it spits burning globs; two feathery antennae; six thin legs tucked under it. Four wings with scalloped edges, round brass coin eyespots with a square hole in the middle, and long trailing tails on the hindwings that end in small glowing tips.",
+   "- How it moves: light, quick and nervous. It hovers in place on fast wingbeats, the body bobbing a little with each beat, the antennae and the wing tails trailing and swinging behind.",
+   "- Size: about 152 px from wingtip to wingtip with the wings spread, at this cell size; the body is about 70 px long. It is small: across its wings it is about two thirds of the hero's height.",
+   "- Colours (these replace the design's): the wings lilac #B79BD8 (shadow #8A70B0) with an orange edge band #E8792E and dark veins #4A3A68; the coin eyespots brass #D4A84A with a dark square hole; the abdomen deep purple #4E3F7E (shadow #392E5E) banded with gold #C9A24A; the ruff pale lilac #DCD0EA; the head near-black purple #231C33; the antennae tan #A88A5A; the legs near-black #1E1A26. The lamp mouth and the tail tips are flat orange #FFA04A.",
+   "- The glowing parts are painted as flat colour, as this text gives them; the game adds the glow and the light.",
+   "- Never: crimson or wine red on the wings (the design's red wings become lilac above), teal-green, a cast shadow."
+  ],
+  "place": "It flies: the middle of its body is at x = 256, y = 256 in every cell and stays there. There is no ground line, except where a frame says it lies on the floor"
+ },
+ "warden": {
+  "text": [
+   "THE CHARACTER: THE WARDEN (match attached image W for its design: its shapes, proportions and details, but with the colours given here; when its approved model sheet WD1 is attached, match that exactly)",
+   "- What it is: a walking suit of heavy station armour. A tall, flat-topped bucket helm with one visor slit, set low into a thick neck ring with a brass collar; huge rounded shoulder plates; a brass gear boss on the chest; a tabard hanging to the knees; armoured thighs and big stomping boots. In its far hand a tall rectangular tower shield with a brass rim, a brass boss in the middle and vents at its foot. In its near hand a heavy, two-faced war hammer on a long wrapped haft with brass bands.",
+   "- How it moves: enormous and slow, every step a stomp that shakes it. It keeps the shield in front of it, toward the hero; its back is open. The overhead slam is its one big blow: a long, heavy wind-up with the hammer raised high, then the hammer driven straight down into the floor. The tabard swings and settles after every move.",
+   "- Size: about 264 px tall from the soles to the top of the helm, at this cell size, the same in every cell; about 200 px wide with the shield. It is by far the biggest enemy: drawn at this size, it shows at 1.65 times the hero's height in the game.",
+   "- Colours (these replace the design's): the armour pale steel #A9AAB0 (shadow #76777F) with brass trim and rivets #B08A3E; rust only as a few small, flat patches #8A5A36, never painted grime; the tabard mustard #B8902A (shadow #8A6A1C) with a darker band #7A5C17; the hammer's haft wrapped dark brown #4A2E22 with brass bands #B08A3E and its head dark iron #4A4A52 with brass bands; the shield pale steel with a brass rim and boss; the boots near-black iron #2A2A30; the visor slit flat amber #F5B847.",
+   "- The glowing parts are painted as flat colour, as this text gives them; the game adds the glow and the light.",
+   "- Never: wine red, crimson or teal-green anywhere (the design's red tabard becomes mustard above), painted grime or texture, a cast shadow."
+  ],
+  "place": "The point between its feet is at x = 210, y = 470 in every cell, and its soles rest on that line; its body stays centred on x = 210. The shield is in front of it, toward the right. The hammer may reach as far as x = 490 and as high as y = 20, never further"
+ }
+};
+  var CARDS = [
+ {
+  "id": "HK1",
+  "group": "keys",
+  "who": "husk",
+  "file": "foe_husk_model",
+  "title": "Model sheet: the Husk",
+  "about": "Turns design K into the game's view and colours at the game's size. Approve it before the Husk's other cards, which attach it.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Reference only",
+  "attach": [
+   "K",
+   "C"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a model sheet of the Husk, one view per cell, all at the same scale with the feet on the same ground line. Three-quarter side view facing right unless a cell says otherwise.",
+   "",
+   "1. Standing in its usual pose, the view of image K: the arms held straight out in front at shoulder height, claws open, the knees bent, the talisman hanging over the mask.",
+   "2. Standing, seen from directly behind: the tank and its hose, the back of the cap and the coat.",
+   "3. Standing, seen from directly in front: the mask, the eye slit and the stitched seam, the talisman hanging to one side so the eye shows, the bell at the sash.",
+   "4. Mid-lurch in its walk: one stiff leg swung forward, the body tipping after it, the arms still out.",
+   "5. The wind-up of its claw lunge: the arms pulled back and up, the claws spread, the body coiled low, the weight on the back foot.",
+   "6. The lunge at full extension: the body thrown forward and low, the arms and claws reaching as far as they go, the front foot driven forward.",
+   "7. Staggered back by a hit: the head snapped back, the arms flung up, the talisman flying.",
+   "8. Dead on the floor: collapsed on its side, the cap knocked off beside it, the talisman fallen across the mask."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": true,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "AR1",
+  "group": "keys",
+  "who": "archer",
+  "file": "foe_archer_model",
+  "title": "Model sheet: the Archer",
+  "about": "Turns design R into the game's view and colours at the game's size. Approve it before the Archer's other cards.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Reference only",
+  "attach": [
+   "R",
+   "C"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a model sheet of the Archer, one view per cell, all at the same scale with the feet on the same ground line. Three-quarter side view facing right unless a cell says otherwise.",
+   "",
+   "1. Standing at ease, the view of image R: upright, the bow held low in the far hand, the near hand loose.",
+   "2. Standing, seen from directly behind: the hood's point and its tied tail, the cape, the quiver.",
+   "3. Standing, seen from directly in front: the blank face and the single eye, the brow plate, the buckle.",
+   "4. Mid-stride in a walk, light and upright, the bow carried low.",
+   "5. At full draw, aimed level: the bow held out at arm's length, the string pulled back to the cheek, an arrow nocked, the body turned side-on.",
+   "6. At full draw aimed up at 40 degrees, the body leaning back a little.",
+   "7. At full draw aimed down at 40 degrees, the body leaning forward over it.",
+   "8. Dead on the floor: collapsed forward, the bow fallen beside it, the hood's point bent."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": true,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "MO1",
+  "group": "keys",
+  "who": "moth",
+  "file": "foe_moth_model",
+  "title": "Model sheet: the Moth",
+  "about": "Turns design M into the game's view and colours at the game's size. Approve it before the Moth's other cards.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Reference only",
+  "attach": [
+   "M",
+   "C"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a model sheet of the Moth, one view per cell, all at the same scale with the body's middle at x = 256, y = 256 unless a cell says otherwise. Three-quarter side view facing right unless a cell says otherwise.",
+   "",
+   "1. Hovering with the wings raised high above its back, the view of image M.",
+   "2. Hovering with the wings swept down below its body.",
+   "3. Seen from directly in front: the round head and the caged lamp mouth, both antennae, the ruff, the wings spread to both sides.",
+   "4. Seen from directly behind: the banded abdomen, the wings spread, the tails hanging.",
+   "5. Rearing back to spit: the head tipped back, the lamp mouth open wide, the abdomen curled under.",
+   "6. Struck and tumbling: the wings crumpled, the body twisted, the antennae flung back.",
+   "7. Falling dead: the wings folding up, the legs curled.",
+   "8. Dead on the floor, lying on its side with the wings folded: its body's middle at x = 256, y = 420."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": true,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "WD1",
+  "group": "keys",
+  "who": "warden",
+  "file": "foe_warden_model",
+  "title": "Model sheet: the Warden",
+  "about": "Turns design W into the game's view and colours at the game's size. Approve it before the Warden's other cards.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Reference only",
+  "attach": [
+   "W",
+   "C"
+  ],
+  "outline": "3 px at this canvas size (it is drawn smaller than it shows, so its line comes out like the others')",
+  "text": [
+   "TASK: a model sheet of the Warden, one view per cell, all at the same scale with the feet on the same ground line. Three-quarter side view facing right unless a cell says otherwise.",
+   "",
+   "1. Standing guard, the view of image W: the tower shield in front toward the right, the hammer hanging in the near hand with its head near the floor.",
+   "2. Standing, seen from directly behind: the back of the helm and the shoulders, the tabard's back, the open back the hero can strike, the shield's edge showing past it.",
+   "3. Standing, seen from directly in front: the helm and the visor slit, the gear boss on the chest, the shield held to one side so the body shows.",
+   "4. Mid-stomp in its walk: one huge boot lifted, the shield kept forward.",
+   "5. Braced behind the shield: the shield pushed forward, the body crouched low behind it, the helm just showing over its rim.",
+   "6. The slam's wind-up: the hammer raised high overhead and behind the helm in the near hand, the shield swung low and aside on the far arm, the body leaning back, the front foot planted.",
+   "7. The slam's impact: the hammer driven down into the floor in front of it, the body bent over it, the knees bent.",
+   "8. Dead on the floor: fallen forward onto its knees and chest, the shield dropped flat beside it, the hammer lying on the floor."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": true,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "HK2",
+  "group": "husk",
+  "who": "husk",
+  "file": "foe_husk_idle",
+  "title": "Husk: idle (loop)",
+  "about": "Standing where it is, waiting. It sways stiffly; its loose parts never quite stop.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 77 px tall (1.6 cells), a little shorter than the hero",
+  "attach": [
+   "K",
+   "Your approved HK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Husk's idle, a seamless loop. It stands in its usual pose, the arms out in front, and barely moves its body: all the life is in a stiff sway and the parts that hang from it.",
+   "",
+   "1. (8) The arms out at shoulder height, the claws loose; the weight on both feet; the talisman hanging straight.",
+   "2. (8) The body sways a little forward from the ankles; the talisman lags, still hanging back against the mask.",
+   "3. (8) At the front of the sway; the talisman swings out in front of the mask; the bell swings forward.",
+   "4. (8) It jerks once at the neck, the head twitching to one side; the claws twitch.",
+   "5. (8) The head settles back; the body sways back toward centre; the talisman swings back.",
+   "6. (8) At the back of the sway; the arms dip a little and the claws curl; the bell swings back.",
+   "7. (8) The arms lift back up, stiffly, in one jerk; the sleeves lag.",
+   "8. (8) Returning to frame 1's pose; the talisman and the bell settle, leading into frame 1."
+  ],
+  "ticks": 64,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "HK3",
+  "group": "husk",
+  "who": "husk",
+  "file": "foe_husk_walk",
+  "title": "Husk: shamble (loop)",
+  "about": "Its patrol, 2.1 cells a second: a stiff, lurching walk with the arms out. Two steps.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 77 px tall (1.6 cells), a little shorter than the hero",
+  "attach": [
+   "K",
+   "Your approved HK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Husk's walk, a seamless loop of two steps. Stiff and lurching, the knees barely bending, the arms out in front the whole time, the body tipping from side to side. The feet stay planted under it, never sliding: the game moves it.",
+   "",
+   "1. (6) Contact: the near leg forward, its heel down, the far leg behind; the body upright, the arms out.",
+   "2. (6) Down: the weight drops onto the near leg with a jolt, the knee buckling a little; the talisman and the bell jump.",
+   "3. (6) Passing: the far leg swings through stiffly, hardly bending; the body tips toward the near side.",
+   "4. (6) Up: it rises onto the near foot, the body lurching forward after the leg; the sleeves lag.",
+   "5. (6) Contact: the far leg forward, its heel down, the near leg behind; the mirror of frame 1.",
+   "6. (6) Down: the weight drops onto the far leg with a jolt; the talisman swings the other way.",
+   "7. (6) Passing: the near leg swings through stiffly; the body tips toward the far side.",
+   "8. (6) Up: rising onto the far foot, the body lurching forward, leading into frame 1."
+  ],
+  "ticks": 48,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "HK4",
+  "group": "husk",
+  "who": "husk",
+  "file": "foe_husk_chase",
+  "title": "Husk: chase (loop)",
+  "about": "When it has seen the hero it lurches after them at 5.7 cells a second, faster than the hero walks: a stiff, loping run, the arms reaching.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 77 px tall (1.6 cells), a little shorter than the hero",
+  "attach": [
+   "K",
+   "Your approved HK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Husk's chase, a seamless loop of two strides. A stiff, loping run, leaning forward, the arms reaching straight out in front, the claws open. Both feet leave the floor for a moment in each stride. The talisman and the coat's tail stream back.",
+   "",
+   "1. (4) Contact: the near foot strikes the floor far in front, the body leaning forward, the arms reaching.",
+   "2. (4) Down: the weight lands on the near leg, the knee bending, the body dipping; the talisman flicks up.",
+   "3. (4) Push: the near leg drives back, the far knee comes through stiffly, the body rising.",
+   "4. (4) Flight: both feet off the floor, the body at its highest, the arms still out, the coat streaming.",
+   "5. (4) Contact: the far foot strikes far in front; the mirror of frame 1.",
+   "6. (4) Down: the weight lands on the far leg, the body dipping.",
+   "7. (4) Push: the far leg drives back, the near knee comes through.",
+   "8. (4) Flight: both feet off the floor, leading into frame 1."
+  ],
+  "ticks": 32,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "HK5",
+  "group": "husk",
+  "who": "husk",
+  "file": "foe_husk_notice",
+  "title": "Husk: it sees the hero",
+  "about": "The moment it notices the hero, before it gives chase: a jerk of the head and the arms snapping up. It tells the player they have been seen.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 77 px tall (1.6 cells), a little shorter than the hero",
+  "attach": [
+   "K",
+   "Your approved HK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Husk noticing the hero, once (not a loop). From its idle pose it jerks to attention.",
+   "",
+   "1. (2) The idle pose, the arms a little low.",
+   "2. (2) The head jerks up toward the right; the talisman flips up off the mask.",
+   "3. (2) The body straightens with a jolt; the arms start to rise.",
+   "4. (3) The arms snap up straight out in front, the claws spread wide; the talisman flies up.",
+   "5. (3) Overshoot: the arms past level, the body leaning back a little.",
+   "6. (3) The arms settle back to shoulder height; the body leans forward toward the hero.",
+   "7. (2) The talisman falls back over the mask; the bell swings.",
+   "8. (3) Leaning forward, ready to chase: the first pose of its chase."
+  ],
+  "ticks": 20,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "HK6",
+  "group": "husk",
+  "who": "husk",
+  "file": "foe_husk_lunge",
+  "title": "Husk: claw lunge",
+  "about": "Its attack. A 26-tick wind-up the player reads and answers, a lunge that throws it forward, then a long, open recovery.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: it stands 77 px tall (1.6 cells), a little shorter than the hero",
+  "attach": [
+   "K",
+   "Your approved HK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Husk's claw lunge, once (not a loop). It stays in place in the cell; the game throws it forward during frames 6 to 8.",
+   "",
+   "1. (4) Wind-up starts: it stops dead, the arms still out, the body leaning back.",
+   "2. (5) The arms draw back and up, the claws curling; the weight goes onto the back foot.",
+   "3. (5) The arms high and back past its head, the claws spread wide; the body coils lower.",
+   "4. (6) The wind-up held, at its clearest: crouched low and coiled, the arms raised high behind it, the claws spread, the talisman lifted; the biggest silhouette on the sheet.",
+   "5. (6) Still held, trembling: the claws flex once; everything about to spring.",
+   "6. (2) Release: a smear of both arms and claws sweeping down and forward, the body uncoiling and stretching forward.",
+   "7. (3) Contact: at full reach, the body thrown forward and low, the arms and claws as far forward as they go, the front foot driven forward, the back leg straight behind.",
+   "8. (5) Overshoot: the claws past the target and down toward the floor, the body over-balanced, the talisman whipping forward.",
+   "9. (6) Recovery: off balance, the arms hanging low and limp, the body hunched over its front leg; open to a counter.",
+   "10. (8) It drags the back foot in, still hunched, the arms swinging.",
+   "11. (8) It straightens stiffly, the arms rising back up in jerks.",
+   "12. (9) Back in its usual pose, the arms out, the talisman settling: the first pose of its chase."
+  ],
+  "ticks": 67,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "HK7",
+  "group": "husk",
+  "who": "husk",
+  "file": "foe_husk_hurt",
+  "title": "Husk: hurt, and stunned",
+  "about": "Frames 1 to 4 when a blow staggers it (12 ticks); frames 5 to 8 loop while it is stunned, which can last a second and a half.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 77 px tall (1.6 cells), a little shorter than the hero",
+  "attach": [
+   "K",
+   "Your approved HK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Husk struck, then stunned. Frames 1 to 4 play once when it is hit from the right; frames 5 to 8 are a seamless loop of it dazed.",
+   "",
+   "1. (3) The blow lands: the head snapped back, the body bent back from the waist, the arms flung up.",
+   "2. (3) Knocked back a step: the back foot slides back, the talisman flying up off the mask.",
+   "3. (3) Rebounding: the body comes forward again, the arms dropping.",
+   "4. (3) Back near its usual pose, the arms not quite up.",
+   "5. (12) Dazed: the arms hanging low and slack, the head lolling to one side, the knees sagging; the talisman hangs crooked.",
+   "6. (12) The head lolls the other way; the body sways; the bell swings.",
+   "7. (12) The arms twitch up halfway and fall again; the rotor disc on the cap wobbles.",
+   "8. (12) Swaying back, leading into frame 5."
+  ],
+  "ticks": 60,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "HK8",
+  "group": "husk",
+  "who": "husk",
+  "file": "foe_husk_death",
+  "title": "Husk: death",
+  "about": "Struck down from the right, it collapses; the last frame stays on the floor as its body.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: it stands 77 px tall (1.6 cells), a little shorter than the hero",
+  "attach": [
+   "K",
+   "Your approved HK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Husk's death, once (not a loop), struck from the right. It collapses where it stands; the last frame is how its body lies.",
+   "",
+   "1. (3) The killing blow: the whole body snapped back, the arms flung wide, the talisman tearing loose.",
+   "2. (3) Thrown back off balance, one foot leaving the floor; the cap knocked askew.",
+   "3. (3) The eye slit's amber is now a dull dark grey; the arms fall.",
+   "4. (4) The knees buckle; it starts to drop, the body still stiff.",
+   "5. (4) On its knees, swaying, the arms limp at its sides; the cap tumbles off behind it.",
+   "6. (4) Tipping over backward and to one side, stiff as a board.",
+   "7. (4) Hitting the floor on its side: the body jolts; the tank clangs.",
+   "8. (5) Bouncing once, the arms flopping; the talisman fluttering down through the air.",
+   "9. (5) Settling, the limbs going still; the talisman drifting down.",
+   "10. (5) The talisman lands across the mask.",
+   "11. (4) Still: lying on its side, the cap beside it, the talisman over the mask.",
+   "12. (4) The same, the last hold: its body on the floor."
+  ],
+  "ticks": 48,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "HK9",
+  "group": "husk",
+  "who": "husk",
+  "file": "foe_husk_hop",
+  "title": "Husk: hop chase (loop, if it hops)",
+  "about": "Only if the Husk is to hop instead of run, which you have not decided yet: one stiff, two-footed hop toward the hero.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 77 px tall (1.6 cells), a little shorter than the hero",
+  "attach": [
+   "K",
+   "Your approved HK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Husk hopping, a seamless loop of one hop. Both feet together, the body rigid and upright, the arms straight out in front; it hops forward on both feet at once, like a stiff corpse. It stays in place in the cell: the game moves it.",
+   "",
+   "1. (4) Landed: both feet together on the floor, the knees bent deep, the body rigid; the talisman and the coat drop.",
+   "2. (4) Coiling: deeper still, the arms stiff and level.",
+   "3. (4) Springing: the knees straightening, the body rising straight up.",
+   "4. (4) Off the floor: both feet together, the toes pointing down, the coat's hem and the talisman lagging below.",
+   "5. (4) The top of the hop, the body rigid, the bell swinging up.",
+   "6. (4) Coming down, the feet reaching for the floor together.",
+   "7. (4) Touching down: both feet at once, the knees starting to bend.",
+   "8. (4) Landing with a jolt, leading into frame 1."
+  ],
+  "ticks": 32,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "AR2",
+  "group": "archer",
+  "who": "archer",
+  "file": "foe_archer_idle",
+  "title": "Archer: idle (loop)",
+  "about": "Standing watch, patient: a slow breath, the hood's tail and the cape stirring.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 94 px tall (1.95 cells), a little taller than the hero",
+  "attach": [
+   "R",
+   "Your approved AR1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Archer's idle, a seamless loop. It stands upright and still, the bow low in the far hand; its body barely moves, so the breath, the cape and the hood's tail carry the life.",
+   "",
+   "1. (8) Standing at ease, the bow low, the near hand loose.",
+   "2. (8) Breathing in: the chest rises a little; the cape lifts.",
+   "3. (8) The head turns a little toward the viewer, scanning; the hood's tail swings.",
+   "4. (8) The near hand brushes the quiver's fletching, checking it.",
+   "5. (8) The hand returns; breathing out; the cape settles.",
+   "6. (8) The head turns back to face right; the hood's tail lags.",
+   "7. (8) The bow shifts in the far hand, its tip swinging a little.",
+   "8. (8) Back to frame 1's pose, leading into it."
+  ],
+  "ticks": 64,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "AR3",
+  "group": "archer",
+  "who": "archer",
+  "file": "foe_archer_walk",
+  "title": "Archer: walk (loop)",
+  "about": "Its patrol and how it keeps its distance: an upright, light walk, the bow carried low. Two steps.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 94 px tall (1.95 cells), a little taller than the hero",
+  "attach": [
+   "R",
+   "Your approved AR1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Archer's walk, a seamless loop of two steps. Upright, light and long-legged, the bow carried low in the far hand, the near arm swinging a little. The feet stay planted under it, never sliding: the game moves it.",
+   "",
+   "1. (6) Contact: the near leg forward, its heel down, the far leg behind.",
+   "2. (6) Down: the weight onto the near leg, the body dipping a little; the cape swings.",
+   "3. (6) Passing: the far leg swings through, the body at its highest.",
+   "4. (6) Up: rising onto the near toes, the far leg reaching forward.",
+   "5. (6) Contact: the far leg forward, its heel down: the mirror of frame 1.",
+   "6. (6) Down: the weight onto the far leg; the hood's tail swings the other way.",
+   "7. (6) Passing: the near leg swings through.",
+   "8. (6) Up: rising onto the far toes, leading into frame 1."
+  ],
+  "ticks": 48,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "AR4",
+  "group": "archer",
+  "who": "archer",
+  "file": "foe_archer_notice",
+  "title": "Archer: it sees the hero",
+  "about": "The moment it notices the hero: its head snaps round and it shifts into a stance.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 94 px tall (1.95 cells), a little taller than the hero",
+  "attach": [
+   "R",
+   "Your approved AR1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Archer noticing the hero, once (not a loop). From its idle pose it turns its head sharply toward the right and drops into a ready stance.",
+   "",
+   "1. (2) The idle pose, looking a little away.",
+   "2. (2) The head snaps round to face right; the hood's tail whips.",
+   "3. (2) The single eye widens; the body stiffens.",
+   "4. (2) The near hand goes to the quiver.",
+   "5. (2) The feet shift apart into a stance; the knees bend.",
+   "6. (3) Overshoot: crouched a little low, the bow coming up.",
+   "7. (2) Rising into the stance, the bow held ready across the body.",
+   "8. (3) Ready: the first pose of its shot."
+  ],
+  "ticks": 18,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "AR5",
+  "group": "archer",
+  "who": "archer",
+  "file": "foe_archer_shot",
+  "title": "Archer: shot, aimed level",
+  "about": "Its attack, aimed straight at the hero: a 50-tick draw (the game's aiming line locks at frame 7), the release, a 27-tick recovery.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: it stands 94 px tall (1.95 cells), a little taller than the hero",
+  "attach": [
+   "R",
+   "Your approved AR1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Archer's shot, aimed level, straight to the right, once (not a loop). A slow, deliberate draw the player can watch (the game shows a thin red aiming line while it draws, and locks it at frame 7), a snap release, then a recovery. It stays in place in the cell.",
+   "",
+   "1. (4) It stops and plants its feet, turning side-on; the bow comes up in the far hand.",
+   "2. (5) The bow raised level, straight to the right at arm's length; the near hand reaches back to the quiver.",
+   "3. (6) An arrow drawn from the quiver and nocked on the string.",
+   "4. (6) Drawing: the string pulled back halfway, the bow arm straight, the body upright.",
+   "5. (7) Drawing further: the string at the chin, the bow bending, the cape settling.",
+   "6. (7) Full draw: the string at the cheek, the bow fully bent, the single eye along the arrow.",
+   "7. (7) Locked: utterly still at full draw, the clearest silhouette on the sheet; only the hood's tail and the cape stir.",
+   "8. (8) Still locked, the fingers tightening on the string: about to loose.",
+   "9. (2) Release: the string snaps forward, the arrow gone, the near hand flicking back past the ear; the bow kicks in the hand.",
+   "10. (4) Follow-through: the bow arm still out, the near hand open behind the head, the cape flicking.",
+   "11. (10) Recovering: the bow lowering, the body turning back toward the viewer, the near hand dropping.",
+   "12. (13) Back at ease, the bow held low: the first pose of its idle."
+  ],
+  "ticks": 79,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "AR6",
+  "group": "archer",
+  "who": "archer",
+  "file": "foe_archer_shot_up",
+  "title": "Archer: shot, aimed up",
+  "about": "The same shot aimed up at 40 degrees, for a hero above it. The game picks this sheet, the level one or the low one by where the hero is.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: it stands 94 px tall (1.95 cells), a little taller than the hero",
+  "attach": [
+   "R",
+   "Your approved AR1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Archer's shot, aimed up at 40 degrees above level, once (not a loop). A slow, deliberate draw the player can watch (the game shows a thin red aiming line while it draws, and locks it at frame 7), a snap release, then a recovery. It stays in place in the cell.",
+   "",
+   "1. (4) It stops and plants its feet, turning side-on; the bow comes up in the far hand.",
+   "2. (5) The bow raised up at 40 degrees above level at arm's length; the near hand reaches back to the quiver.",
+   "3. (6) An arrow drawn from the quiver and nocked on the string.",
+   "4. (6) Drawing: the string pulled back halfway, the bow arm straight, the body leaning back a little under the raised bow.",
+   "5. (7) Drawing further: the string at the chin, the bow bending, the cape settling.",
+   "6. (7) Full draw: the string at the cheek, the bow fully bent, the single eye along the arrow.",
+   "7. (7) Locked: utterly still at full draw, the clearest silhouette on the sheet; only the hood's tail and the cape stir.",
+   "8. (8) Still locked, the fingers tightening on the string: about to loose.",
+   "9. (2) Release: the string snaps forward, the arrow gone, the near hand flicking back past the ear; the bow kicks in the hand.",
+   "10. (4) Follow-through: the bow arm still out, the near hand open behind the head, the cape flicking.",
+   "11. (10) Recovering: the bow lowering, the body turning back toward the viewer, the near hand dropping.",
+   "12. (13) Back at ease, the bow held low: the first pose of its idle."
+  ],
+  "ticks": 79,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "AR7",
+  "group": "archer",
+  "who": "archer",
+  "file": "foe_archer_shot_down",
+  "title": "Archer: shot, aimed down",
+  "about": "The same shot aimed down at 40 degrees, for a hero below it.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: it stands 94 px tall (1.95 cells), a little taller than the hero",
+  "attach": [
+   "R",
+   "Your approved AR1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Archer's shot, aimed down at 40 degrees below level, once (not a loop). A slow, deliberate draw the player can watch (the game shows a thin red aiming line while it draws, and locks it at frame 7), a snap release, then a recovery. It stays in place in the cell.",
+   "",
+   "1. (4) It stops and plants its feet, turning side-on; the bow comes up in the far hand.",
+   "2. (5) The bow raised down at 40 degrees below level at arm's length; the near hand reaches back to the quiver.",
+   "3. (6) An arrow drawn from the quiver and nocked on the string.",
+   "4. (6) Drawing: the string pulled back halfway, the bow arm straight, the body leaning forward over the lowered bow.",
+   "5. (7) Drawing further: the string at the chin, the bow bending, the cape settling.",
+   "6. (7) Full draw: the string at the cheek, the bow fully bent, the single eye along the arrow.",
+   "7. (7) Locked: utterly still at full draw, the clearest silhouette on the sheet; only the hood's tail and the cape stir.",
+   "8. (8) Still locked, the fingers tightening on the string: about to loose.",
+   "9. (2) Release: the string snaps forward, the arrow gone, the near hand flicking back past the ear; the bow kicks in the hand.",
+   "10. (4) Follow-through: the bow arm still out, the near hand open behind the head, the cape flicking.",
+   "11. (10) Recovering: the bow lowering, the body turning back toward the viewer, the near hand dropping.",
+   "12. (13) Back at ease, the bow held low: the first pose of its idle."
+  ],
+  "ticks": 79,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "AR8",
+  "group": "archer",
+  "who": "archer",
+  "file": "foe_archer_hurt",
+  "title": "Archer: hurt, and stunned",
+  "about": "Frames 1 to 4 when a blow staggers it (12 ticks); frames 5 to 8 loop while it is stunned.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: it stands 94 px tall (1.95 cells), a little taller than the hero",
+  "attach": [
+   "R",
+   "Your approved AR1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Archer struck, then stunned. Frames 1 to 4 play once when it is hit from the right; frames 5 to 8 are a seamless loop of it dazed.",
+   "",
+   "1. (3) The blow lands: the head snapped back, the body bent back, the bow flung out to the side.",
+   "2. (3) Knocked back a step, the hood's tail flying, the cape flaring.",
+   "3. (3) Rebounding forward, the arms dropping.",
+   "4. (3) Back near its idle pose, unsteady.",
+   "5. (12) Dazed: hunched, the bow hanging from limp fingers, the head drooping, the knees sagging.",
+   "6. (12) Swaying to one side; the hood's point flops.",
+   "7. (12) Trying to straighten and failing; the bow's tip scrapes the floor.",
+   "8. (12) Swaying back, leading into frame 5."
+  ],
+  "ticks": 60,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "AR9",
+  "group": "archer",
+  "who": "archer",
+  "file": "foe_archer_death",
+  "title": "Archer: death",
+  "about": "Struck down from the right, it crumples; the last frame stays on the floor as its body.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.41 in the game: it stands 94 px tall (1.95 cells), a little taller than the hero",
+  "attach": [
+   "R",
+   "Your approved AR1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Archer's death, once (not a loop), struck from the right. It crumples where it stands; the last frame is how its body lies.",
+   "",
+   "1. (3) The killing blow: the body snapped back, the arms flung wide, the bow flying from its hand.",
+   "2. (3) Thrown back off balance, the hood's tail whipping; the bow spinning away.",
+   "3. (3) The single eye's amber goes dull dark grey.",
+   "4. (4) The knees fold; it starts to fall, the long body bending.",
+   "5. (4) On its knees, the head dropping forward.",
+   "6. (4) Toppling forward, the arms limp.",
+   "7. (4) Hitting the floor face down; the body jolts; the bow lands beside it.",
+   "8. (5) Settling, the cape sliding down over its back.",
+   "9. (5) The hood's point bends over against the floor.",
+   "10. (5) The last twitch of the near hand.",
+   "11. (4) Still: lying face down, the bow beside it.",
+   "12. (4) The same, the last hold: its body on the floor."
+  ],
+  "ticks": 48,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "MO2",
+  "group": "moth",
+  "who": "moth",
+  "file": "foe_moth_hover",
+  "title": "Moth: hover (loop)",
+  "about": "On the wing, all the time it lives: fast wingbeats, the body bobbing. The game moves it about the room.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: 62 px from wingtip to wingtip (1.3 cells)",
+  "attach": [
+   "M",
+   "Your approved MO1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Moth hovering, a seamless loop of one wingbeat. Fast and light; the body bobs down as the wings beat down and up as they rise; the antennae and the wing tails trail and swing.",
+   "",
+   "1. (2) The wings raised high above its back, nearly touching; the body at its lowest.",
+   "2. (2) The wings sweeping down, half open; the body starting to rise.",
+   "3. (2) The wings spread wide and level, the coins showing; the tails swing back.",
+   "4. (2) The wings swept down below the body; the body at its highest.",
+   "5. (2) The wings at the bottom of the beat, curling; the tails flick up.",
+   "6. (2) The wings rising, folded at the edges; the body starting to drop.",
+   "7. (2) The wings level again on the way up, the edges trailing.",
+   "8. (2) The wings rising high, leading into frame 1; the antennae lag."
+  ],
+  "ticks": 16,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "MO3",
+  "group": "moth",
+  "who": "moth",
+  "file": "foe_moth_spit",
+  "title": "Moth: spit",
+  "about": "Its attack: a 30-tick wind-up as it rears back and its lamp mouth opens, then it spits a burning glob (the game draws the glob) and recoils.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: 62 px from wingtip to wingtip (1.3 cells)",
+  "attach": [
+   "M",
+   "Your approved MO1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Moth spitting, once (not a loop). It keeps beating its wings throughout. It stays in place in the cell; the game draws the glob it spits.",
+   "",
+   "1. (5) It checks in the air, the wings beating hard, the head turning toward the right.",
+   "2. (6) Rearing back: the head tipped back, the abdomen curling under, the lamp mouth starting to open.",
+   "3. (6) Reared further: the mouth open wide, the cage bars parted; the wings held high.",
+   "4. (6) The wind-up held, at its clearest: reared right back, the mouth gaping, the abdomen curled tight; the biggest silhouette on the sheet.",
+   "5. (7) Still held, trembling: the antennae flat back; about to spit.",
+   "6. (2) Spit: the head lunges forward and down, the mouth wide open toward the right, the whole body thrust forward.",
+   "7. (6) Recoil: knocked back a little by it, the wings flaring, the mouth closing.",
+   "8. (8) Settling back into its hover, the wings raised: the first pose of the hover."
+  ],
+  "ticks": 46,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "MO4",
+  "group": "moth",
+  "who": "moth",
+  "file": "foe_moth_hurt",
+  "title": "Moth: hurt, and stunned",
+  "about": "Frames 1 to 4 when a blow knocks it about (17 ticks); frames 5 to 8 loop while it is stunned, dropping and fluttering.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: 62 px from wingtip to wingtip (1.3 cells)",
+  "attach": [
+   "M",
+   "Your approved MO1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Moth struck, then stunned. Frames 1 to 4 play once when it is hit from the right; frames 5 to 8 are a seamless loop of it dazed in the air.",
+   "",
+   "1. (4) The blow lands: the body knocked back and tumbling, the wings crumpled.",
+   "2. (4) Spinning half over, the wings flapping wildly.",
+   "3. (4) Righting itself, the wings beating unevenly.",
+   "4. (5) Back near its hover, wobbling.",
+   "5. (12) Dazed: the wings beating weakly and out of step, the body sagging, the antennae drooping.",
+   "6. (12) Tipping to one side, one wing dragging.",
+   "7. (12) A feeble double beat, the body lifting a little.",
+   "8. (12) Sagging again, leading into frame 5."
+  ],
+  "ticks": 65,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "MO5",
+  "group": "moth",
+  "who": "moth",
+  "file": "foe_moth_death",
+  "title": "Moth: death",
+  "about": "It crumples and falls; the game drops it to the floor, where the last frame lies.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.41 in the game: 62 px from wingtip to wingtip (1.3 cells)",
+  "attach": [
+   "M",
+   "Your approved MO1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Moth's death, once (not a loop), struck from the right. It stays in place in the cell while it falls (the game drops it); only the last two frames lie on the floor, with its body's middle at x = 256, y = 420.",
+   "",
+   "1. (3) The killing blow: the body knocked back, the wings flung wide, the lamp mouth going dark (dull grey).",
+   "2. (3) Tumbling over, the wings crumpling.",
+   "3. (4) Falling, the wings folding up above it, the legs curling.",
+   "4. (4) Falling, turning over, the antennae trailing up.",
+   "5. (5) Falling, the wings folded together, the tails streaming up.",
+   "6. (5) Just above the floor, on its side.",
+   "7. (6) Hitting the floor on its side (its middle at y = 420), the wings bouncing.",
+   "8. (6) Still: lying on its side, the wings folded: its body on the floor."
+  ],
+  "ticks": 36,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "WD2",
+  "group": "warden",
+  "who": "warden",
+  "file": "foe_warden_idle",
+  "title": "Warden: idle (loop)",
+  "about": "Standing guard behind its shield: a slow, heavy breath that lifts its shoulders.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.51 in the game: it stands 134 px tall (2.8 cells), 1.65 times the hero",
+  "attach": [
+   "W",
+   "Your approved WD1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Warden's idle, a seamless loop. It stands guard, the shield in front toward the right, the hammer hanging in the near hand; it is huge and nearly still, breathing slowly and heavily.",
+   "",
+   "1. (9) Standing guard: the shield in front, the hammer's head near the floor.",
+   "2. (9) Breathing in: the shoulders lift, the helm rises a little.",
+   "3. (9) At the top of the breath; the tabard lifts.",
+   "4. (9) The hammer's head sways forward a little in the hand.",
+   "5. (9) Breathing out: the shoulders sink, the helm settles.",
+   "6. (9) At the bottom of the breath; the tabard settles.",
+   "7. (9) The shield shifts a little, re-gripped.",
+   "8. (9) Back to frame 1's pose, leading into it."
+  ],
+  "ticks": 72,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "WD3",
+  "group": "warden",
+  "who": "warden",
+  "file": "foe_warden_walk",
+  "title": "Warden: stomp (loop)",
+  "about": "Its walk, 1.4 cells a second: slow, heavy stomps, the shield always in front. Two steps.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.51 in the game: it stands 134 px tall (2.8 cells), 1.65 times the hero",
+  "attach": [
+   "W",
+   "Your approved WD1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Warden's walk, a seamless loop of two heavy steps. Each step is a stomp: the boot lifted, then planted hard, the body jolting. The shield stays in front, the hammer swings a little. The feet stay planted under it, never sliding: the game moves it.",
+   "",
+   "1. (9) Contact: the near boot planted forward, the far one behind; the shield forward.",
+   "2. (9) Down: the weight crashes onto the near leg, the whole body jolting down; the tabard jumps.",
+   "3. (9) Passing: the far boot lifted high and swung through, the body rising.",
+   "4. (9) Up: the far boot reaching forward, the body leaning over the shield.",
+   "5. (9) Contact: the far boot planted forward: the mirror of frame 1.",
+   "6. (9) Down: the weight crashes onto the far leg, the body jolting; the hammer swings.",
+   "7. (9) Passing: the near boot lifted high and swung through.",
+   "8. (9) Up: the near boot reaching forward, leading into frame 1."
+  ],
+  "ticks": 72,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "WD4",
+  "group": "warden",
+  "who": "warden",
+  "file": "foe_warden_notice",
+  "title": "Warden: it sees the hero",
+  "about": "The moment it notices the hero: it turns its helm, raises the shield and sets its feet.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.51 in the game: it stands 134 px tall (2.8 cells), 1.65 times the hero",
+  "attach": [
+   "W",
+   "Your approved WD1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Warden noticing the hero, once (not a loop). From its idle pose it turns its helm sharply toward the right, raises the shield and sets its feet.",
+   "",
+   "1. (3) The idle pose, the helm turned a little away.",
+   "2. (3) The helm turns to face right; the visor slit toward the hero.",
+   "3. (3) The shield starts to come up.",
+   "4. (3) The shield up and forward, the body turning behind it.",
+   "5. (4) The feet stamp apart into a wide stance; the body jolts down.",
+   "6. (4) The hammer lifted a little, ready.",
+   "7. (3) Settling into the stance; the tabard swings.",
+   "8. (4) Ready: the first pose of its stomp."
+  ],
+  "ticks": 27,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "WD5",
+  "group": "warden",
+  "who": "warden",
+  "file": "foe_warden_block",
+  "title": "Warden: block",
+  "about": "A blow from the front strikes its shield: frames 1 to 4 are the impact (13 ticks), frames 5 to 8 bring it back to guard.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.51 in the game: it stands 134 px tall (2.8 cells), 1.65 times the hero",
+  "attach": [
+   "W",
+   "Your approved WD1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Warden blocking a blow on its shield, once (not a loop). The blow comes from the right and hits the shield; the game adds the sparks. It stays in place in the cell.",
+   "",
+   "1. (2) Braced behind the shield, the shield pushed forward.",
+   "2. (3) Impact: the shield jolts back against it, the body rocking back, the boots grinding.",
+   "3. (4) Pushed back on its heels, the shield tilted, the helm ducked behind it.",
+   "4. (4) Pushing back: the body leaning into the shield, the shield straightening.",
+   "5. (4) The shield pushed forward again, firm.",
+   "6. (4) The body rising from the crouch.",
+   "7. (5) Standing behind the shield, the hammer re-gripped.",
+   "8. (5) Back in its guard: the first pose of its stomp."
+  ],
+  "ticks": 31,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "WD6",
+  "group": "warden",
+  "who": "warden",
+  "file": "foe_warden_slam",
+  "title": "Warden: hammer slam",
+  "about": "Its attack, the big one: a 38-tick wind-up with the hammer high overhead (the player's warning), the slam into the floor, then a 57-tick recovery, its longest opening.",
+  "canvas": "2048×2048 px, 4 columns × 4 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 and 9–16 on two 2048×1024 sheets, saved with _a and _b",
+  "game": "Scaled to 0.51 in the game: it stands 134 px tall (2.8 cells), 1.65 times the hero",
+  "attach": [
+   "W",
+   "Your approved WD1"
+  ],
+  "outline": "3 px at this canvas size (it is drawn smaller than it shows, so its line comes out like the others')",
+  "text": [
+   "TASK: the Warden's overhead hammer slam, once (not a loop). It stays in place in the cell; the game adds the dust and the shake.",
+   "",
+   "1. (4) Wind-up starts: the shield swings low and aside on the far arm; the near hand grips the hammer's haft tight.",
+   "2. (5) The hammer swinging up past the shield, the body turning to face right.",
+   "3. (5) The hammer rising past its shoulder, the body leaning back.",
+   "4. (6) The hammer overhead, the near arm straight up.",
+   "5. (6) The wind-up at its clearest: the hammer high overhead and tipped back behind the helm, the body arched back, the front boot planted, the tabard swinging back: the biggest silhouette on the sheet.",
+   "6. (6) Held: the hammer at the top, trembling; the helm tilts up to it.",
+   "7. (6) Still held, the weight shifting forward onto the front boot: about to come down.",
+   "8. (2) Release: a smear of the hammer coming down in a great arc in front of it, the body hinging forward.",
+   "9. (3) Impact: the hammer's head driven into the floor in front of it, at about x = 420, the haft angled down, the body bent over it, the knees bent, the whole figure squashed down.",
+   "10. (6) The hammer still in the floor, the body rebounding up a little from the jolt; the tabard flies forward.",
+   "11. (8) Recovery: bent over the hammer, the head down, heaving; open to a counter.",
+   "12. (9) Still bent over, it starts to drag the hammer back out of the floor.",
+   "13. (10) The hammer lifted free, its head swinging low; the body straightening.",
+   "14. (10) Straightening up, the hammer back in the near hand, its head near the floor.",
+   "15. (10) The shield coming back up in front on the far arm.",
+   "16. (10) Back in its guard: the first pose of its stomp."
+  ],
+  "ticks": 106,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 4
+ },
+ {
+  "id": "WD7",
+  "group": "warden",
+  "who": "warden",
+  "file": "foe_warden_hurt",
+  "title": "Warden: hurt, and stunned",
+  "about": "Frames 1 to 4 when a blow from behind staggers it (10 ticks); frames 5 to 8 loop while it is stunned, which lasts nearly two seconds.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.51 in the game: it stands 134 px tall (2.8 cells), 1.65 times the hero",
+  "attach": [
+   "W",
+   "Your approved WD1"
+  ],
+  "outline": "3 px at this canvas size (it is drawn smaller than it shows, so its line comes out like the others')",
+  "text": [
+   "TASK: the Warden struck, then stunned. Frames 1 to 4 play once when it is hit from behind, on its open back; frames 5 to 8 are a seamless loop of it dazed.",
+   "",
+   "1. (2) The blow lands on its back: the body jolts forward, the helm snapping forward.",
+   "2. (2) Lurching forward a step, the shield swinging out to the side.",
+   "3. (3) Rocking back upright, the hammer swinging.",
+   "4. (3) Back near its guard pose, the shield not quite in front.",
+   "5. (15) Dazed: the shield sagging low to its side, the hammer's head on the floor, the helm drooping, the knees bent.",
+   "6. (15) Swaying heavily to one side; the tabard swings.",
+   "7. (15) The helm lolls; the shield's foot drags on the floor.",
+   "8. (15) Swaying back, leading into frame 5."
+  ],
+  "ticks": 70,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "WD8",
+  "group": "warden",
+  "who": "warden",
+  "file": "foe_warden_break",
+  "title": "Warden: guard broken",
+  "about": "Enough blows on the shield break its guard: the shield is knocked wide and it staggers, open, into the stunned loop of WD7.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Scaled to 0.51 in the game: it stands 134 px tall (2.8 cells), 1.65 times the hero",
+  "attach": [
+   "W",
+   "Your approved WD1"
+  ],
+  "outline": "3 px at this canvas size (it is drawn smaller than it shows, so its line comes out like the others')",
+  "text": [
+   "TASK: the Warden's guard breaking, once (not a loop). The last blow strikes the shield from the right and knocks it aside; the game shows the word BREAK and sparks. It ends in the first pose of its stunned loop (WD7 frame 5).",
+   "",
+   "1. (2) The blow lands on the shield: the shield knocked hard to the side, the arm flung out.",
+   "2. (3) The shield swung wide open, the body twisted, the chest and the gear boss exposed.",
+   "3. (3) Staggering back a step, the hammer dragging.",
+   "4. (4) Off balance, rocking back on its heels, the helm tipped back.",
+   "5. (4) Another step back, the shield hanging low and wide.",
+   "6. (5) Catching itself, the knees bending.",
+   "7. (5) Sagging, the shield's foot on the floor.",
+   "8. (6) Dazed: the first pose of its stunned loop (WD7 frame 5)."
+  ],
+  "ticks": 32,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "WD9",
+  "group": "warden",
+  "who": "warden",
+  "file": "foe_warden_death",
+  "title": "Warden: death",
+  "about": "It falls like a tower: to its knees, then forward. The last frame stays on the floor as its body.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Scaled to 0.51 in the game: it stands 134 px tall (2.8 cells), 1.65 times the hero",
+  "attach": [
+   "W",
+   "Your approved WD1"
+  ],
+  "outline": "3 px at this canvas size (it is drawn smaller than it shows, so its line comes out like the others')",
+  "text": [
+   "TASK: the Warden's death, once (not a loop), struck from the right. It falls where it stands; the last frame is how its body lies.",
+   "",
+   "1. (4) The killing blow: the body jolted back, the shield knocked wide.",
+   "2. (4) The visor slit's amber goes dull dark grey; the arms go slack.",
+   "3. (4) The hammer slides from its hand and drops.",
+   "4. (5) The knees buckle; it sinks, still upright.",
+   "5. (5) On its knees, swaying, the shield sliding from its arm.",
+   "6. (5) The shield falls flat on the floor beside it with a crash.",
+   "7. (5) Tipping forward from the knees, slowly.",
+   "8. (6) Falling forward, the helm leading.",
+   "9. (6) Hitting the floor chest first: the body jolts, the tabard flies.",
+   "10. (6) Bouncing a little, the arms settling.",
+   "11. (5) Still: face down on its knees and chest, the shield flat beside it, the hammer on the floor.",
+   "12. (5) The same, the last hold: its body on the floor."
+  ],
+  "ticks": 60,
+  "model": false,
+  "pilot": false,
+  "cell": 512,
+  "rows": 3
+ }
+];
+  var FIXES = [
+ [
+  "It came out as pixel art or soft painting",
+  "This came out in the wrong style. Redraw every frame in a hand-inked, cel-shaded style: bold, even dark outlines, flat colour fills with one hard-edged shadow tone, wear as a few flat patches, no soft gradients, airbrushing or painted grime, no pixel grid, no blocky pixels, no dithering. Keep the poses, the canvas and the frame count."
+ ],
+ [
+  "It kept the design's old colours",
+  "Recolour it with exactly the palette in this prompt's character text, in every frame: the design sets only its shapes and details. No wine red, crimson or teal-green anywhere. Keep the poses, the canvas and the frame count."
+ ],
+ [
+  "It is the wrong size",
+  "Redraw it at the size the character text gives (its height in px at this cell size), the same in every cell, its feet on the ground line the sheet rules give. Keep the poses and the canvas."
+ ],
+ [
+  "It is not fluid: frames jump",
+  "These frames jump. Keep every key pose, and redraw the frames between them so each one sits halfway between its neighbours: apart from the one smear frame, no part of it moves more than about a quarter of its height from one frame to the next. Bunch the frames up where each motion starts and stops, and spread them out in its fast middle. Keep the canvas and the frame count."
+ ],
+ [
+  "The wind-up does not read",
+  "The attack's wind-up must be the biggest, clearest silhouette on the sheet, held across the frames the card gives: pull the striking part further back, coil the body more, and make the held frames read even if filled solid black. Keep the timing, the canvas and the frame count."
+ ],
+ [
+  "Some drawings are copies",
+  "Some frames are copies of others. Every frame must be a new drawing: in a held pose, change something small in each one (a breath, the cloth, a strap, a charm, an antenna). Keep the poses and the canvas."
+ ],
+ [
+  "The loose parts are stiff",
+  "Its loose parts move with its body like rigid shapes. Redraw the cloth, straps, charms and tails so they lag one or two frames behind every move and swing past when it stops. Keep its body's poses and the canvas."
+ ],
+ [
+  "Its legs hide behind each other",
+  "It is drawn in pure profile, so one leg hides behind the other. Turn it toward the viewer as in its attached design, in every frame, so both legs and both feet show. Keep the poses and the canvas."
+ ],
+ [
+  "It changes between frames",
+  "It must be identical in every cell: the same size, proportions, colours and details as its approved model sheet. Only the pose changes. Redraw the frames that drift, keeping the poses."
+ ],
+ [
+  "It drifts around the cells",
+  "Keep the poses, but put it back on the point the sheet rules give in every frame (its soles on the ground line, or for the Moth its body's middle on the given point). The game moves it; the drawing must not."
+ ],
+ [
+  "The Husk's talisman has real writing",
+  "The talisman's glyphs must be made up: simple abstract brush marks, never letters or characters of any real script. Redraw them. Keep everything else."
+ ],
+ [
+  "Glow or effects are painted in",
+  "Remove every glow, spark, trail, speed line and effect from the frames. Paint the eye slits, the lamp, the tank's glass and the tail tips as flat colour. Keep the smear on the smear frame only. The game adds the light."
+ ],
+ [
+  "It came back on white or a checkerboard",
+  "Remove the background completely. If you cannot make it transparent, use one flat pure blue #0000FF background instead."
+ ]
+];
+  // the shared rules, worded for whoever the book draws
+  var T = {
+ "store": "emberwake-foe-motion-book",
+ "rules": [
+  "STYLE AND TECHNICAL RULES (they apply to everything in this request)",
+  "Project: \"Emberwake\", an original 2D side-view roguelite action-platformer for the browser, set in a derelict deep-space station: rusted decks and dark teal-green service corridors, lit by embers and ghost-light. These images become the game's animation frames of one of its enemies, which fight its hero, a sturdy black cat in a wine-red robe, so the technical rules matter as much as the look.",
+  "",
+  "Look",
+  "- A clean, hand-inked, cel-shaded 2D illustration matching the attached design in every shape and detail, with the colours this prompt gives: bold, even dark outlines, flat colour fills with one hard-edged shadow tone per colour and at most a small highlight, simple shapes that read at a small size. Wear and rust are a few flat, hard-edged patches, never painted texture or grime. No soft gradients or airbrushing. NOT pixel art: no pixel grid, no blocky pixels, no dithering.",
+  "- A dark outline #0E0D12 round the whole figure and its main shapes, one even weight: {outline}.",
+  "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. It faces right in a three-quarter side view, as in the attached design, turned a little toward the viewer so both arms and both legs read. Keep that same turn in every frame unless a frame says otherwise.",
+  "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
+  "- Readability: it is seen against dark teal-green walls, fighting a hero in wine red. Never use wine red, crimson or teal-green on it; its main shapes are lighter and warmer than a dark teal wall, so it reads at a glance.",
+  "- Colours: exactly the palette this prompt gives. Never use pure green #00FF00, pure red #FF0000 or pure blue #0000FF anywhere: the game reserves them as markers.",
+  "",
+  "Canvas",
+  "- Exact canvas: {canvas}.",
+  "- Background: fully transparent (alpha) PNG. Never paint a checkerboard, paper texture, white, a dark backdrop or a scene behind it. If transparency is impossible, use one flat pure blue #0000FF background with no gradient, noise, shadow or glow.",
+  "- No grid lines, frames, borders, labels, numbers, captions, swatches, logos, signatures or watermarks. No text of any kind, except the talisman's made-up glyphs.",
+  "- No other characters, creatures or scenery."
+ ],
+ "motion": [
+  "THE MOTION STANDARD: FLUID AND EASY TO READ (stiff sheets are rejected)",
+  "- These frames play in order at 60 frames per second. The number before each frame is how many ticks (sixtieths of a second) it shows for.",
+  "- Every frame is a new drawing: no two frames on the sheet are copies, even in a held pose. In a hold something still moves: a breath, the cloth, a strap, a charm, an antenna.",
+  "- In-betweens: each frame sits between its neighbours. Apart from a smear frame, no part of it jumps more than about a quarter of its height from one frame to the next.",
+  "- Ease in and out: frames bunch up where a motion starts and stops and spread out in its fast middle. In an attack the fastest frame is one deliberate painted smear of the striking part, part of the drawing, not a blur over everything.",
+  "- Overlap and follow-through: the loose parts (cloth, the hood's tail, the talisman, straps, the bell, antennae, the wing tails, the tabard) lag one or two frames behind the body and overshoot when it stops.",
+  "- Weight: each enemy has its own weight, as its character text says. Squash on landings and impacts, stretch on lunges, keeping the volume the same.",
+  "- Arcs: heads, hands, feet and weapon tips travel on curves, never in straight lines.",
+  "- Legs: both legs read as two separate shapes in every frame.",
+  "- Silhouette: every key pose reads if filled solid black.",
+  "- ATTACKS ARE TELEGRAPHED: the player must see every attack coming. Its wind-up is the biggest, clearest silhouette on the sheet and is held for as long as the frame timings say; then a fast release, the hit at full extension, and a slow, open recovery (the moment the player strikes back).",
+  "- Loops: the last frame leads back into the first without a hitch, as if the sheet went round forever."
+ ],
+ "styleLock": [
+  "MATCH ITS DESIGN",
+  "- The attached design is canon for its shapes, proportions and details; this prompt is canon for its colours and its size. When its approved model sheet is attached, match that exactly.",
+  "- Draw it by hand in the inked, cel-shaded style. Do not build it from vector shapes or repeated copies of one part, never add soft painted shading or grime, and never turn it into pixel art."
+ ],
+ "fxLock": [
+  "EFFECTS RULES",
+  "- Paint every effect as flat, graphic cel-style shapes in white and pale grey on a fully transparent canvas: the game tints and lights each one.",
+  "- Only the effect: no character, no weapon, no outlines, no background."
+ ],
+ "sheet": [
+  "SHEET RULES",
+  "- Cells are {cell}×{cell} px: 4 columns × {rows} rows. One frame per cell, left to right, top to bottom, in the order listed.",
+  "- One fixed camera, the same scale in every cell. It faces RIGHT in every cell unless a frame says otherwise.",
+  "- {place}. Moves across the room show as poses, not as travel across the cell: the game moves it.",
+  "- Nothing crosses a cell edge; keep {clear} px clear."
+ ]
+};
+
+  var state = { rules: true, done: {} };
+  try {
+    var saved = JSON.parse(localStorage.getItem(T.store) || "{}");
+    if (typeof saved.rules === "boolean") state.rules = saved.rules;
+    if (saved.done && typeof saved.done === "object") state.done = saved.done;
+  } catch (e) { /* storage unavailable: defaults */ }
+  function save() {
+    try { localStorage.setItem(T.store, JSON.stringify(state)); } catch (e) { /* not saved */ }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shared text, added to each prompt when it is copied
+  // ---------------------------------------------------------------------------
+  function fill(lines, values) {
+    return lines.map(function (l) { return l.replace(/\{(\w+)\}/g, function (m, k) { return k in values ? values[k] : m; }); }).join("\n");
+  }
+  function rules(outline, canvas) { return fill(T.rules, { outline: outline, canvas: canvas }); }
+
+  var MOTION = T.motion.join("\n");
+
+  var STYLE_LOCK = T.styleLock.join("\n");
+
+  var FX_LOCK = T.fxLock.join("\n");
+
+  function animRules(card) {
+    return fill(T.sheet, { cell: card.cell, rows: card.rows, place: WHO[card.who].place, clear: card.cell >= 1024 ? 32 : 16 });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  function shared(card) {
+    var parts = [rules(card.outline, card.canvas)];
+    var who = WHO[card.who];
+    if (who && who.text.length) parts.push(who.text.join("\n"));
+    if (card.who !== "fx" && card.who !== "weapon" && !card.model) {
+      parts.push(MOTION);
+      parts.push(animRules(card));
+    }
+    if (card.who === "fx") parts.push(FX_LOCK);
+    else if (card.who !== "weapon") parts.push(STYLE_LOCK);
+    return parts.join("\n\n");
+  }
+  function attachLine(card) {
+    var list = card.attach.map(function (a) {
+      if (NAMES[a]) return NAMES[a];
+      var id = a.replace(/^Your approved /, "");
+      var c = CARDS.filter(function (x) { return x.id === id; })[0];
+      return "your approved sheet " + id + (c ? " (" + c.title + ")" : "");
+    });
+    return "\n\nATTACHED: " + list.join("; ") + ".";
+  }
+  function body(card) {
+    return card.text.join("\n") + attachLine(card);
+  }
+  function fullPrompt(card) {
+    return state.rules ? shared(card) + "\n\n" + body(card) : body(card);
+  }
+
+  function copyText(text, button) {
+    function ok() {
+      var label = button.textContent;
+      button.textContent = "Copied";
+      button.classList.add("copied");
+      setTimeout(function () { button.textContent = label; button.classList.remove("copied"); }, 1400);
+    }
+    function fallback() {
+      var area = el("textarea", { readonly: "readonly", "aria-hidden": "true" });
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { if (document.execCommand("copy")) ok(); } catch (e) { /* select by hand */ }
+      document.body.removeChild(area);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+    else fallback();
+  }
+
+  function progress() {
+    var n = CARDS.filter(function (c) { return state.done[c.id]; }).length;
+    document.getElementById("progress").textContent = n + " of " + CARDS.length + " done";
+  }
+
+  function thumb(letter) {
+    var item = PACK.filter(function (p) { return p[0] === letter; })[0];
+    if (!item) return el("span", { class: "thumb", style: "grid-template-columns:1fr;padding-left:10px", text: letter.replace(/^Your approved /, "Approved ") });
+    return el("a", { class: "thumb", href: "#pack" }, [
+      el("img", { src: item[1], alt: "", loading: "lazy" }),
+      el("span", {}, [el("b", { text: item[0] + " " }), document.createTextNode(item[2])])
+    ]);
+  }
+
+  function renderCard(card) {
+    var check = el("input", { type: "checkbox", id: "done-" + card.id });
+    check.checked = !!state.done[card.id];
+    var head = el("div", { class: "card-head" }, [
+      el("span", { class: "tag", text: card.id + (card.pilot ? " · make first" : "") }),
+      el("h3", { text: card.title }),
+      el("label", { class: "done", for: "done-" + card.id }, [check, document.createTextNode("Done")])
+    ]);
+    var node = el("article", { class: "card" + (check.checked ? " is-done" : ""), id: card.id }, [head, el("p", { class: "about", text: card.about })]);
+    check.addEventListener("change", function () {
+      if (check.checked) state.done[card.id] = true; else delete state.done[card.id];
+      node.classList.toggle("is-done", check.checked);
+      save();
+      progress();
+    });
+    node.appendChild(el("dl", { class: "spec" }, [
+      el("dt", { text: "Save as" }), el("dd", {}, [el("code", { text: card.file + ".png" })]),
+      el("dt", { text: "SOL canvas" }), el("dd", { text: card.canvas }),
+      el("dt", { text: "In game" }), el("dd", { text: card.game })
+    ]));
+    node.appendChild(el("div", { class: "thumbs" }, card.attach.map(thumb)));
+    var pre = el("pre", { text: body(card) });
+    var button = el("button", { class: "copy", type: "button", text: "Copy", "aria-label": "Copy the prompt for " + card.id });
+    button.addEventListener("click", function () { copyText(fullPrompt(card), button); });
+    var prompt = el("div", { class: "prompt" }, [el("div", { class: "prompt-bar" }, [el("strong", { text: "Prompt" }), el("span", { text: "The shared rules are added when you copy" }), button]), pre]);
+    node.appendChild(prompt);
+    return node;
+  }
+
+  CARDS.forEach(function (card) { document.getElementById("cards-" + card.group).appendChild(renderCard(card)); });
+
+  PACK.forEach(function (p) {
+    document.getElementById("pack-list").appendChild(el("div", { class: "ref" }, [
+      el("img", { src: p[1], alt: p[2], loading: "lazy" }),
+      el("div", {}, [el("strong", { text: p[0] + ". " + p[2] }), el("span", { text: p[3] }), el("span", {}, [el("code", { text: p[1] })])])
+    ]));
+  });
+
+  FIXES.forEach(function (f) {
+    var button = el("button", { class: "copy", type: "button", text: "Copy" });
+    button.addEventListener("click", function () { copyText(f[1], button); });
+    document.getElementById("fix-list").appendChild(el("div", { class: "prompt" }, [
+      el("div", { class: "prompt-bar" }, [el("strong", { text: f[0] }), button]),
+      el("pre", { text: f[1] })
+    ]));
+  });
+
+  var rulesBox = document.getElementById("include-rules");
+  rulesBox.checked = state.rules;
+  rulesBox.addEventListener("change", function () { state.rules = rulesBox.checked; save(); });
+  progress();
+})();
+</script>
+</body>
+</html>
