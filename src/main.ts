@@ -5,14 +5,14 @@ import '@fontsource/spectral/latin-400.css';
 import '@fontsource/spectral/latin-400-italic.css';
 import '@fontsource/spectral/latin-600.css';
 import './style.css';
-import { MAX_RENDER_HEIGHT } from './config';
+import { MAX_RENDER_HEIGHT, MAX_RENDER_WIDTH } from './config';
 import { GameScene } from './scenes/GameScene';
 
 /** The canvas is rendered at device resolution, capped so the post-processing stays cheap on very large screens. */
 function renderSize() {
   const w = Math.max(320, window.innerWidth), h = Math.max(240, window.innerHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const k = Math.min(dpr, MAX_RENDER_HEIGHT / h, 1920 / w);
+  const k = Math.min(dpr, MAX_RENDER_HEIGHT / h, MAX_RENDER_WIDTH / w);
   return { w: Math.round(w * k), h: Math.round(h * k) };
 }
 

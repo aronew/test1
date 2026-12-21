@@ -3,6 +3,15 @@
 
 import * as Phaser from 'phaser';
 
+/**
+ * How clean the picture is. Each was softer before (the value in brackets); set them back to bring the haze back.
+ * fogBehind: the drifting fog veils only the far view, behind the rooms, instead of lying over everything (false).
+ * fog: its strength (1). bloomThreshold: how bright a thing must be to glow (0.6). bloomBlend: how strong the glow is
+ * (0.75). fringe: a colour fringe at the frame's edges all the time (0.0009); impacts still kick one in. grain: film
+ * grain (0.045). sharpen: a light sharpening after the camera scales the art (0, none).
+ */
+export const CRISP = { fogBehind: true, fog: 0.55, bloomThreshold: 0.8, bloomBlend: 0.4, fringe: 0, grain: 0.016, sharpen: 0.4 };
+
 const GRADE_FRAG = `
 #pragma phaserTemplate(shaderName)
 precision mediump float;
@@ -10,6 +19,8 @@ uniform sampler2D uMainSampler;
 uniform vec2 uResolution;
 uniform float uTime;
 uniform float uAberration;
+uniform float uFringe;
+uniform float uSharpen;
 uniform float uVignette;
 uniform float uGrain;
 uniform float uHurt;
@@ -24,9 +35,14 @@ void main ()
     vec2 uv = outTexCoord;
     vec2 c = uv - 0.5;
     float r2 = dot(c, c);
-    vec2 off = c * (0.0009 + uAberration * 0.009) * (0.35 + r2 * 2.6);
+    vec2 off = c * (uFringe + uAberration * 0.009) * (0.35 + r2 * 2.6);
     vec4 mid = texture2D(uMainSampler, uv);
     vec3 col = vec3(texture2D(uMainSampler, uv + off).r, mid.g, texture2D(uMainSampler, uv - off).b);
+    // sharpen: push each pixel away from the average of its four neighbours
+    vec2 tx = 1.0 / uResolution;
+    vec3 nb = (texture2D(uMainSampler, uv + vec2(tx.x, 0.0)).rgb + texture2D(uMainSampler, uv - vec2(tx.x, 0.0)).rgb
+             + texture2D(uMainSampler, uv + vec2(0.0, tx.y)).rgb + texture2D(uMainSampler, uv - vec2(0.0, tx.y)).rgb) * 0.25;
+    col = clamp(col + (mid.rgb - nb) * uSharpen, 0.0, 1.0);
 
     float l = dot(col, vec3(0.299, 0.587, 0.114));
     col = mix(col, vec3(l), uDesat);
@@ -85,7 +101,7 @@ class GradeController extends Phaser.Filters.Controller {
   time = 0;
   aberration = 0;
   vignette = 0.62;
-  grain = 0.045;
+  grain = CRISP.grain;
   hurt = 0;
   desat = 0;
   fade = 0;
@@ -110,6 +126,8 @@ class FilterEmberGrade extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShade
     pm.setUniform('uResolution', [drawingContext.width, drawingContext.height]);
     pm.setUniform('uTime', controller.time);
     pm.setUniform('uAberration', controller.aberration);
+    pm.setUniform('uFringe', CRISP.fringe);
+    pm.setUniform('uSharpen', CRISP.sharpen);
     pm.setUniform('uVignette', controller.vignette);
     pm.setUniform('uGrain', controller.grain);
     pm.setUniform('uHurt', controller.hurt);
@@ -140,7 +158,7 @@ export class PostFx {
     this.paint = new PaintController(camera);
     camera.filters.external.add(this.paint);
     this.paint.setActive(false);
-    this.bloom = Phaser.Actions.AddEffectBloom(camera, { threshold: 0.6, blurRadius: 3, blurSteps: 5, blurQuality: 1, blendAmount: 0.75 })[0];
+    this.bloom = Phaser.Actions.AddEffectBloom(camera, { threshold: CRISP.bloomThreshold, blurRadius: 3, blurSteps: 5, blurQuality: 1, blendAmount: CRISP.bloomBlend })[0];
     this.grade = new GradeController(camera);
     camera.filters.external.add(this.grade);
   }

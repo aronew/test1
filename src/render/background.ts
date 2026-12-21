@@ -7,6 +7,7 @@ import { CELL, DEPTH } from '../config';
 import { Level } from '../level/Level';
 import { PARALLAX, washedTexture } from './kit';
 import { wildBackdrop } from './wildart';
+import { CRISP } from './postfx';
 
 /** `k`: how much the layer's texture is scaled up to the size the kit's layers are. */
 interface Layer { imgs: Phaser.GameObjects.Image[]; f: number; k: number }
@@ -45,9 +46,11 @@ export class Background {
     }
     const fkey = front;
     this.front = fkey ? [0, 1, 2].map(() => scene.add.image(0, 0, fkey).setOrigin(0).setDepth(DEPTH.foreground).setAlpha(0)) : [];
-    this.fogA = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.085 * look.fogAlpha).setTint(look.fog[0]);
-    this.fogB = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(DEPTH.fog).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.06 * look.fogAlpha).setTint(look.fog[1]);
-    this.fogBase = [0.085 * look.fogAlpha, 0.06 * look.fogAlpha];
+    // the drifting fog: over the far view only, behind the rooms, unless CRISP says over everything (render/postfx.ts)
+    const fogDepth = CRISP.fogBehind ? DEPTH.parallax + 1 : DEPTH.fog, fk = CRISP.fog;
+    this.fogA = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(fogDepth).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.085 * look.fogAlpha * fk).setTint(look.fog[0]);
+    this.fogB = scene.add.tileSprite(0, 0, 64, 64, 'fog').setOrigin(0).setDepth(fogDepth).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.06 * look.fogAlpha * fk).setTint(look.fog[1]);
+    this.fogBase = [0.085 * look.fogAlpha * fk, 0.06 * look.fogAlpha * fk];
   }
 
   /** `open` says whether the hero stands in a gantry room or under the open well, where the foreground shows. */

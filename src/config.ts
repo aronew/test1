@@ -13,7 +13,10 @@ export const FIGHTER_LIGHT = { on: true, color: 0xffeede, hero: { r: 150, i: 0.5
 /** Fixed logic step (seconds). */
 export const STEP = 1 / 60;
 /** The internal render height is capped so post-processing stays cheap on 4K screens. */
-export const MAX_RENDER_HEIGHT = 1080;
+export const MAX_RENDER_HEIGHT = 1440;
+/** And its width: a canvas smaller than the window is stretched by the browser, which blurs the whole picture
+ *  (both were 1080 and 1920 before, which softened it on 1440p screens). */
+export const MAX_RENDER_WIDTH = 2560;
 
 /** Collision codes, as in the room template format. */
 export const enum T {
