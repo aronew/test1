@@ -365,7 +365,8 @@ def page():
             .replace("__NAMES__", js_value(NAMES))
             .replace("__WHO__", js_value(who_json()))
             .replace("__CARDS__", js_value(cards_json()))
-            .replace("__FIXES__", js_value(FIXES)))
+            .replace("__FIXES__", js_value(FIXES))
+            .replace("__TEXT__", js_value(data.TEXT)))
     head = """<!DOCTYPE html>
 <html lang="en">
 <head>

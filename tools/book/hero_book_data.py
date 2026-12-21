@@ -785,3 +785,58 @@ CARDS += [
              ]), game="Tinted gold, lit by the game", model=False),
 ]
 
+
+# ---- The shared rules every prompt carries (book.js adds them when a prompt is copied) ----
+# {outline}, {canvas}, {cell}, {rows}, {place} and {clear} are filled in per card.
+TEXT = {
+    "store": "emberwake-hero-motion-book",
+    "rules": [
+        "STYLE AND TECHNICAL RULES (they apply to everything in this request)",
+        "Project: \"Emberwake\", an original 2D side-view roguelite action-platformer for the browser, set in a derelict deep-space station: rusted decks, overgrown heaths, drowned hollows and fens, lit by embers and ghost-light. These images become the game's animation frames of its hero, the Cat, a sturdy black cat in an open wine-red robe, so the technical rules matter as much as the look.",
+        "",
+        "Look",
+        "- A clean, hand-inked, cel-shaded 2D illustration matching the attached design (image A) in every shape, colour and detail: bold, even dark outlines, flat colour fills with one hard-edged shadow tone per colour and at most a small highlight, simple shapes that read at a small size. No soft gradients, airbrushing or texture. NOT pixel art: no pixel grid, no blocky pixels, no dithering.",
+        "- A dark outline #0E0D12 round the whole figure and its main shapes, one even weight: {outline}.",
+        "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. He faces right in a three-quarter view, exactly as in attached image A: his body turned about halfway between a pure profile and facing the viewer, so the viewer sees his chest and the gold ring, both shoulders, both arms, both legs and both feet, while the head looks ahead to the right. Keep that same turn in every frame unless a frame says he turns further toward or away from the viewer.",
+        "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
+        "- Colours: his design's own: black fur, the wine-red robe (#852A37), the gold ring (#FAD75C) and the pale gold eyes. Never use pure green #00FF00, pure red #FF0000 or pure blue #0000FF anywhere on him: the game reserves them as markers.",
+        "",
+        "Canvas",
+        "- Exact canvas: {canvas}.",
+        "- Background: fully transparent (alpha) PNG. Never paint a checkerboard, paper texture, white or a scene behind him. If transparency is impossible, use one flat pure blue #0000FF background with no gradient, noise, shadow or glow.",
+        "- No grid lines, frames, borders, labels, numbers, captions, swatches, logos, signatures or watermarks. No text of any kind.",
+        "- No other characters, creatures or scenery.",
+    ],
+    "motion": [
+        "THE MOTION STANDARD: TOP-TIER, VERY FLUID (this matters most: stiff sheets are rejected)",
+        "- These frames play in order at 60 frames per second. The number before each frame is how many ticks (sixtieths of a second) it shows for.",
+        "- Every frame is a new drawing: no two frames on the sheet are copies, even in a held pose. In a hold something still moves: the breath, the robe's hem, the tail's tip, an ear.",
+        "- In-betweens: each frame sits between its neighbours. Apart from the one smear frame, no part of him jumps more than about a quarter of his height from one frame to the next.",
+        "- Ease in and out: frames bunch up where a motion starts and stops and spread out in its fast middle. In a strike the fastest frame is one deliberate painted smear of the blade and arm, part of the drawing, not a blur over everything.",
+        "- Overlap and follow-through: the robe's hem, its wide sleeves and the tail lag one or two frames behind his body and overshoot when it stops; the ears flick a frame late on sharp moves. They are what makes him read as fluid at game size.",
+        "- Weight: he is stocky and grounded but quick: snappy on take-offs and turns, with heavy weight on landings and strikes. Squash on landings and impacts, stretch on take-offs and lunges, keeping the volume the same.",
+        "- Arcs: the head, paws, feet, the tail's tip and the blade's tip travel on curves, never in straight lines.",
+        "- Legs: both legs read as two separate shapes in every frame. Never let one leg hide behind the other, even standing still.",
+        "- Silhouette: every key pose reads if filled solid black.",
+        "- Strikes have five phases: a wind-up that reads clearly (the clearest silhouette on the sheet), a smear on release, contact at full extension, an overshoot past balance, and a recovery.",
+        "- Loops: the last frame leads back into the first without a hitch, as if the sheet went round forever.",
+    ],
+    "styleLock": [
+        "MATCH HIS DESIGN",
+        "- Image A is canon: his shapes, proportions, colours and details exactly, and its pose is canon for his view and how he stands. When the approved model sheet H1 is attached, match it for his view and size.",
+        "- Draw him by hand in image A's inked, cel-shaded style. Do not build him from vector shapes or repeated copies of one part, never add soft painted shading, and never turn him into pixel art.",
+    ],
+    "fxLock": [
+        "EFFECTS RULES",
+        "- Paint every effect as flat, graphic cel-style shapes in white and pale grey (#FFFFFF to #C8CCD2), with crisp edges and one paler inner tone, on a fully transparent canvas: the game tints and lights each one (each sword's own colour, gold for his ember-light).",
+        "- Bold, simple shapes like the hero's inked style: not airbrushed clouds, not photographic light.",
+        "- Only the effect: no character, no weapon, no outlines, no background.",
+    ],
+    "sheet": [
+        "SHEET RULES",
+        "- Cells are {cell}×{cell} px: 4 columns × {rows} rows. One frame per cell, left to right, top to bottom, in the order listed.",
+        "- One fixed camera, the same scale in every cell. He faces RIGHT in every cell unless a frame says otherwise.",
+        "- {place}. Moves across the room show as poses, not as travel across the cell: the game moves him.",
+        "- Nothing crosses a cell edge; keep {clear} px clear.",
+    ],
+}
