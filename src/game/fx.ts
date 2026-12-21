@@ -363,7 +363,7 @@ export class Fx {
   /** Throws a puppet's parts as physical pieces. */
   gib(parts: PartSnap[], vx: number, vy: number, tint = 0xffffff) {
     for (const s of parts) {
-      const img = this.scene.add.image(s.x, s.y, s.key).setOrigin(s.ox, s.oy).setScale(s.sx, s.sy).setRotation(s.rot).setDepth(DEPTH.corpses).setTint(tint);
+      const img = this.scene.add.image(s.x, s.y, s.key, s.frame).setOrigin(s.ox, s.oy).setScale(s.sx, s.sy).setRotation(s.rot).setDepth(DEPTH.corpses).setTint(s.tint ?? tint);
       const a = rnd(-Math.PI, 0);
       const sp = rnd(120, 520);
       this.gibs.push({

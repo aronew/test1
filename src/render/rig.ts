@@ -70,7 +70,7 @@ export interface RigSpec {
   backTint: number;
 }
 
-export interface PartSnap { key: string; x: number; y: number; rot: number; sx: number; sy: number; ox: number; oy: number }
+export interface PartSnap { key: string; frame?: number; x: number; y: number; rot: number; sx: number; sy: number; ox: number; oy: number; tint?: number }
 export type PartName = 'armB' | 'foreB' | 'thighB' | 'shinB' | 'offhand' | 'torso' | 'thighF' | 'shinF' | 'head' | 'weapon' | 'armF' | 'foreF';
 const ORDER: PartName[] = ['offhand', 'armB', 'foreB', 'thighB', 'shinB', 'torso', 'thighF', 'shinF', 'head', 'weapon', 'armF', 'foreF'];
 

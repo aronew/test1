@@ -11,6 +11,7 @@ import { GRAV, DRAG } from './player';
 import { ARCHER_SPEC, HUSK_SPEC, PartSnap, Pose, Rig, RigSpec, WARDEN_SPEC, blendPose, copyPose } from '../render/rig';
 import * as poses from './poses';
 import { rimGlow } from '../render/rimglow';
+import { FOE_ART, FoeSprite, foeArtOn, hasFoeArt } from '../render/foeart';
 import { EFFECT, EFFECTS, Effect } from './gear';
 import type { Hit, HitResult, World } from './world';
 
@@ -376,29 +377,88 @@ export abstract class Enemy {
 
 // ---- puppets on the shared skeleton ------------------------------------------------------------------------------------
 
+/** Which drawn frames a foe shows: a sheet, how far in (s), looping or held, over its frames first..last (0: all). */
+export interface ArtPick { anim: string; t: number; loop?: boolean; first?: number; last?: number }
+
 export abstract class RigEnemy extends Enemy {
   rig!: Rig;
   protected abstract spec: RigSpec;
   protected abstract pose(): Pose;
   protected poseRate = 22;
+  /** Its drawn frames (render/foeart.ts), when it has them: G swaps them with the puppet. */
+  protected art: FoeSprite | null = null;
+  private drawnLast: boolean | null = null;
+  /** World px walked the way it faces (backward counts down), for the drawn walk. */
+  protected walked = 0;
+  /** The rest of a sheet still playing after its state ended (the block's settle, the Moth's recoil). */
+  protected tail: ArtPick | null = null;
+  private artState = '';
 
   protected build(scene: Phaser.Scene) {
     const spec = this.elite ? { ...this.spec, scale: this.spec.scale * 1.14 } : this.spec;
-    this.rig = new Rig(scene, spec, DEPTH.enemies + Math.random() * 0.8);
+    const depth = DEPTH.enemies + Math.random() * 0.8;
+    this.rig = new Rig(scene, spec, depth);
     if (this.elite) this.rig.setTintNow(0xffc8a0);
+    if (hasFoeArt(this.kind)) this.art = new FoeSprite(scene, this.kind, depth, this.elite);
+  }
+  protected get drawn() { return !!this.art && foeArtOn(); }
+  /** The drawn frames for the moment; the shared states here, the rest in each foe. */
+  protected artPick(): ArtPick {
+    const st = this.state, t = this.stateT;
+    if (st === 'hurt') return { anim: 'hurt', t, first: 1, last: 4 };
+    if (st === 'stun') return { anim: 'hurt', t, loop: true, first: 5, last: 8 };
+    if (st === 'alert') return { anim: 'alert', t };
+    return { anim: 'idle', t: this.animT, loop: true };
+  }
+  /** Called when its state changes while drawn: where a foe starts a tail. */
+  protected artStateChanged(_from: string, _to: string) {}
+  private drawArt(dt: number, x: number, y: number) {
+    const art = this.art!;
+    if (this.state !== this.artState) { this.tail = null; this.artStateChanged(this.artState, this.state); this.artState = this.state; }
+    this.walked += this.body.vx * this.facing * dt * CELL;
+    let pick: ArtPick | null = null;
+    if (this.tail) {
+      this.tail.t += dt;
+      if (this.tail.t < art.length(this.tail.anim, this.tail.first, this.tail.last)) pick = this.tail;
+      else this.tail = null;
+    }
+    if (!pick) {
+      const moving = Math.abs(this.body.vx) > FOE_ART.walkAbove && this.body.onGround;
+      const st = this.state;
+      if (moving && (st === 'patrol' || st === 'chase')) {
+        const run = st === 'chase' && art.has('chase');
+        art.stride(run ? 'chase' : 'walk', this.walked, run ? FOE_ART.chaseCyclePx : FOE_ART.walkCyclePx[this.kind] ?? 90, x, y, this.facing);
+        art.update(dt);
+        return;
+      }
+      pick = this.artPick();
+    }
+    art.show(pick.anim, pick.t, x, y, this.facing, !!pick.loop, pick.first ?? 1, pick.last ?? 0);
+    art.update(dt);
   }
   protected draw(dt: number, x: number, y: number, _w: World) {
+    const drawn = this.drawn;
+    if (drawn !== this.drawnLast) {
+      this.drawnLast = drawn;
+      this.rig.visible = !drawn;
+      this.rig.apply(x, y, this.facing, 0);
+      this.art?.setVisible(drawn);
+    }
+    if (drawn) { this.drawArt(dt, x, y); return; }
     const target = this.pose();
     if (this.state === 'strike') copyPose(this.rig.pose, target);
     else blendPose(this.rig.pose, target, 1 - Math.exp(-this.poseRate * dt));
     this.rig.apply(x, y, this.facing, dt);
   }
-  protected parts() { return this.rig.snapshot(); }
-  protected flash() { this.rig.flash(0.08); }
-  protected dispose() { this.rig.destroy(); }
+  protected parts() { return this.drawn ? this.art!.pieces(this.body.x * CELL, this.body.y * CELL, this.facing) : this.rig.snapshot(); }
+  protected flash() { this.rig.flash(0.08); this.art?.flash(0.08); }
+  protected dispose() { this.rig.destroy(); this.art?.destroy(); }
   protected show(v: boolean) {
-    this.rig.visible = v;
+    const drawn = this.drawn;
+    this.rig.visible = v && !drawn;
     this.rig.apply(this.body.x * CELL, this.body.y * CELL, this.facing, 0);
+    this.art?.setVisible(v && drawn);
+    this.drawnLast = v ? drawn : null;
   }
   protected stride(dt: number, k = 1) {
     this.phase += Math.abs(this.body.vx) * dt * 2.3 * k;
@@ -458,6 +518,15 @@ class Husk extends RigEnemy {
     const dur = this.state === 'wind' ? 0.44 : this.state === 'strike' ? 0.17 : this.state === 'recover' ? 0.52 : this.hurtDur;
     return poses.huskPose(this.state, this.phase, clamp01(Math.abs(this.body.vx) / 3), this.animT, clamp01(this.stateT / dur));
   }
+
+  // the claw lunge (HK6): frames 1-5 the wind-up, 6-8 the lunge, 9-12 the recovery, each as long as the state
+  protected artPick(): ArtPick {
+    const t = this.stateT;
+    if (this.state === 'wind') return { anim: 'lunge', t, first: 1, last: 5 };
+    if (this.state === 'strike') return { anim: 'lunge', t, first: 6, last: 8 };
+    if (this.state === 'recover') return { anim: 'lunge', t, first: 9, last: 12 };
+    return super.artPick();
+  }
 }
 
 class Archer extends RigEnemy {
@@ -466,7 +535,21 @@ class Archer extends RigEnemy {
   private aimX = 1;
   private aimY = 0;
   private laser: Phaser.GameObjects.Image | null = null;
+  /** The drawn shot it is in (level, up or down), chosen when its aim locks. */
+  private shotAnim = 'shot';
   constructor(s: MobSpawn) { super(s, 0.62, 1.65, 62); }
+
+  // the shot (AR5 to AR7): frames 1-8 the draw to the release, 9-12 the recovery
+  protected artPick(): ArtPick {
+    const t = this.stateT;
+    if (this.state === 'wind') {
+      const la = Math.atan2(this.aimY, this.aimX * this.facing);
+      this.shotAnim = la < -FOE_ART.aimSteep ? 'shot_up' : la > FOE_ART.aimSteep ? 'shot_down' : 'shot';
+      return { anim: this.shotAnim, t, first: 1, last: 8 };
+    }
+    if (this.state === 'recover') return { anim: this.shotAnim, t, first: 9, last: 12 };
+    return super.artPick();
+  }
 
   protected build(scene: Phaser.Scene) {
     super.build(scene);
@@ -530,6 +613,7 @@ class Archer extends RigEnemy {
 
   protected draw(dt: number, x: number, y: number, w: World) {
     const rig = this.rig, aiming = this.state === 'wind';
+    if (this.drawn) { super.draw(dt, x, y, w); this.drawLaser(aiming, w); return; }
     rig.ikB = rig.ikF = null;
     rig.offhandAbs = null;
     if (aiming || this.state === 'recover') {
@@ -542,6 +626,10 @@ class Archer extends RigEnemy {
       rig.offhandAbs = la;
     }
     super.draw(dt, x, y, w);
+    this.drawLaser(aiming, w);
+  }
+
+  private drawLaser(aiming: boolean, w: World) {
     const laser = this.laser!;
     if (aiming) {
       const ox = (this.body.x + this.aimX * 0.9) * CELL, oy = (this.body.y - 1.25 + this.aimY * 0.9) * CELL;
@@ -558,7 +646,25 @@ class Warden extends RigEnemy {
   protected shardsDrop = 11;
   protected kbRes = 0.4;
   private guard = 0;
+  /** Its guard was just broken: the stun opens with the drawn break (WD8). */
+  private broke = false;
   constructor(s: MobSpawn) { super(s, 0.95, 1.95, 185); this.hurtDur = 0.16; this.stunDur = 1.7; }
+
+  // the slam (WD6): frames 1-7 the wind-up, 8-10 the blow, 11-16 the recovery; the block (WD5) takes the blow in
+  // frames 1-4 and settles in 5-8 after it
+  protected artPick(): ArtPick {
+    const t = this.stateT, art = this.art!;
+    if (this.state === 'wind') return { anim: 'slam', t, first: 1, last: 7 };
+    if (this.state === 'strike') return { anim: 'slam', t, first: 8, last: 10 };
+    if (this.state === 'recover') return { anim: 'slam', t, first: 11, last: 16 };
+    if (this.state === 'block') return { anim: 'block', t, first: 1, last: 4 };
+    if (this.state === 'stun' && this.broke && t < art.length('break')) return { anim: 'break', t };
+    return super.artPick();
+  }
+  protected artStateChanged(from: string, to: string) {
+    if (from === 'block' && to !== 'stun') this.tail = { anim: 'block', t: 0, first: 5, last: 8 };
+    if (to !== 'stun') this.broke = false;
+  }
 
   protected blocks(hit: Hit) {
     if (hit.kind === 'slam' || hit.kind === 'rift') return false;
@@ -578,6 +684,7 @@ class Warden extends RigEnemy {
       // guard broken: the shield arm is thrown wide and it stands open
       this.guard = 0;
       this.set('stun');
+      this.broke = true;
       fx.ring(px, py, 150, 0xffe08a, 0.3, 0.9);
       fx.sparks(px, py, -hit.dirX, -1, 20, 0xffd060, 1.2);
       fx.shake(0.3);
@@ -733,6 +840,12 @@ class Moth extends Enemy {
   private stuckY = 0;
   /** While above zero the flier feels its way cell by cell instead of trusting a clear line. */
   private feelT = 0;
+  /** Its drawn frames (render/foeart.ts), when it has them: G swaps them with the puppet. */
+  private art: FoeSprite | null = null;
+  private drawnLast: boolean | null = null;
+  private artState = '';
+  /** Seconds into the recoil after a spit (MO3 frames 6-8), while it plays. */
+  private recoilT = -1;
   constructor(s: MobSpawn) {
     super(s, 0.8, 0.8, 34);
     this.body.y -= 2.2;
@@ -749,6 +862,32 @@ class Moth extends Enemy {
     this.wingA = scene.add.image(0, 0, 'moth_wing').setOrigin(4 / 52, 34 / 40).setDepth(d + 0.02);
     this.glow = scene.add.image(0, 0, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff8a40).setScale(0.3);
     rimGlow(scene, 'foe', this.wingB, this.img, this.wingA);
+    if (hasFoeArt('moth')) this.art = new FoeSprite(scene, 'moth', d, this.elite);
+  }
+  private get drawn() { return !!this.art && foeArtOn(); }
+
+  /** The drawn Moth: hovering (MO2), the spit's wind-up and its recoil (MO3), hurt and dazed (MO4). */
+  private drawArt(dt: number, x: number, cy: number) {
+    const art = this.art!, t = this.stateT, f = this.facing;
+    if (this.state !== this.artState) {
+      this.recoilT = this.artState === 'wind' && this.state === 'chase' ? 0 : -1;
+      this.artState = this.state;
+    }
+    const lean = clamp(this.body.vx * FOE_ART.mothTilt * f, -FOE_ART.mothLean, FOE_ART.mothLean) * f;
+    const bob = Math.sin(this.animT * 5) * 2;
+    if (this.recoilT >= 0) {
+      this.recoilT += dt;
+      if (this.recoilT >= art.length('spit', 6, 8)) this.recoilT = -1;
+    }
+    if (this.state === 'wind') art.show('spit', t, x, cy, f, false, 1, 5);
+    else if (this.recoilT >= 0) art.show('spit', this.recoilT, x, cy + bob, f, false, 6, 8, lean);
+    else if (this.state === 'hurt') art.show('hurt', t, x, cy, f, false, 1, 4);
+    else if (this.state === 'stun') art.show('hurt', t, x, cy, f, true, 5, 8);
+    else art.show('hover', this.animT, x, cy + bob, f, true, 1, 0, lean);
+    art.update(dt);
+    // the lamp mouth's light, at the drawn mouth
+    const charge = this.state === 'wind' ? t / 0.5 : 0;
+    this.glow.setPosition(x + f * 18, cy + 2).setScale(0.22 + charge * 0.6).setAlpha(0.6 + charge * 0.4);
   }
 
   /**
@@ -849,6 +988,13 @@ class Moth extends Enemy {
 
   protected draw(dt: number, x: number, y: number, _w: World) {
     const f = this.facing, cy = y - 0.4 * CELL;
+    const drawn = this.drawn;
+    if (drawn !== this.drawnLast) {
+      this.drawnLast = drawn;
+      for (const o of [this.img, this.wingA, this.wingB]) o.setVisible(!drawn);
+      this.art?.setVisible(drawn);
+    }
+    if (drawn) { this.drawArt(dt, x, cy); return; }
     const s = this.elite ? 1.2 : 1;
     const flap = Math.sin(this.animT * (this.state === 'wind' ? 46 : 30));
     const bob = Math.sin(this.animT * 5) * 2;
@@ -869,11 +1015,18 @@ class Moth extends Enemy {
     }
   }
   protected parts(): PartSnap[] {
+    if (this.drawn) return this.art!.pieces(this.body.x * CELL, (this.body.y - 0.4) * CELL, this.facing);
     return [this.img, this.wingA, this.wingB].map(i => ({ key: i.texture.key, x: i.x, y: i.y, rot: i.rotation, sx: i.scaleX, sy: i.scaleY, ox: i.originX, oy: i.originY }));
   }
-  protected flash() { this.flashT = 0.08; }
-  protected dispose() { this.img.destroy(); this.wingA.destroy(); this.wingB.destroy(); this.glow.destroy(); }
-  protected show(v: boolean) { for (const o of [this.img, this.wingA, this.wingB, this.glow]) o.setVisible(v); }
+  protected flash() { this.flashT = 0.08; this.art?.flash(0.08); }
+  protected dispose() { this.img.destroy(); this.wingA.destroy(); this.wingB.destroy(); this.glow.destroy(); this.art?.destroy(); }
+  protected show(v: boolean) {
+    const drawn = this.drawn;
+    for (const o of [this.img, this.wingA, this.wingB]) o.setVisible(v && !drawn);
+    this.glow.setVisible(v);
+    this.art?.setVisible(v && drawn);
+    this.drawnLast = v ? drawn : null;
+  }
 }
 
 /** Builds a mob. Foes on deeper levels have more life, to keep pace with a hero who has gathered Marks. */
