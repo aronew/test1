@@ -1,7 +1,7 @@
 // The run: builds a level, steps the simulation at a fixed rate, and drives the camera, lighting and interface.
 
 import * as Phaser from 'phaser';
-import { BOSS, CELL, DEPTH, LOADOUT, META, REST, STEP, VIEW_CELLS_H } from '../config';
+import { BOSS, CELL, DEPTH, LOADOUT, META, REST, RUNS, STEP, VIEW_CELLS_H } from '../config';
 import { save } from '../game/save';
 import { extraFlasks, purseSize } from '../game/unlocks';
 import { clamp, damp, hash2, rnd } from '../core/util';
@@ -98,7 +98,7 @@ export class GameScene extends Phaser.Scene {
         console.warn('post-processing unavailable', err);
       }
     }
-    this.seed = Number(params.get('seed')) || 20261217;
+    this.seed = Number(params.get('seed')) || (RUNS.freshEachOpen ? (Math.random() * 1e9) | 0 : RUNS.fixedSeed);
     // ?depth=N starts on a later level (for looking at the other districts); ?rest=1 starts at the rest stop after it,
     // ?boss=1 at the boss that follows it, ?rest=2 at the rest stop after that boss
     this.build(Math.max(0, Number(params.get('depth')) || 0), this.seed, null, startKind(), params.get('rest') === '2');
@@ -310,7 +310,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private refreshPause() {
-    if (this.mode === 'paused') this.w.hud.pause(true, !!this.post?.painterly, !!this.post?.bloomOn, this.w.sfx.muted, this.wipeArmed > 0 && this.clock - this.wipeArmed < 4 ? 1 : 0);
+    if (this.mode === 'paused') this.w.hud.pause(true, !!this.post?.painterly, !!this.post?.bloomOn, this.w.sfx.muted, this.wipeArmed > 0 && this.clock - this.wipeArmed < 4 ? 1 : 0, this.seed);
   }
 
   // ---- camera ----------------------------------------------------------------------------------------------------------------

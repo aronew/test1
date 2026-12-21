@@ -13,6 +13,13 @@ export const FIGHTER_LIGHT = { on: true, color: 0xffeede, hero: { r: 150, i: 0.5
 /** Fixed logic step (seconds). */
 export const STEP = 1 / 60;
 /** The internal render height is capped so post-processing stays cheap on 4K screens. */
+/**
+ * Each run's map. freshEachOpen: opening the game starts a run on a new random seed, as a new run after a death does
+ * (false: the first run is always `fixedSeed`, the same level every time the game is opened). `?seed=N` in the
+ * address always plays seed N; the pause screen shows the seed of the run being played.
+ */
+export const RUNS = { freshEachOpen: true, fixedSeed: 20261217 };
+
 export const MAX_RENDER_HEIGHT = 1440;
 /** And its width: a canvas smaller than the window is stretched by the browser, which blurs the whole picture
  *  (both were 1080 and 1920 before, which softened it on 1440p screens). */

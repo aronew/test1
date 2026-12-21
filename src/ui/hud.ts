@@ -457,7 +457,7 @@ export class Hud {
   }
 
   /** `wipe` is 0, or 1 once Delete has been pressed and a second press would forget everything. */
-  pause(on: boolean, painterly: boolean, bloom: boolean, muted: boolean, wipe = 0) {
+  pause(on: boolean, painterly: boolean, bloom: boolean, muted: boolean, wipe = 0, seed = 0) {
     if (!on) { this.setScreen(null); return; }
     this.setScreen(`<div>
       <h1 style="font-size:clamp(40px,6vw,88px)">Paused</h1>
@@ -466,6 +466,7 @@ export class Hud {
         <div><kbd>O</kbd> Oil-paint filter: ${painterly ? 'on' : 'off'}</div><div><kbd>B</kbd> Bloom: ${bloom ? 'on' : 'off'}</div><div><kbd>S</kbd>+<kbd>Space</kbd> Drop / slam</div>
       </div>
       ${META.enabled ? `<p class="wipe${wipe ? ' sure' : ''}"><kbd>Del</kbd> ${wipe ? 'Press again to forget every unlock and all kindling. This cannot be undone.' : 'Forget all saved progress'}</p>` : ''}
+      ${seed ? `<p class="seed">Run seed ${seed}</p>` : ''}
       ${this.knackIds.length ? `<ul class="known">${this.knackIds.map(k => `<li><b>${KNACKS[k].name}</b>${KNACKS[k].blurb}</li>`).join('')}</ul>` : ''}
     </div>`, 'pause');
   }
