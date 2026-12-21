@@ -6,11 +6,11 @@ import * as Phaser from 'phaser';
 /**
  * How clean the picture is. Each was softer before (the value in brackets); set them back to bring the haze back.
  * fogBehind: the drifting fog veils only the far view, behind the rooms, instead of lying over everything (false).
- * fog: its strength (1). bloomThreshold: how bright a thing must be to glow (0.6). bloomBlend: how strong the glow is
- * (0.75). fringe: a colour fringe at the frame's edges all the time (0.0009); impacts still kick one in. grain: film
+ * fog: its strength (1). bloomThreshold: how bright a thing must be to glow, and bloomBlend: how strong the glow is,
+ * stay as they were (0.6, 0.75): the glow is what makes the blood shine. fringe: a colour fringe at the frame's edges all the time (0.0009); impacts still kick one in. grain: film
  * grain (0.045). sharpen: a light sharpening after the camera scales the art (0, none).
  */
-export const CRISP = { fogBehind: true, fog: 0.55, bloomThreshold: 0.8, bloomBlend: 0.4, fringe: 0, grain: 0.016, sharpen: 0.4 };
+export const CRISP = { fogBehind: true, fog: 0.55, bloomThreshold: 0.6, bloomBlend: 0.75, fringe: 0, grain: 0.016, sharpen: 0.4 };
 
 const GRADE_FRAG = `
 #pragma phaserTemplate(shaderName)
