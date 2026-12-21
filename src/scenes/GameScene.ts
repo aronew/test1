@@ -12,6 +12,7 @@ import { Background } from '../render/background';
 import { Air } from '../render/air';
 import { TunePanel, tuneFor, type Knob, type Tune } from '../ui/tune';
 import { PostFx } from '../render/postfx';
+import { warmShaders } from '../render/warmup';
 import { Art, registerArt } from '../render/textures';
 import { preloadKit } from '../render/kit';
 import { CAT_HERO, preloadCat, setCatWanted } from '../render/cat';
@@ -55,6 +56,8 @@ export class GameScene extends Phaser.Scene {
   private tune: Tune = tuneFor('decks');
   private mode: Mode = 'title';
   private acc = 0;
+  /** Frames since the scene began; the shaders are built on the fourth (render/warmup.ts). */
+  private frameNo = 0;
   private camX = 0;
   private bossPull = 0;
   private moteAcc = 0;
@@ -369,6 +372,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_: number, deltaMs: number) {
+    if (++this.frameNo === 4) warmShaders(this);
     const w = this.w, fx = w.fx, inp = w.input, p = w.player;
     const real = Math.min(0.05, deltaMs / 1000) * SLOW;
     this.clock += real;

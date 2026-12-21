@@ -19,13 +19,23 @@ const PX = CH * CELL;
 const RES = U / CELL;
 const TEX = PX * RES;
 const MAX_CHUNKS = 40;
+/**
+ * How the chunks reach the graphics card without stalling a frame (the old way in brackets).
+ * bakePerFrame: new chunks painted in one frame while playing (2). Each is painted first and sent to the card once
+ * (it was sent blank, then again painted). patchUploads: blood and scorch send only the patch they touched, not the
+ * whole 720 x 720 image (false). sendPerFrame: painted layers sent to the card in one frame; the rest wait in line, and
+ * no new chunk is painted while two wait (all at once, in the frame they were painted). patchStep: patches are rounded up to this many pixels, so their scratch canvases
+ * are reused. patchPixels: the most patch pixels sent in one frame; the rest wait for the next.
+ */
+export const CHUNK_UPLOAD = { bakePerFrame: 1, sendPerFrame: 1, patchUploads: true, patchStep: 32, patchPixels: 720 * 720 };
 /** Kit art pixels to world pixels. */
 const K = CELL / TILE;
 const DARK = FILL_CSS;
 const DARK_INT = FILL_INT;
 
 interface Decal { layer: 0 | 1; img: HTMLCanvasElement; x: number; y: number; w: number; h: number; rot: number; alpha: number }
-interface Layer { canvas: HTMLCanvasElement; ctx: Ctx; tex: Phaser.Textures.CanvasTexture; img: Phaser.GameObjects.Image; dirty: boolean }
+/** `rect` is the part repainted since it was last sent (texture pixels: x0, y0, x1, y1); `tex` and `img` come once it is painted. */
+interface Layer { canvas: HTMLCanvasElement; ctx: Ctx; tex: Phaser.Textures.CanvasTexture | null; img: Phaser.GameObjects.Image | null; depth: number; dirty: boolean; rect: number[] | null }
 interface Chunk {
   cx: number; cy: number; key: string; used: number;
   front: Layer | null; back: Layer | null;
@@ -81,7 +91,7 @@ export class Chunks {
   }
 
   /** Bakes what the camera needs (a few chunks per call), uploads painted decals and drops chunks far away. */
-  update(viewX: number, viewY: number, viewW: number, viewH: number, budget = 2) {
+  update(viewX: number, viewY: number, viewW: number, viewH: number, budget = CHUNK_UPLOAD.bakePerFrame) {
     this.frame++;
     const x0 = Math.floor(viewX / PX) - 1, x1 = Math.floor((viewX + viewW) / PX) + 1;
     const y0 = Math.floor(viewY / PX) - 1, y1 = Math.floor((viewY + viewH) / PX) + 1;
@@ -96,12 +106,27 @@ export class Chunks {
       }
     }
     need.sort((a, b) => a.d - b.d);
-    for (let i = 0; i < Math.min(budget, need.length); i++) this.bake(need[i].cx, need[i].cy);
+    const rush = budget > CHUNK_UPLOAD.bakePerFrame; // prewarm: everything now
+    for (let i = 0; i < Math.min(budget, need.length) && (rush || this.waiting.length < 2); i++) this.bake(need[i].cx, need[i].cy);
+    // painted layers go to the card in turn, nearest first, so no frame sends more than one
+    for (let sent = 0; this.waiting.length && (rush || sent < CHUNK_UPLOAD.sendPerFrame);) {
+      const { c, l } = this.waiting.shift()!;
+      if (this.chunks.get(c.cy * this.cw + c.cx) !== c) continue; // dropped while it waited
+      this.finish(c, l);
+      sent++;
+    }
 
-    let uploads = 0;
+    let uploads = 0, pixels = 0;
     for (const c of this.chunks.values()) {
       for (const l of [c.front, c.back]) {
-        if (l && l.dirty && uploads < 3) { l.tex.refresh(); l.dirty = false; uploads++; }
+        if (!l || !l.dirty || !l.tex) continue;
+        if (CHUNK_UPLOAD.patchUploads && l.rect) {
+          const r = l.rect, n = (r[2] - r[0]) * (r[3] - r[1]);
+          if (pixels > 0 && pixels + n > CHUNK_UPLOAD.patchPixels) continue;
+          if (this.sendPatch(l)) { pixels += n; continue; }
+        }
+        if (uploads >= 3) continue;
+        l.tex.refresh(); l.dirty = false; l.rect = null; uploads++;
       }
     }
     if (this.chunks.size > MAX_CHUNKS) this.evict();
@@ -125,8 +150,8 @@ export class Chunks {
 
   private dispose(c: Chunk) {
     for (const l of [c.front, c.back]) {
-      if (!l) continue;
-      l.img.destroy();
+      if (!l || !l.tex) continue;
+      l.img!.destroy();
       this.scene.textures.remove(l.tex.key);
     }
     c.fill?.destroy();
@@ -136,6 +161,7 @@ export class Chunks {
     for (const c of this.chunks.values()) this.dispose(c);
     this.chunks.clear();
     this.decals.clear();
+    this.waiting.length = 0;
   }
 
   // ---- decals -------------------------------------------------------------------------------------------------------------------
@@ -170,20 +196,60 @@ export class Chunks {
     ctx.rotate(d.rot);
     ctx.drawImage(d.img, -d.w / 2, -d.h / 2, d.w, d.h);
     ctx.restore();
+    if (!l.tex) return; // still being baked: it is sent whole when done
+    // the box the rotated decal can cover, in texture pixels, added to what waits to be sent
+    const half = Math.hypot(d.w, d.h) / 2 + 2, mx = (d.x - c.cx * PX) * RES, my = (d.y - c.cy * PX) * RES, hr = half * RES;
+    const x0 = Math.max(0, Math.floor(mx - hr)), y0 = Math.max(0, Math.floor(my - hr)), x1 = Math.min(TEX, Math.ceil(mx + hr)), y1 = Math.min(TEX, Math.ceil(my + hr));
+    if (x1 <= x0 || y1 <= y0) return;
+    if (!l.dirty) l.rect = [x0, y0, x1, y1];
+    else if (l.rect) { const r = l.rect; r[0] = Math.min(r[0], x0); r[1] = Math.min(r[1], y0); r[2] = Math.max(r[2], x1); r[3] = Math.max(r[3], y1); }
     l.dirty = true;
+  }
+
+  /** Painted layers not yet sent to the card. */
+  private waiting: { c: Chunk; l: Layer }[] = [];
+  /** Scratch canvases for patches, by size. */
+  private patches = new Map<string, HTMLCanvasElement>();
+
+  /** Sends only the repainted part of a layer to its texture. False when it cannot, and the whole layer must go. */
+  private sendPatch(l: Layer): boolean {
+    const renderer = this.scene.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+    const wrap = (l.tex!.source[0] as any).glTexture, gl = renderer.gl;
+    if (!gl || !wrap || !wrap.webGLTexture) return false;
+    const step = CHUNK_UPLOAD.patchStep, r = l.rect!;
+    let w = Math.ceil((r[2] - r[0]) / step) * step, h = Math.ceil((r[3] - r[1]) / step) * step;
+    w = Math.min(w, TEX); h = Math.min(h, TEX);
+    const x = Math.max(0, Math.min(r[0], TEX - w)), y = Math.max(0, Math.min(r[1], TEX - h));
+    const key = w + 'x' + h;
+    let pc = this.patches.get(key);
+    if (!pc) { pc = makeCanvas(w, h); this.patches.set(key, pc); }
+    const pctx = pc.getContext('2d')!;
+    pctx.globalCompositeOperation = 'copy';
+    pctx.imageSmoothingEnabled = false;
+    pctx.drawImage(l.canvas, x, y, w, h, 0, 0, w, h);
+    renderer.glTextureUnits.bind(wrap, 0);
+    renderer.glWrapper.updateTexturing({ texturing: { flipY: wrap.flipY, premultiplyAlpha: wrap.pma } } as any);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, wrap.flipY ? TEX - y - h : y, gl.RGBA, gl.UNSIGNED_BYTE, pc);
+    l.dirty = false;
+    l.rect = null;
+    return true;
   }
 
   // ---- baking -------------------------------------------------------------------------------------------------------------------
 
+  /** A layer's canvas; its texture comes in `finish`, once it is painted, so it goes to the card once. */
   private makeLayer(c: Chunk, depth: number): Layer {
     const canvas = makeCanvas(TEX, TEX);
-    const key = `chunk${uid++}`;
-    const tex = this.scene.textures.addCanvas(key, canvas)!;
-    const img = this.scene.add.image(c.cx * PX, c.cy * PX, key).setOrigin(0).setScale(1 / RES).setDepth(depth);
     const ctx = ctxOf(canvas);
     ctx.scale(RES, RES); // everything below draws in world pixels
     ctx.imageSmoothingQuality = 'high';
-    return { canvas, ctx, tex, img, dirty: true };
+    return { canvas, ctx, tex: null, img: null, depth, dirty: false, rect: null };
+  }
+
+  private finish(c: Chunk, l: Layer) {
+    const key = `chunk${uid++}`;
+    l.tex = this.scene.textures.addCanvas(key, l.canvas)!;
+    l.img = this.scene.add.image(c.cx * PX, c.cy * PX, key).setOrigin(0).setScale(1 / RES).setDepth(l.depth);
   }
 
   private bake(cx: number, cy: number) {
@@ -227,6 +293,8 @@ export class Chunks {
     }
     const list = this.decals.get(cy * this.cw + cx);
     if (list) for (const d of list) this.drawDecal(c, d);
+    if (c.back) this.waiting.push({ c, l: c.back });
+    if (c.front) this.waiting.push({ c, l: c.front });
   }
 
   /** Repaints a freshly baked layer in the district's colours. Blood and scorch land afterwards and keep their own. */
