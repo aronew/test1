@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Foes' Motion Book</title>
-<meta name="claude:search" content="A prompt book for painting the enemies of a side-view action-platformer: a lurching dead worker, a hooded archer, a lantern moth and an armoured shield-and-hammer brute, hand-inked and cel-shaded. Each card holds a copy-ready image prompt for one animation sheet (idle, walk, attack wind-up and strike, hurt, death), with its frame timings, canvas size and the images to attach, and a Done tick. Like an animation production bible or a shot list for sprite sheets.">
+<meta name="claude:search" content="A prompt book for painting the enemies of a side-view action-platformer: a lurching dead worker, a hooded archer, a lantern moth and an armoured shield-and-hammer brute, hand-inked and cel-shaded. Each card holds a copy-ready image prompt for one animation sheet (idle, walk, attack wind-up and strike, hurt, and the pieces it is cut into when it dies), with its frame timings, canvas size and the images to attach, and a Done tick. Like an animation production bible or a shot list for sprite sheets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -226,7 +226,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
     <header class="hero">
       <span class="eyebrow">Emberwake · art production · the enemies</span>
       <h1>The Foes' Motion</h1>
-      <p class="lede">The four enemies you chose from SOL (the Husk, the Archer, the Moth and the Warden with the hammer) become the game's garrison, drawn in the same clean, hand-inked, cel-shaded style as the Cat and recoloured so each stands out from the dark rooms, from the Cat and from each other. Every move is timed to the game's own fight, so the player can read each attack coming. 32 copy-ready prompts for GPT-6 SOL.</p>
+      <p class="lede">The four enemies you chose from SOL (the Husk, the Archer, the Moth and the Warden with the hammer) become the game's garrison, drawn in the same clean, hand-inked, cel-shaded style as the Cat and recoloured so each stands out from the dark rooms, from the Cat and from each other. Every move is timed to the game's own fight, so the player can read each attack coming, and each is drawn in the pieces a killing blow cuts it into. 32 copy-ready prompts for GPT-6 SOL.</p>
       <div class="meta"><span>32 sheets</span><span>512-px cells</span><span>60 fps ticks</span><span>21 December 2026</span></div>
     </header>
 
@@ -262,7 +262,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
           <tr><td><a href="#HK5"><code>HK5</code></a></td><td>Husk: it sees the hero</td><td>8 drawings, 20 ticks</td><td></td></tr>
           <tr><td><a href="#HK6"><code>HK6</code></a></td><td>Husk: claw lunge</td><td>12 drawings, 67 ticks</td><td></td></tr>
           <tr><td><a href="#HK7"><code>HK7</code></a></td><td>Husk: hurt, and stunned</td><td>8 drawings, 60 ticks</td><td></td></tr>
-          <tr><td><a href="#HK8"><code>HK8</code></a></td><td>Husk: death</td><td>12 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#HK8"><code>HK8</code></a></td><td>Husk: pieces, for its death</td><td>8 pieces</td><td></td></tr>
           <tr><td><a href="#HK9"><code>HK9</code></a></td><td>Husk: hop chase (loop, if it hops)</td><td>8 drawings, 32 ticks</td><td></td></tr>
           <tr><td><a href="#AR2"><code>AR2</code></a></td><td>Archer: idle (loop)</td><td>8 drawings, 64 ticks</td><td></td></tr>
           <tr><td><a href="#AR3"><code>AR3</code></a></td><td>Archer: walk (loop)</td><td>8 drawings, 48 ticks</td><td></td></tr>
@@ -271,11 +271,11 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
           <tr><td><a href="#AR6"><code>AR6</code></a></td><td>Archer: shot, aimed up</td><td>12 drawings, 79 ticks</td><td></td></tr>
           <tr><td><a href="#AR7"><code>AR7</code></a></td><td>Archer: shot, aimed down</td><td>12 drawings, 79 ticks</td><td></td></tr>
           <tr><td><a href="#AR8"><code>AR8</code></a></td><td>Archer: hurt, and stunned</td><td>8 drawings, 60 ticks</td><td></td></tr>
-          <tr><td><a href="#AR9"><code>AR9</code></a></td><td>Archer: death</td><td>12 drawings, 48 ticks</td><td></td></tr>
+          <tr><td><a href="#AR9"><code>AR9</code></a></td><td>Archer: pieces, for its death</td><td>8 pieces</td><td></td></tr>
           <tr><td><a href="#MO2"><code>MO2</code></a></td><td>Moth: hover (loop)</td><td>8 drawings, 16 ticks</td><td></td></tr>
           <tr><td><a href="#MO3"><code>MO3</code></a></td><td>Moth: spit</td><td>8 drawings, 46 ticks</td><td></td></tr>
           <tr><td><a href="#MO4"><code>MO4</code></a></td><td>Moth: hurt, and stunned</td><td>8 drawings, 65 ticks</td><td></td></tr>
-          <tr><td><a href="#MO5"><code>MO5</code></a></td><td>Moth: death</td><td>8 drawings, 36 ticks</td><td></td></tr>
+          <tr><td><a href="#MO5"><code>MO5</code></a></td><td>Moth: pieces, for its death</td><td>8 pieces</td><td></td></tr>
           <tr><td><a href="#WD2"><code>WD2</code></a></td><td>Warden: idle (loop)</td><td>8 drawings, 72 ticks</td><td></td></tr>
           <tr><td><a href="#WD3"><code>WD3</code></a></td><td>Warden: stomp (loop)</td><td>8 drawings, 72 ticks</td><td></td></tr>
           <tr><td><a href="#WD4"><code>WD4</code></a></td><td>Warden: it sees the hero</td><td>8 drawings, 27 ticks</td><td></td></tr>
@@ -283,7 +283,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
           <tr><td><a href="#WD6"><code>WD6</code></a></td><td>Warden: hammer slam</td><td>16 drawings, 106 ticks</td><td></td></tr>
           <tr><td><a href="#WD7"><code>WD7</code></a></td><td>Warden: hurt, and stunned</td><td>8 drawings, 70 ticks</td><td></td></tr>
           <tr><td><a href="#WD8"><code>WD8</code></a></td><td>Warden: guard broken</td><td>8 drawings, 32 ticks</td><td></td></tr>
-          <tr><td><a href="#WD9"><code>WD9</code></a></td><td>Warden: death</td><td>12 drawings, 60 ticks</td><td></td></tr>
+          <tr><td><a href="#WD9"><code>WD9</code></a></td><td>Warden: pieces, for its death</td><td>12 pieces</td><td></td></tr>
         </tbody>
       </table></div>
     </section>
@@ -308,6 +308,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <div class="cols">
         <div class="kv"><h3>The fight</h3><ul class="checks">
           <li>The Archer's arrows, its red aiming line, the Moth's burning globs, the Warden's dust and the BREAK on a broken guard.</li>
+          <li>The kill: a killing blow cuts it apart. It vanishes, and the game throws its pieces (HK8, AR9, MO5, WD9) out with the blood, lets them tumble, bounce and lie on the floor, then fades them.</li>
           <li>Hit sparks, the camera's shake and hit-stop.</li>
           <li>Moving them across the room: every sheet stays on its spot in the cell.</li>
         </ul></div>
@@ -324,7 +325,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <h2>How to use this book</h2>
       <div class="pilot">
         <strong>Start with the four model sheets, HK1, AR1, MO1 and WD1.</strong>
-        <p>Each turns your design into the game's view, in its new colours, at its size. Approve them first, since every other card attaches its enemy's. Then the pilots: the Husk's chase and lunge (HK4, HK6), on screen most, and the Warden's slam (WD6), the biggest drawing in the book. The rest in any order. HK9, the hop, is only for if the Husk hops instead of runs.</p>
+        <p>Each turns your design into the game's view, in its new colours, at its size. Approve them first, since every other card attaches its enemy's. Then the pilots: the Husk's chase and lunge (HK4, HK6), on screen most, and the Warden's slam (WD6), the biggest drawing in the book. The rest in any order; the pieces sheets (HK8, AR9, MO5, WD9) are what the game throws when it kills one, so they matter as much as the moves. HK9, the hop, is only for if the Husk hops instead of runs.</p>
       </div>
       <ol class="steps">
         <li><div><strong>Attach the images each card lists</strong>: K, R, M, W and C are in <code>docs/prompt-book/foe-attach/</code>, with each approved sheet the card names.</div></li>
@@ -400,7 +401,8 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
         </ul></div>
         <div class="kv"><h3>No painted light</h3><ul class="checks">
           <li>No glow, sparks, trails or speed lines; the eyes, lamp, tank and tail tips are flat colour.</li>
-          <li>No arrows in flight, no globs, no dust: the game adds them.</li>
+          <li>No arrows in flight, no globs, no dust, no blood beyond the pieces' cut faces: the game adds them.</li>
+          <li>The pieces are at the model sheet's scale and would fit back together into it.</li>
           <li>The talisman's glyphs are made up, not real writing.</li>
         </ul></div>
       </div>
@@ -418,7 +420,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <h2>What happens next</h2>
       <ol class="steps">
         <li><div><strong>I check each sheet</strong> against its card and these checks, and join any split sheets.</div></li>
-        <li><div><strong>I cut it into the game</strong>: the hero's cutter slices the cells, removes the background, puts the feet on the ground line and scales each enemy to its size.</div></li>
+        <li><div><strong>I cut it into the game</strong>: the hero's cutter slices the cells, removes the background, puts the feet on the ground line and scales each enemy to its size. Each pieces sheet is cut into its parts, each given the spot on the body it flies from.</div></li>
         <li><div><strong>I swap each enemy over</strong>: its drawn frames replace the code-drawn figure, each move at its card's timing. The Warden's body grows to its new size and the Moth's shrinks, and I check every room still has headroom for the Warden. The old figures stay behind a switch, so they can come back if you prefer them.</div></li>
         <li><div><strong>You play it</strong> and we tune how they read.</div></li>
       </ol>
@@ -505,7 +507,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
    "- The glowing parts are painted as flat colour, as this text gives them; the game adds the glow and the light.",
    "- Never: crimson or wine red on the wings (the design's red wings become lilac above), teal-green, a cast shadow."
   ],
-  "place": "It flies: the middle of its body is at x = 256, y = 256 in every cell and stays there. There is no ground line, except where a frame says it lies on the floor"
+  "place": "It flies: the middle of its body is at x = 256, y = 256 in every cell and stays there. There is no ground line"
  },
  "warden": {
   "text": [
@@ -545,11 +547,12 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
    "5. The wind-up of its claw lunge: the arms pulled back and up, the claws spread, the body coiled low, the weight on the back foot.",
    "6. The lunge at full extension: the body thrown forward and low, the arms and claws reaching as far as they go, the front foot driven forward.",
    "7. Staggered back by a hit: the head snapped back, the arms flung up, the talisman flying.",
-   "8. Dead on the floor: collapsed on its side, the cap knocked off beside it, the talisman fallen across the mask."
+   "8. Cut apart, as the game breaks it when it dies: the pose of cell 1 with thin gaps where it comes apart (the head with the cap at the neck, the arms at the shoulders and elbows, the legs at the hips and knees, the tank off its back), each cut a flat dark red face."
   ],
   "ticks": null,
   "model": true,
   "pilot": true,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -577,11 +580,12 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
    "5. At full draw, aimed level: the bow held out at arm's length, the string pulled back to the cheek, an arrow nocked, the body turned side-on.",
    "6. At full draw aimed up at 40 degrees, the body leaning back a little.",
    "7. At full draw aimed down at 40 degrees, the body leaning forward over it.",
-   "8. Dead on the floor: collapsed forward, the bow fallen beside it, the hood's point bent."
+   "8. Cut apart, as the game breaks it when it dies: the pose of cell 1 with thin gaps where it comes apart (the head at the neck, the arms at the shoulders and elbows, the legs at the hips and knees, the bow and the quiver loose), each cut a flat dark red face."
   ],
   "ticks": null,
   "model": true,
   "pilot": true,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -608,12 +612,13 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
    "4. Seen from directly behind: the banded abdomen, the wings spread, the tails hanging.",
    "5. Rearing back to spit: the head tipped back, the lamp mouth open wide, the abdomen curled under.",
    "6. Struck and tumbling: the wings crumpled, the body twisted, the antennae flung back.",
-   "7. Falling dead: the wings folding up, the legs curled.",
-   "8. Dead on the floor, lying on its side with the wings folded: its body's middle at x = 256, y = 420."
+   "7. Seen from directly above, the wings spread flat: the shape of all four wings and their coins and tails.",
+   "8. Cut apart, as the game breaks it when it dies: the pose of cell 1 with thin gaps where it comes apart (the head at the neck, the abdomen at the waist, each wing at its root), each cut a flat dark red face."
   ],
   "ticks": null,
   "model": true,
   "pilot": true,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -641,11 +646,12 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
    "5. Braced behind the shield: the shield pushed forward, the body crouched low behind it, the helm just showing over its rim.",
    "6. The slam's wind-up: the hammer raised high overhead and behind the helm in the near hand, the shield swung low and aside on the far arm, the body leaning back, the front foot planted.",
    "7. The slam's impact: the hammer driven down into the floor in front of it, the body bent over it, the knees bent.",
-   "8. Dead on the floor: fallen forward onto its knees and chest, the shield dropped flat beside it, the hammer lying on the floor."
+   "8. Cut apart, as the game breaks it when it dies: the pose of cell 1 with thin gaps where it comes apart (the helm at the neck, a shoulder plate, the arms at the shoulders and elbows, the legs at the hips and knees, the shield and the hammer loose), each cut a flat dark red face."
   ],
   "ticks": null,
   "model": true,
   "pilot": true,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -678,6 +684,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 64,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -710,6 +717,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 48,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -742,6 +750,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 32,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -774,6 +783,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 20,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -810,6 +820,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 67,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 3
  },
@@ -842,6 +853,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 60,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -849,10 +861,10 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "id": "HK8",
   "group": "husk",
   "who": "husk",
-  "file": "foe_husk_death",
-  "title": "Husk: death",
-  "about": "Struck down from the right, it collapses; the last frame stays on the floor as its body.",
-  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "file": "foe_husk_pieces",
+  "title": "Husk: pieces, for its death",
+  "about": "In the game a killing blow cuts it apart: it vanishes and these pieces fly out with the blood, tumble, bounce, lie on the floor and fade. One piece per cell.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
   "game": "Scaled to 0.41 in the game: it stands 77 px tall (1.6 cells), a little shorter than the hero",
   "attach": [
    "K",
@@ -860,26 +872,23 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Husk's death, once (not a loop), struck from the right. It collapses where it stands; the last frame is how its body lies.",
+   "TASK: the pieces it is cut into when it dies, one piece per 512-px cell, left to right and top to bottom in the order listed. In the game a killing blow cuts it apart: it vanishes, and these pieces fly out with the blood, tumble, bounce, lie on the floor and fade. Draw each piece once, on its own, at exactly the scale of the approved model sheet HK1 (so the pieces would fit back together into its 188-px figure), in the same colours, outlines and cel shading, in the side view of the model sheet. Each piece is centred on x = 256, y = 256 of its cell and nothing crosses the cell's edge (keep 16 px clear). Where a piece was cut from the rest, show a clean cut face: a flat dark red #5A1A1E shape with a darker rim #34100F, with the cloth torn or the metal bent round it. No blood beyond the cut faces (no splashes, drips or pools: the game adds the blood), no motion, no smear, no effects. It is dead: its eyes and any lamp are dull dark grey #4A4850, unlit. The game uses the one arm and leg for both sides, the far one darkened.",
    "",
-   "1. (3) The killing blow: the whole body snapped back, the arms flung wide, the talisman tearing loose.",
-   "2. (3) Thrown back off balance, one foot leaving the floor; the cap knocked askew.",
-   "3. (3) The eye slit's amber is now a dull dark grey; the arms fall.",
-   "4. (4) The knees buckle; it starts to drop, the body still stiff.",
-   "5. (4) On its knees, swaying, the arms limp at its sides; the cap tumbles off behind it.",
-   "6. (4) Tipping over backward and to one side, stiff as a board.",
-   "7. (4) Hitting the floor on its side: the body jolts; the tank clangs.",
-   "8. (5) Bouncing once, the arms flopping; the talisman fluttering down through the air.",
-   "9. (5) Settling, the limbs going still; the talisman drifting down.",
-   "10. (5) The talisman lands across the mask.",
-   "11. (4) Still: lying on its side, the cap beside it, the talisman over the mask.",
-   "12. (4) The same, the last hold: its body on the floor."
+   "1. Its head: the mask-helmet with its eye slit and stitched seam, the ribbed cap with the rotor disc on top, the talisman hanging from the brim, cut off at the neck.",
+   "2. Its torso: the coat from the collar to the hem, the sash and the bell at the waist, cut at the neck, the shoulders and the hips.",
+   "3. The breathing tank with a length of torn ribbed hose, ripped off its back.",
+   "4. An upper arm in its long, wide sleeve, cut at the shoulder and the elbow.",
+   "5. A forearm in the end of its sleeve with its clawed metal hand, the claws spread, cut at the elbow.",
+   "6. A thigh in its baggy trouser leg, cut at the hip and the knee.",
+   "7. A shin with its wrap and flat shoe, cut at the knee.",
+   "8. The cap knocked off on its own, with the rotor disc bent, and the talisman torn loose beside it, as one piece."
   ],
-  "ticks": 48,
+  "ticks": null,
   "model": false,
   "pilot": false,
+  "still": true,
   "cell": 512,
-  "rows": 3
+  "rows": 2
  },
  {
   "id": "HK9",
@@ -910,6 +919,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 32,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -942,6 +952,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 64,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -974,6 +985,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 48,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1006,6 +1018,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 18,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1042,6 +1055,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 79,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 3
  },
@@ -1078,6 +1092,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 79,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 3
  },
@@ -1114,6 +1129,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 79,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 3
  },
@@ -1146,6 +1162,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 60,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1153,10 +1170,10 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "id": "AR9",
   "group": "archer",
   "who": "archer",
-  "file": "foe_archer_death",
-  "title": "Archer: death",
-  "about": "Struck down from the right, it crumples; the last frame stays on the floor as its body.",
-  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "file": "foe_archer_pieces",
+  "title": "Archer: pieces, for its death",
+  "about": "In the game a killing blow cuts it apart: these pieces fly out with the blood, tumble, bounce, lie on the floor and fade. One piece per cell.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
   "game": "Scaled to 0.41 in the game: it stands 94 px tall (1.95 cells), a little taller than the hero",
   "attach": [
    "R",
@@ -1164,26 +1181,23 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Archer's death, once (not a loop), struck from the right. It crumples where it stands; the last frame is how its body lies.",
+   "TASK: the pieces it is cut into when it dies, one piece per 512-px cell, left to right and top to bottom in the order listed. In the game a killing blow cuts it apart: it vanishes, and these pieces fly out with the blood, tumble, bounce, lie on the floor and fade. Draw each piece once, on its own, at exactly the scale of the approved model sheet AR1 (so the pieces would fit back together into its 228-px figure), in the same colours, outlines and cel shading, in the side view of the model sheet. Each piece is centred on x = 256, y = 256 of its cell and nothing crosses the cell's edge (keep 16 px clear). Where a piece was cut from the rest, show a clean cut face: a flat dark red #5A1A1E shape with a darker rim #34100F, with the cloth torn or the metal bent round it. No blood beyond the cut faces (no splashes, drips or pools: the game adds the blood), no motion, no smear, no effects. It is dead: its eyes and any lamp are dull dark grey #4A4850, unlit. The game uses the one arm and leg for both sides, the far one darkened.",
    "",
-   "1. (3) The killing blow: the body snapped back, the arms flung wide, the bow flying from its hand.",
-   "2. (3) Thrown back off balance, the hood's tail whipping; the bow spinning away.",
-   "3. (3) The single eye's amber goes dull dark grey.",
-   "4. (4) The knees fold; it starts to fall, the long body bending.",
-   "5. (4) On its knees, the head dropping forward.",
-   "6. (4) Toppling forward, the arms limp.",
-   "7. (4) Hitting the floor face down; the body jolts; the bow lands beside it.",
-   "8. (5) Settling, the cape sliding down over its back.",
-   "9. (5) The hood's point bends over against the floor.",
-   "10. (5) The last twitch of the near hand.",
-   "11. (4) Still: lying face down, the bow beside it.",
-   "12. (4) The same, the last hold: its body on the floor."
+   "1. Its head in the pointed hood with its tied tail, the blank face and the single eye, the brow plate, cut off at the neck.",
+   "2. Its torso: the cape over the tunic, the belt, the chest strap with its buckle, cut at the neck, the shoulders and the hips.",
+   "3. An upper arm, cut at the shoulder and the elbow.",
+   "4. A forearm with its wrap and its hand, cut at the elbow.",
+   "5. A thigh in its trouser leg, with the tunic's hem, cut at the hip and the knee.",
+   "6. A shin with its wrap and flat shoe, cut at the knee.",
+   "7. The bow, whole, its string snapped and hanging loose.",
+   "8. The quiver, torn from its strap, with a few arrows spilling out."
   ],
-  "ticks": 48,
+  "ticks": null,
   "model": false,
   "pilot": false,
+  "still": true,
   "cell": 512,
-  "rows": 3
+  "rows": 2
  },
  {
   "id": "MO2",
@@ -1214,6 +1228,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 16,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1246,6 +1261,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 46,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1278,6 +1294,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 65,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1285,9 +1302,9 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "id": "MO5",
   "group": "moth",
   "who": "moth",
-  "file": "foe_moth_death",
-  "title": "Moth: death",
-  "about": "It crumples and falls; the game drops it to the floor, where the last frame lies.",
+  "file": "foe_moth_pieces",
+  "title": "Moth: pieces, for its death",
+  "about": "In the game a killing blow cuts it apart: its body and wings fly out with the blood, tumble, flutter down, lie on the floor and fade. One piece per cell.",
   "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
   "game": "Scaled to 0.41 in the game: 62 px from wingtip to wingtip (1.3 cells)",
   "attach": [
@@ -1296,20 +1313,21 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "4 px at this canvas size",
   "text": [
-   "TASK: the Moth's death, once (not a loop), struck from the right. It stays in place in the cell while it falls (the game drops it); only the last two frames lie on the floor, with its body's middle at x = 256, y = 420.",
+   "TASK: the pieces it is cut into when it dies, one piece per 512-px cell, left to right and top to bottom in the order listed. In the game a killing blow cuts it apart: it vanishes, and these pieces fly out with the blood, tumble, bounce, lie on the floor and fade. Draw each piece once, on its own, at exactly the scale of the approved model sheet MO1 (so the pieces would fit back together into its 152-px wingspan), in the same colours, outlines and cel shading, in the side view of the model sheet. Each piece is centred on x = 256, y = 256 of its cell and nothing crosses the cell's edge (keep 16 px clear). Where a piece was cut from the rest, show a clean cut face: a flat dark red #5A1A1E shape with a darker rim #34100F, with the cloth torn or the metal bent round it. No blood beyond the cut faces (no splashes, drips or pools: the game adds the blood), no motion, no smear, no effects. It is dead: its eyes and any lamp are dull dark grey #4A4850, unlit. The game uses the one arm and leg for both sides, the far one darkened.",
    "",
-   "1. (3) The killing blow: the body knocked back, the wings flung wide, the lamp mouth going dark (dull grey).",
-   "2. (3) Tumbling over, the wings crumpling.",
-   "3. (4) Falling, the wings folding up above it, the legs curling.",
-   "4. (4) Falling, turning over, the antennae trailing up.",
-   "5. (5) Falling, the wings folded together, the tails streaming up.",
-   "6. (5) Just above the floor, on its side.",
-   "7. (6) Hitting the floor on its side (its middle at y = 420), the wings bouncing.",
-   "8. (6) Still: lying on its side, the wings folded: its body on the floor."
+   "1. Its head: the round head with the caged lamp mouth and both antennae, cut off at the neck.",
+   "2. Its thorax with the fluffy ruff and the six thin legs curled under it, cut at the neck and the waist, the wings torn away.",
+   "3. Its banded abdomen, cut at the waist.",
+   "4. A whole forewing, with its coin eyespot and its orange edge, torn off at the root.",
+   "5. A whole hindwing with its long trailing tail, torn off at the root.",
+   "6. The outer half of a forewing, torn across.",
+   "7. The outer half of a hindwing with its tail, torn across.",
+   "8. One antenna on its own, bent."
   ],
-  "ticks": 36,
+  "ticks": null,
   "model": false,
   "pilot": false,
+  "still": true,
   "cell": 512,
   "rows": 2
  },
@@ -1342,6 +1360,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 72,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1374,6 +1393,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 72,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1406,6 +1426,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 27,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1438,6 +1459,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 31,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1478,6 +1500,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 106,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 4
  },
@@ -1510,6 +1533,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 70,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1542,6 +1566,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "ticks": 32,
   "model": false,
   "pilot": false,
+  "still": false,
   "cell": 512,
   "rows": 2
  },
@@ -1549,9 +1574,9 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "id": "WD9",
   "group": "warden",
   "who": "warden",
-  "file": "foe_warden_death",
-  "title": "Warden: death",
-  "about": "It falls like a tower: to its knees, then forward. The last frame stays on the floor as its body.",
+  "file": "foe_warden_pieces",
+  "title": "Warden: pieces, for its death",
+  "about": "In the game a killing blow cuts it apart: the armour, the shield and the hammer fly out with the blood, tumble, clang, lie on the floor and fade. One piece per cell.",
   "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
   "game": "Scaled to 0.51 in the game: it stands 134 px tall (2.8 cells), 1.65 times the hero",
   "attach": [
@@ -1560,24 +1585,25 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   ],
   "outline": "3 px at this canvas size (it is drawn smaller than it shows, so its line comes out like the others')",
   "text": [
-   "TASK: the Warden's death, once (not a loop), struck from the right. It falls where it stands; the last frame is how its body lies.",
+   "TASK: the pieces it is cut into when it dies, one piece per 512-px cell, left to right and top to bottom in the order listed. In the game a killing blow cuts it apart: it vanishes, and these pieces fly out with the blood, tumble, bounce, lie on the floor and fade. Draw each piece once, on its own, at exactly the scale of the approved model sheet WD1 (so the pieces would fit back together into its 264-px figure), in the same colours, outlines and cel shading, in the side view of the model sheet. Each piece is centred on x = 256, y = 256 of its cell and nothing crosses the cell's edge (keep 16 px clear). Where a piece was cut from the rest, show a clean cut face: a flat dark red #5A1A1E shape with a darker rim #34100F, with the cloth torn or the metal bent round it. No blood beyond the cut faces (no splashes, drips or pools: the game adds the blood), no motion, no smear, no effects. It is dead: its eyes and any lamp are dull dark grey #4A4850, unlit. The game uses the one arm and leg for both sides, the far one darkened.",
    "",
-   "1. (4) The killing blow: the body jolted back, the shield knocked wide.",
-   "2. (4) The visor slit's amber goes dull dark grey; the arms go slack.",
-   "3. (4) The hammer slides from its hand and drops.",
-   "4. (5) The knees buckle; it sinks, still upright.",
-   "5. (5) On its knees, swaying, the shield sliding from its arm.",
-   "6. (5) The shield falls flat on the floor beside it with a crash.",
-   "7. (5) Tipping forward from the knees, slowly.",
-   "8. (6) Falling forward, the helm leading.",
-   "9. (6) Hitting the floor chest first: the body jolts, the tabard flies.",
-   "10. (6) Bouncing a little, the arms settling.",
-   "11. (5) Still: face down on its knees and chest, the shield flat beside it, the hammer on the floor.",
-   "12. (5) The same, the last hold: its body on the floor."
+   "1. Its helm: the flat-topped bucket helm with its visor slit and the thick neck ring with its brass collar, cut off at the neck.",
+   "2. Its torso: the breastplate, where the gear boss was torn off (it is piece 12), the top of the tabard, cut at the neck, the shoulders and the hips.",
+   "3. One huge rounded shoulder plate, torn off.",
+   "4. An upper arm in its armour, cut at the shoulder and the elbow.",
+   "5. A forearm in its gauntlet with the armoured hand, cut at the elbow.",
+   "6. A thigh in its armour with a strip of the tabard, cut at the hip and the knee.",
+   "7. A shin with its big stomping boot, cut at the knee.",
+   "8. A torn length of the mustard tabard, on its own.",
+   "9. The tower shield, whole, dented, its rim bent at one corner.",
+   "10. The war hammer, whole, on its long wrapped haft.",
+   "11. A broken plate of armour, buckled, a few rivets sprung.",
+   "12. The brass gear boss, torn off the chest, with a bent tooth."
   ],
-  "ticks": 60,
+  "ticks": null,
   "model": false,
   "pilot": false,
+  "still": true,
   "cell": 512,
   "rows": 3
  }
@@ -1735,7 +1761,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
     var parts = [rules(card.outline, card.canvas)];
     var who = WHO[card.who];
     if (who && who.text.length) parts.push(who.text.join("\n"));
-    if (card.who !== "fx" && card.who !== "weapon" && !card.model) {
+    if (card.who !== "fx" && card.who !== "weapon" && !card.model && !card.still) {
       parts.push(MOTION);
       parts.push(animRules(card));
     }

@@ -189,6 +189,8 @@ def size_of(c):
         return "%d images" % len([l for l in c["text"] if FRAME.match(l) and not l.endswith("Empty.")])
     if c["model"]:
         return "%d views, reference" % n
+    if c.get("still"):
+        return "%d pieces" % n
     if c["group"] == "fx":
         return "%d cells" % n
     t = tick_sum(c)
@@ -222,7 +224,7 @@ __NAV__
     <header class="hero">
       <span class="eyebrow">Emberwake · art production · the enemies</span>
       <h1>The Foes' Motion</h1>
-      <p class="lede">The four enemies you chose from SOL (the Husk, the Archer, the Moth and the Warden with the hammer) become the game's garrison, drawn in the same clean, hand-inked, cel-shaded style as the Cat and recoloured so each stands out from the dark rooms, from the Cat and from each other. Every move is timed to the game's own fight, so the player can read each attack coming. __N__ copy-ready prompts for GPT-6 SOL.</p>
+      <p class="lede">The four enemies you chose from SOL (the Husk, the Archer, the Moth and the Warden with the hammer) become the game's garrison, drawn in the same clean, hand-inked, cel-shaded style as the Cat and recoloured so each stands out from the dark rooms, from the Cat and from each other. Every move is timed to the game's own fight, so the player can read each attack coming, and each is drawn in the pieces a killing blow cuts it into. __N__ copy-ready prompts for GPT-6 SOL.</p>
       <div class="meta"><span>__N__ sheets</span><span>512-px cells</span><span>60 fps ticks</span><span>__DATE__</span></div>
     </header>
 
@@ -273,6 +275,7 @@ __TABLE__
       <div class="cols">
         <div class="kv"><h3>The fight</h3><ul class="checks">
           <li>The Archer's arrows, its red aiming line, the Moth's burning globs, the Warden's dust and the BREAK on a broken guard.</li>
+          <li>The kill: a killing blow cuts it apart. It vanishes, and the game throws its pieces (HK8, AR9, MO5, WD9) out with the blood, lets them tumble, bounce and lie on the floor, then fades them.</li>
           <li>Hit sparks, the camera's shake and hit-stop.</li>
           <li>Moving them across the room: every sheet stays on its spot in the cell.</li>
         </ul></div>
@@ -289,7 +292,7 @@ __TABLE__
       <h2>How to use this book</h2>
       <div class="pilot">
         <strong>Start with the four model sheets, HK1, AR1, MO1 and WD1.</strong>
-        <p>Each turns your design into the game's view, in its new colours, at its size. Approve them first, since every other card attaches its enemy's. Then the pilots: the Husk's chase and lunge (HK4, HK6), on screen most, and the Warden's slam (WD6), the biggest drawing in the book. The rest in any order. HK9, the hop, is only for if the Husk hops instead of runs.</p>
+        <p>Each turns your design into the game's view, in its new colours, at its size. Approve them first, since every other card attaches its enemy's. Then the pilots: the Husk's chase and lunge (HK4, HK6), on screen most, and the Warden's slam (WD6), the biggest drawing in the book. The rest in any order; the pieces sheets (HK8, AR9, MO5, WD9) are what the game throws when it kills one, so they matter as much as the moves. HK9, the hop, is only for if the Husk hops instead of runs.</p>
       </div>
       <ol class="steps">
         <li><div><strong>Attach the images each card lists</strong>: K, R, M, W and C are in <code>docs/prompt-book/foe-attach/</code>, with each approved sheet the card names.</div></li>
@@ -331,7 +334,8 @@ __GROUPS__
         </ul></div>
         <div class="kv"><h3>No painted light</h3><ul class="checks">
           <li>No glow, sparks, trails or speed lines; the eyes, lamp, tank and tail tips are flat colour.</li>
-          <li>No arrows in flight, no globs, no dust: the game adds them.</li>
+          <li>No arrows in flight, no globs, no dust, no blood beyond the pieces' cut faces: the game adds them.</li>
+          <li>The pieces are at the model sheet's scale and would fit back together into it.</li>
           <li>The talisman's glyphs are made up, not real writing.</li>
         </ul></div>
       </div>
@@ -349,7 +353,7 @@ __GROUPS__
       <h2>What happens next</h2>
       <ol class="steps">
         <li><div><strong>I check each sheet</strong> against its card and these checks, and join any split sheets.</div></li>
-        <li><div><strong>I cut it into the game</strong>: the hero's cutter slices the cells, removes the background, puts the feet on the ground line and scales each enemy to its size.</div></li>
+        <li><div><strong>I cut it into the game</strong>: the hero's cutter slices the cells, removes the background, puts the feet on the ground line and scales each enemy to its size. Each pieces sheet is cut into its parts, each given the spot on the body it flies from.</div></li>
         <li><div><strong>I swap each enemy over</strong>: its drawn frames replace the code-drawn figure, each move at its card's timing. The Warden's body grows to its new size and the Moth's shrinks, and I check every room still has headroom for the Warden. The old figures stay behind a switch, so they can come back if you prefer them.</div></li>
         <li><div><strong>You play it</strong> and we tune how they read.</div></li>
       </ol>
@@ -375,7 +379,7 @@ def page():
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Foes' Motion Book</title>
-<meta name="claude:search" content="A prompt book for painting the enemies of a side-view action-platformer: a lurching dead worker, a hooded archer, a lantern moth and an armoured shield-and-hammer brute, hand-inked and cel-shaded. Each card holds a copy-ready image prompt for one animation sheet (idle, walk, attack wind-up and strike, hurt, death), with its frame timings, canvas size and the images to attach, and a Done tick. Like an animation production bible or a shot list for sprite sheets.">
+<meta name="claude:search" content="A prompt book for painting the enemies of a side-view action-platformer: a lurching dead worker, a hooded archer, a lantern moth and an armoured shield-and-hammer brute, hand-inked and cel-shaded. Each card holds a copy-ready image prompt for one animation sheet (idle, walk, attack wind-up and strike, hurt, and the pieces it is cut into when it dies), with its frame timings, canvas size and the images to attach, and a Done tick. Like an animation production bible or a shot list for sprite sheets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">

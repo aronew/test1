@@ -54,7 +54,7 @@
     var parts = [rules(card.outline, card.canvas)];
     var who = WHO[card.who];
     if (who && who.text.length) parts.push(who.text.join("\n"));
-    if (card.who !== "fx" && card.who !== "weapon" && !card.model) {
+    if (card.who !== "fx" && card.who !== "weapon" && !card.model && !card.still) {
       parts.push(MOTION);
       parts.push(animRules(card));
     }

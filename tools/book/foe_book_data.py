@@ -69,7 +69,7 @@ WHO = {
         ],
     },
     "moth": {
-        "place": "It flies: the middle of its body is at x = 256, y = 256 in every cell and stays there. There is no ground line, except where a frame says it lies on the floor",
+        "place": "It flies: the middle of its body is at x = 256, y = 256 in every cell and stays there. There is no ground line",
         "text": [
             "THE CHARACTER: THE MOTH (match attached image M for its design: its shapes, proportions and details, but with the colours given here; when its approved model sheet MO1 is attached, match that exactly)",
             "- What it is: a lantern moth. A segmented, banded abdomen; a fluffy pale ruff round the neck; a round dark head with a small caged lamp for a mouth, from which it spits burning globs; two feathery antennae; six thin legs tucked under it. Four wings with scalloped edges, round brass coin eyespots with a square hole in the middle, and long trailing tails on the hindwings that end in small glowing tips.",
@@ -148,17 +148,17 @@ TEXT = {
 }
 
 
-def card(id, group, who, file, title, about, canvas, attach, text, ticks=None, model=False, pilot=False, line=LINE):
+def card(id, group, who, file, title, about, canvas, attach, text, ticks=None, model=False, pilot=False, line=LINE, still=False):
     return {"id": id, "group": group, "who": who, "file": file, "title": title, "about": about,
             "canvas": canvas, "game": REF if model else GAME[who], "attach": attach, "outline": line, "text": text,
-            "ticks": ticks, "model": model, "pilot": pilot}
+            "ticks": ticks, "model": model, "pilot": pilot, "still": still}
 
 
 def frames(task, rows):
     """A task line, a blank, then numbered frames: rows are (ticks, words)."""
     out = [task, ""]
     for i, (t, words) in enumerate(rows, 1):
-        out.append("%d. (%d) %s" % (i, t, words))
+        out.append("%d. (%d) %s" % (i, t, words) if t is not None else "%d. %s" % (i, words))
     return out
 
 
@@ -167,6 +167,21 @@ def views(task, rows):
     for i, words in enumerate(rows, 1):
         out.append("%d. %s" % (i, words))
     return out
+
+
+def pieces(who, model, figure, rows):
+    """A sheet of the pieces a killing blow cuts it into, one per cell."""
+    return frames(
+        "TASK: the pieces it is cut into when it dies, one piece per 512-px cell, left to right and top to bottom in the order listed. In the game a killing blow "
+        "cuts it apart: it vanishes, and these pieces fly out with the blood, tumble, bounce, lie on the floor and fade. Draw "
+        "each piece once, on its own, at exactly the scale of the approved model sheet %s (so the pieces would fit back "
+        "together into %s), in the same colours, outlines and cel shading, in the side view of the model sheet. Each piece "
+        "is centred on x = 256, y = 256 of its cell and nothing crosses the cell's edge (keep 16 px clear). Where a piece was "
+        "cut from the rest, show a clean cut face: a flat dark red #5A1A1E shape with a darker rim #34100F, with the cloth "
+        "torn or the metal bent round it. No blood beyond the cut faces (no splashes, drips or pools: the game adds the "
+        "blood), no motion, no smear, no effects. It is dead: its eyes and any lamp are dull dark grey #4A4850, unlit. "
+        "The game uses the one arm and leg for both sides, the far one darkened." % (model, figure),
+        [(None, r) for r in rows])
 
 
 def loop(n, t, words):
@@ -191,7 +206,7 @@ CARDS += [
                  "The wind-up of its claw lunge: the arms pulled back and up, the claws spread, the body coiled low, the weight on the back foot.",
                  "The lunge at full extension: the body thrown forward and low, the arms and claws reaching as far as they go, the front foot driven forward.",
                  "Staggered back by a hit: the head snapped back, the arms flung up, the talisman flying.",
-                 "Dead on the floor: collapsed on its side, the cap knocked off beside it, the talisman fallen across the mask.",
+                 "Cut apart, as the game breaks it when it dies: the pose of cell 1 with thin gaps where it comes apart (the head with the cap at the neck, the arms at the shoulders and elbows, the legs at the hips and knees, the tank off its back), each cut a flat dark red face.",
              ]), model=True, pilot=True),
     card("AR1", "keys", "archer", "foe_archer_model", "Model sheet: the Archer",
          "Turns design R into the game's view and colours at the game's size. Approve it before the Archer's other cards.",
@@ -205,7 +220,7 @@ CARDS += [
                  "At full draw, aimed level: the bow held out at arm's length, the string pulled back to the cheek, an arrow nocked, the body turned side-on.",
                  "At full draw aimed up at 40 degrees, the body leaning back a little.",
                  "At full draw aimed down at 40 degrees, the body leaning forward over it.",
-                 "Dead on the floor: collapsed forward, the bow fallen beside it, the hood's point bent.",
+                 "Cut apart, as the game breaks it when it dies: the pose of cell 1 with thin gaps where it comes apart (the head at the neck, the arms at the shoulders and elbows, the legs at the hips and knees, the bow and the quiver loose), each cut a flat dark red face.",
              ]), model=True, pilot=True),
     card("MO1", "keys", "moth", "foe_moth_model", "Model sheet: the Moth",
          "Turns design M into the game's view and colours at the game's size. Approve it before the Moth's other cards.",
@@ -218,8 +233,8 @@ CARDS += [
                  "Seen from directly behind: the banded abdomen, the wings spread, the tails hanging.",
                  "Rearing back to spit: the head tipped back, the lamp mouth open wide, the abdomen curled under.",
                  "Struck and tumbling: the wings crumpled, the body twisted, the antennae flung back.",
-                 "Falling dead: the wings folding up, the legs curled.",
-                 "Dead on the floor, lying on its side with the wings folded: its body's middle at x = 256, y = 420.",
+                 "Seen from directly above, the wings spread flat: the shape of all four wings and their coins and tails.",
+                 "Cut apart, as the game breaks it when it dies: the pose of cell 1 with thin gaps where it comes apart (the head at the neck, the abdomen at the waist, each wing at its root), each cut a flat dark red face.",
              ]), model=True, pilot=True),
     card("WD1", "keys", "warden", "foe_warden_model", "Model sheet: the Warden",
          "Turns design W into the game's view and colours at the game's size. Approve it before the Warden's other cards.",
@@ -233,7 +248,7 @@ CARDS += [
                  "Braced behind the shield: the shield pushed forward, the body crouched low behind it, the helm just showing over its rim.",
                  "The slam's wind-up: the hammer raised high overhead and behind the helm in the near hand, the shield swung low and aside on the far arm, the body leaning back, the front foot planted.",
                  "The slam's impact: the hammer driven down into the floor in front of it, the body bent over it, the knees bent.",
-                 "Dead on the floor: fallen forward onto its knees and chest, the shield dropped flat beside it, the hammer lying on the floor.",
+                 "Cut apart, as the game breaks it when it dies: the pose of cell 1 with thin gaps where it comes apart (the helm at the neck, a shoulder plate, the arms at the shoulders and elbows, the legs at the hips and knees, the shield and the hammer loose), each cut a flat dark red face.",
              ]), model=True, pilot=True, line=LINE_BIG),
 ]
 
@@ -320,23 +335,19 @@ CARDS += [
              (12, "The arms twitch up halfway and fall again; the rotor disc on the cap wobbles."),
              (12, "Swaying back, leading into frame 5."),
          ]), ticks=60),
-    card("HK8", "husk", "husk", "foe_husk_death", "Husk: death",
-         "Struck down from the right, it collapses; the last frame stays on the floor as its body.",
-         TWELVE, HK, frames("TASK: the Husk's death, once (not a loop), struck from the right. It collapses where it stands; the last frame is how its body lies.", [
-             (3, "The killing blow: the whole body snapped back, the arms flung wide, the talisman tearing loose."),
-             (3, "Thrown back off balance, one foot leaving the floor; the cap knocked askew."),
-             (3, "The eye slit's amber is now a dull dark grey; the arms fall."),
-             (4, "The knees buckle; it starts to drop, the body still stiff."),
-             (4, "On its knees, swaying, the arms limp at its sides; the cap tumbles off behind it."),
-             (4, "Tipping over backward and to one side, stiff as a board."),
-             (4, "Hitting the floor on its side: the body jolts; the tank clangs."),
-             (5, "Bouncing once, the arms flopping; the talisman fluttering down through the air."),
-             (5, "Settling, the limbs going still; the talisman drifting down."),
-             (5, "The talisman lands across the mask."),
-             (4, "Still: lying on its side, the cap beside it, the talisman over the mask."),
-             (4, "The same, the last hold: its body on the floor."),
-         ]), ticks=48),
-    card("HK9", "husk", "husk", "foe_husk_hop", "Husk: hop chase (loop, if it hops)",
+    card("HK8", "husk", "husk", "foe_husk_pieces", "Husk: pieces, for its death",
+         "In the game a killing blow cuts it apart: it vanishes and these pieces fly out with the blood, tumble, bounce, lie on the floor and fade. One piece per cell.",
+         EIGHT, HK, pieces("husk", "HK1", "its 188-px figure", [
+             "Its head: the mask-helmet with its eye slit and stitched seam, the ribbed cap with the rotor disc on top, the talisman hanging from the brim, cut off at the neck.",
+             "Its torso: the coat from the collar to the hem, the sash and the bell at the waist, cut at the neck, the shoulders and the hips.",
+             "The breathing tank with a length of torn ribbed hose, ripped off its back.",
+             "An upper arm in its long, wide sleeve, cut at the shoulder and the elbow.",
+             "A forearm in the end of its sleeve with its clawed metal hand, the claws spread, cut at the elbow.",
+             "A thigh in its baggy trouser leg, cut at the hip and the knee.",
+             "A shin with its wrap and flat shoe, cut at the knee.",
+             "The cap knocked off on its own, with the rotor disc bent, and the talisman torn loose beside it, as one piece.",
+         ]), still=True),
+card("HK9", "husk", "husk", "foe_husk_hop", "Husk: hop chase (loop, if it hops)",
          "Only if the Husk is to hop instead of run, which you have not decided yet: one stiff, two-footed hop toward the hero.",
          EIGHT, HK, frames("TASK: the Husk hopping, a seamless loop of one hop. Both feet together, the body rigid and upright, the arms straight out in front; it hops forward on both feet at once, like a stiff corpse. It stays in place in the cell: the game moves it.", [
              (4, "Landed: both feet together on the floor, the knees bent deep, the body rigid; the talisman and the coat drop."),
@@ -427,22 +438,18 @@ CARDS += [
              (12, "Trying to straighten and failing; the bow's tip scrapes the floor."),
              (12, "Swaying back, leading into frame 5."),
          ]), ticks=60),
-    card("AR9", "archer", "archer", "foe_archer_death", "Archer: death",
-         "Struck down from the right, it crumples; the last frame stays on the floor as its body.",
-         TWELVE, AR, frames("TASK: the Archer's death, once (not a loop), struck from the right. It crumples where it stands; the last frame is how its body lies.", [
-             (3, "The killing blow: the body snapped back, the arms flung wide, the bow flying from its hand."),
-             (3, "Thrown back off balance, the hood's tail whipping; the bow spinning away."),
-             (3, "The single eye's amber goes dull dark grey."),
-             (4, "The knees fold; it starts to fall, the long body bending."),
-             (4, "On its knees, the head dropping forward."),
-             (4, "Toppling forward, the arms limp."),
-             (4, "Hitting the floor face down; the body jolts; the bow lands beside it."),
-             (5, "Settling, the cape sliding down over its back."),
-             (5, "The hood's point bends over against the floor."),
-             (5, "The last twitch of the near hand."),
-             (4, "Still: lying face down, the bow beside it."),
-             (4, "The same, the last hold: its body on the floor."),
-         ]), ticks=48),
+    card("AR9", "archer", "archer", "foe_archer_pieces", "Archer: pieces, for its death",
+         "In the game a killing blow cuts it apart: these pieces fly out with the blood, tumble, bounce, lie on the floor and fade. One piece per cell.",
+         EIGHT, AR, pieces("archer", "AR1", "its 228-px figure", [
+             "Its head in the pointed hood with its tied tail, the blank face and the single eye, the brow plate, cut off at the neck.",
+             "Its torso: the cape over the tunic, the belt, the chest strap with its buckle, cut at the neck, the shoulders and the hips.",
+             "An upper arm, cut at the shoulder and the elbow.",
+             "A forearm with its wrap and its hand, cut at the elbow.",
+             "A thigh in its trouser leg, with the tunic's hem, cut at the hip and the knee.",
+             "A shin with its wrap and flat shoe, cut at the knee.",
+             "The bow, whole, its string snapped and hanging loose.",
+             "The quiver, torn from its strap, with a few arrows spilling out.",
+         ]), still=True),
 ]
 
 # ---- The Moth ---------------------------------------------------------------------------
@@ -483,18 +490,18 @@ CARDS += [
              (12, "A feeble double beat, the body lifting a little."),
              (12, "Sagging again, leading into frame 5."),
          ]), ticks=65),
-    card("MO5", "moth", "moth", "foe_moth_death", "Moth: death",
-         "It crumples and falls; the game drops it to the floor, where the last frame lies.",
-         EIGHT, MO, frames("TASK: the Moth's death, once (not a loop), struck from the right. It stays in place in the cell while it falls (the game drops it); only the last two frames lie on the floor, with its body's middle at x = 256, y = 420.", [
-             (3, "The killing blow: the body knocked back, the wings flung wide, the lamp mouth going dark (dull grey)."),
-             (3, "Tumbling over, the wings crumpling."),
-             (4, "Falling, the wings folding up above it, the legs curling."),
-             (4, "Falling, turning over, the antennae trailing up."),
-             (5, "Falling, the wings folded together, the tails streaming up."),
-             (5, "Just above the floor, on its side."),
-             (6, "Hitting the floor on its side (its middle at y = 420), the wings bouncing."),
-             (6, "Still: lying on its side, the wings folded: its body on the floor."),
-         ]), ticks=36),
+    card("MO5", "moth", "moth", "foe_moth_pieces", "Moth: pieces, for its death",
+         "In the game a killing blow cuts it apart: its body and wings fly out with the blood, tumble, flutter down, lie on the floor and fade. One piece per cell.",
+         EIGHT, MO, pieces("moth", "MO1", "its 152-px wingspan", [
+             "Its head: the round head with the caged lamp mouth and both antennae, cut off at the neck.",
+             "Its thorax with the fluffy ruff and the six thin legs curled under it, cut at the neck and the waist, the wings torn away.",
+             "Its banded abdomen, cut at the waist.",
+             "A whole forewing, with its coin eyespot and its orange edge, torn off at the root.",
+             "A whole hindwing with its long trailing tail, torn off at the root.",
+             "The outer half of a forewing, torn across.",
+             "The outer half of a hindwing with its tail, torn across.",
+             "One antenna on its own, bent.",
+         ]), still=True),
 ]
 
 # ---- The Warden -------------------------------------------------------------------------
@@ -591,20 +598,20 @@ CARDS += [
              (5, "Sagging, the shield's foot on the floor."),
              (6, "Dazed: the first pose of its stunned loop (WD7 frame 5)."),
          ]), ticks=32, line=LINE_BIG),
-    card("WD9", "warden", "warden", "foe_warden_death", "Warden: death",
-         "It falls like a tower: to its knees, then forward. The last frame stays on the floor as its body.",
-         TWELVE, WD, frames("TASK: the Warden's death, once (not a loop), struck from the right. It falls where it stands; the last frame is how its body lies.", [
-             (4, "The killing blow: the body jolted back, the shield knocked wide."),
-             (4, "The visor slit's amber goes dull dark grey; the arms go slack."),
-             (4, "The hammer slides from its hand and drops."),
-             (5, "The knees buckle; it sinks, still upright."),
-             (5, "On its knees, swaying, the shield sliding from its arm."),
-             (5, "The shield falls flat on the floor beside it with a crash."),
-             (5, "Tipping forward from the knees, slowly."),
-             (6, "Falling forward, the helm leading."),
-             (6, "Hitting the floor chest first: the body jolts, the tabard flies."),
-             (6, "Bouncing a little, the arms settling."),
-             (5, "Still: face down on its knees and chest, the shield flat beside it, the hammer on the floor."),
-             (5, "The same, the last hold: its body on the floor."),
-         ]), ticks=60, line=LINE_BIG),
+    card("WD9", "warden", "warden", "foe_warden_pieces", "Warden: pieces, for its death",
+         "In the game a killing blow cuts it apart: the armour, the shield and the hammer fly out with the blood, tumble, clang, lie on the floor and fade. One piece per cell.",
+         TWELVE, WD, pieces("warden", "WD1", "its 264-px figure", [
+             "Its helm: the flat-topped bucket helm with its visor slit and the thick neck ring with its brass collar, cut off at the neck.",
+             "Its torso: the breastplate, where the gear boss was torn off (it is piece 12), the top of the tabard, cut at the neck, the shoulders and the hips.",
+             "One huge rounded shoulder plate, torn off.",
+             "An upper arm in its armour, cut at the shoulder and the elbow.",
+             "A forearm in its gauntlet with the armoured hand, cut at the elbow.",
+             "A thigh in its armour with a strip of the tabard, cut at the hip and the knee.",
+             "A shin with its big stomping boot, cut at the knee.",
+             "A torn length of the mustard tabard, on its own.",
+             "The tower shield, whole, dented, its rim bent at one corner.",
+             "The war hammer, whole, on its long wrapped haft.",
+             "A broken plate of armour, buckled, a few rivets sprung.",
+             "The brass gear boss, torn off the chest, with a bent tooth.",
+         ]), still=True, line=LINE_BIG),
 ]
