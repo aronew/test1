@@ -101,8 +101,10 @@ class Group:
     def wrap(self, shapes):
         if not self.xf or not shapes:
             return shapes
-        tx, ty, ang, cx, cy = self.xf
-        return [f'<g transform="translate({tx},{ty}) rotate({ang} {cx} {cy})">'] + shapes + ['</g>']
+        tx, ty, ang, cx, cy = self.xf[:5]
+        k = self.xf[5] if len(self.xf) > 5 else 1      # an optional scale about (cx, cy)
+        sc = f' translate({cx} {cy}) scale({k}) translate({-cx} {-cy})' if k != 1 else ''
+        return [f'<g transform="translate({tx},{ty}) rotate({ang} {cx} {cy}){sc}">'] + shapes + ['</g>']
 
     def layers(self):
         out = [(n, b, c, self.wrap(s) if n != 'Far side' else s) for n, b, c, s in self._layers()]
