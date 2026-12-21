@@ -1,6 +1,6 @@
 """Shared drawing kit for the enemy look tests: inked, cel-shaded figures as Krita layers of SVG shapes.
 
-A design module (husk_design.py, archer_design.py) builds a list of Groups, back to front. Each Group is one depth
+A design module (husk_design.py, archer_design.py, moth_design.py) builds a list of Groups, back to front. Each Group is one depth
 slice of the figure and becomes a Krita group of vector layers: flats, detail (clipped), shade (clipped, multiply),
 light (clipped), far side (clipped, multiply, for the limbs on the far side) and ink. build_figure.py makes the file.
 """

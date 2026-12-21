@@ -1,4 +1,4 @@
-"""Builds an enemy look test in Krita from a design module (husk_design, archer_design): one group per depth
+"""Builds an enemy look test in Krita from a design module (husk_design, archer_design, moth_design): one group per depth
 slice, each with flats, clipped detail and cel shading, and ink on top. Saves a .kra and exports PNGs.
 
 Run headless from the repository root (Krita and Xvfb installed):
