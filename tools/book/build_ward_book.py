@@ -36,11 +36,13 @@ PACK = [
     ["N1", "ward-attach/N1-window-long.png", "Guide: the long window", "Frame and glass. WN1 only."],
     ["N2", "ward-attach/N2-window-ports.png", "Guide: the three ports", "Frames and glass. WN2 only."],
     ["R", "ward-attach/R-recess-frame.png", "Guide: the recess frame", "The 48-px band. RC1 only."],
+    ["B", "ward-attach/B-plate-wall.png", "The plate wall as it came back", "BW1 from your kit, for BW7 to match. BW7 only."],
     ["A", "hero-attach/A-cat-wine-robe.webp", "The Cat",
      "The hero, for scale and style only: he is 1.6 cells (205 px) tall at the kit's scale. Every card."],
 ]
 
 NAMES = {
+    "B": "B: the plate wall already in the game (match its steel, colours and line; leave out its diamond and badges)",
     "C": "C: the creative lead's concept for this district (canon for its shapes, palette, line and finish)",
     "G": "G: the district's ground tileset, already made (the steel to match)",
     "S": "S: the guide to the service wall (where its windows are set; a guide only, never drawn)",
@@ -197,7 +199,7 @@ def table_rows():
     rows = []
     for c in data.CARDS:
         rows.append('          <tr><td><a href="#%s"><code>%s</code></a></td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-            esc(c["id"]), esc(c["id"]), esc(c["title"]), esc(size_of(c)), "First" if c["pilot"] else ""))
+            esc(c["id"]), esc(c["id"]), esc(c["title"]), esc(size_of(c)), "In the game" if c["id"] in data.IN_GAME else "To make"))
     return "\n".join(rows)
 
 
@@ -277,8 +279,8 @@ __TABLE__
       <span class="eyebrow">Start</span>
       <h2>How to use this book</h2>
       <div class="pilot">
-        <strong>Start with the far layer VW1, the plate wall BW1 and the large opening OP3.</strong>
-        <p>Those three make most of the mockup's look: the red sky and city, the warm plate wall, and the big framed opening onto the city. Then the rest in any order. Each piece can arrive on its own: whatever has not come back stays the station's piece, washed red, so the ward never breaks while the set comes in.</p>
+        <strong>Every card is in the game except one: BW7, the quiet plate wall.</strong>
+        <p>BW1's diamond and round badges show again every 12 cells behind the rooms. BW7 is the same wall with nothing that stands out, and takes BW1's place. Attach the concept C, the ground G and BW1 as it came back (B, in <code>ward-attach/</code>).</p>
       </div>
       <ol class="steps">
         <li><div><strong>Attach the concept C, the ground G and the Cat A</strong> (and the card's guide, S, O1 to O3, N1, N2 or R, from <code>ward-attach/</code>), from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>

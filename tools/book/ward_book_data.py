@@ -72,6 +72,11 @@ TEXT = {
 }
 
 
+# Cards whose art has come back and is in the game (all but BW7, December 2026)
+IN_GAME = {"VW1", "VW2", "VW3", "VW4", "BW1", "BW2", "BW3", "BW4", "BW5", "BW6", "OP1", "OP2", "OP3", "WN1", "WN2",
+           "RC1", "BY1", "BY2", "SG1", "LT1", "DR1", "PT1", "BK1"}
+
+
 def card(id, group, file, title, about, canvas, game, text, attach=("C", "G", "A"), pilot=False, whole=False):
     return {"id": id, "group": group, "who": "ward", "file": file, "title": title, "about": about,
             "canvas": canvas, "game": game, "attach": list(attach), "outline": LINE, "text": text,
@@ -126,6 +131,12 @@ CARDS += [
              "TASK: one OPAQUE wall image, 1536×896 px, that tiles seamlessly in both directions (its left edge joins its right, its top joins its bottom). It is laid behind the rooms, 12 cells wide and 7 tall, over and over, so: no single thing that stands out and would be seen to repeat, no windows, doors or openings (the game sets those in), low contrast and a little dark, the play happens in front of it.",
              "The wall of concept C's shrine building made into a repeating wall: large riveted steel plates in its warm colours (#4E3A40, #5E4448, darker seams #2C2430), set in a grid with thick plate frames and rows of rivets, a few plates worn to flat rust patches, a thin dark horizontal beam across it.",
          ], pilot=True, whole=True),
+    card("BW7", "back", "ward_wall_quiet", "Back wall 7: the plate wall, quiet (no centrepiece)",
+         "BW1 again with nothing that stands out: in the game BW1's diamond and round badges show again every 12 cells. This one takes its place.",
+         BACK, "Behind about two rooms in five, tiled both ways, in BW1's place", [
+             "TASK: one OPAQUE wall image, 1536×896 px, that tiles seamlessly in both directions (its left edge joins its right, its top joins its bottom). It is laid behind the rooms, 12 cells wide and 7 tall, over and over, so it must have NO focal point at all: nothing in it may be bigger, brighter or more detailed than anything else.",
+             "The same wall as attached image B (the plate wall already in the game), in the same colours (#4E3A40, #5E4448, seams #2C2430), steel, rivets and line weight, but quiet: only an even grid of riveted plates of two or three sizes, thin seams, rows of small rivets, a thin dark horizontal beam, a few flat rust patches spread evenly. NO diamond, NO round badge or medallion, NO symbol, emblem, lamp, sign, pipe junction or machine, nothing centred, nothing gold or bright. Each quarter of the image should look as busy as every other.",
+         ], attach=("C", "G", "B"), whole=True),
     card("BW2", "back", "ward_wall_panelled", "Back wall 2: the lacquered panels",
          "A finer wall for the shrine's own rooms: red lacquered panels with the maze pattern, brass trims.",
          BACK, "Behind about one room in seven, tiled both ways", [
