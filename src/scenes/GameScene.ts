@@ -1,5 +1,6 @@
 // The run: builds a level, steps the simulation at a fixed rate, and drives the camera, lighting and interface.
 
+import { BIOMES } from '../level/districts';
 import * as Phaser from 'phaser';
 import { BOSS, CELL, DEPTH, LOADOUT, META, REST, RUNS, STEP, VIEW_CELLS_H } from '../config';
 import { save } from '../game/save';
@@ -33,6 +34,9 @@ import { Pickups, preloadMarkArt, preloadNpcArt } from '../game/pickups';
 import { Hud } from '../ui/hud';
 import type { World } from '../game/world';
 
+/** The title screen's district picker: 1 to 5 start the run in that district. on: false hides it. */
+export const START_PICK = { on: true };
+
 type Mode = 'title' | 'play' | 'dead' | 'descend' | 'paused' | 'choose' | 'warp';
 interface Carry { hp: number; maxHp: number; edge: number; flasks: number; maxFlasks: number; shards: number; off: string | null; offTier: number; blade: string; bladeTier: number; slam: string | null; skills: (string | null)[]; skillTier: number[]; stats: Record<Stat, number>; slivers: number; knacks: string[]; kindling: number }
 
@@ -57,6 +61,9 @@ export class GameScene extends Phaser.Scene {
   private tunePanel: TunePanel | null = null;
   private tune: Tune = tuneFor('decks');
   private mode: Mode = 'title';
+  /** A district picked on the title (START_PICK), waiting for the next step; and the one new runs start in. */
+  private pickDepth: number | null = null;
+  private startDepth: number | null = null;
   private acc = 0;
   /** Frames since the scene began; the shaders are built on the fourth (render/warmup.ts). */
   private frameNo = 0;
@@ -122,6 +129,11 @@ export class GameScene extends Phaser.Scene {
         setFoeArt(!foeArtOn());
         this.w.hud.toast(foeArtOn() ? 'Drawn enemies (G for the old ones)' : 'The old enemies (G for the drawn ones)', 2);
       }
+      // on the title, 1 to 5 start the run in that district (for trying one without playing through the others)
+      if (this.mode === 'title' && START_PICK.on && /^(Digit|Numpad)[1-9]$/.test(e.code) && !e.repeat) {
+        const d = +e.code.slice(-1) - 1;
+        if (d < BIOMES.length) this.pickDepth = d;
+      }
       if (this.mode === 'warp' && this.modeT > 0.15 && e.code === 'Enter') this.minimap?.pickConfirm();
       if (this.mode === 'choose' && this.modeT > 0.12) {
         if (/^Digit[1-9]$/.test(e.code)) this.w.hud.choicePick(+e.code.slice(5) - 1);
@@ -142,7 +154,7 @@ export class GameScene extends Phaser.Scene {
     window.addEventListener('mousedown', unlock);
 
     if (params.has('autostart')) this.begin();
-    else hud.title();
+    else hud.title(START_PICK.on ? BIOMES.map(b => b.name) : []);
     // saved progress can arrive a moment after the game is up: the title shows it, and a run just begun is given its due
     save.onChange = () => { hud.refreshKept(); this.grant(); };
     (window as any).__save = save;
@@ -306,6 +318,20 @@ export class GameScene extends Phaser.Scene {
     w.hud.banner(w.level.biome.name, w.depthIndex === 0 && !w.level.rest ? 'Take up a weapon for the off-hand' : w.level.biome.line);
   }
 
+  /** Starts the run over in district `depth` (the title's 1 to 5); new runs then start there too, until the page reloads. */
+  private startAt(depth: number) {
+    const w = this.w;
+    this.pickDepth = null;
+    this.startDepth = depth;
+    this.teardown();
+    w.kills = 0;
+    w.last = null;
+    this.runTime = 0;
+    this.build(depth, this.seed, null, 'level');
+    w.hud.fade(false);
+    this.begin();
+  }
+
   private restart() {
     const w = this.w;
     this.teardown();
@@ -313,7 +339,8 @@ export class GameScene extends Phaser.Scene {
     w.last = null;
     this.runTime = 0;
     this.seed = (Math.random() * 1e9) | 0;
-    this.build(Math.max(0, Number(params.get('depth')) || 0), this.seed, null, startKind(), params.get('rest') === '2');
+    if (this.startDepth !== null) this.build(this.startDepth, this.seed, null, 'level');
+    else this.build(Math.max(0, Number(params.get('depth')) || 0), this.seed, null, startKind(), params.get('rest') === '2');
     w.hud.fade(false);
     this.begin();
   }
@@ -398,7 +425,8 @@ export class GameScene extends Phaser.Scene {
 
     // ---- mode changes
     if (this.mode === 'title') {
-      if (inp.anyKey) { inp.endStep(); this.begin(); }
+      if (this.pickDepth !== null) { inp.endStep(); this.startAt(this.pickDepth); return; }
+      else if (inp.anyKey) { inp.endStep(); this.begin(); }
     } else if (this.mode === 'play') {
       if (inp.hit('pause')) { this.mode = 'paused'; this.wipeArmed = 0; this.refreshPause(); inp.endStep(); }
       else if (p.dead && p.deadT > 1.5) {

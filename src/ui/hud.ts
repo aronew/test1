@@ -428,7 +428,8 @@ export class Hud {
     if (k) k.outerHTML = this.kept();
   }
 
-  title() {
+  /** `districts`: the names the number keys start in (none: no picker). */
+  title(districts: string[] = []) {
     this.setScreen(`<div>
       <h1>Emberwake</h1>
       <p class="sub">The keep fell in a night. Its fires did not.</p>
@@ -437,6 +438,7 @@ export class Hud {
         <div><kbd>LMB</kbd> Sword</div><div><kbd>RMB</kbd> Off-hand</div><div><kbd>F</kbd> Flask</div><div><kbd>R</kbd> Open, take</div><div><kbd>Q</kbd><kbd>E</kbd> Skills</div><div><kbd>Tab</kbd> Map</div>
       </div>
       <p class="go">Press any key</p>
+      ${districts.length ? `<p class="pick">Or start in a district: ${districts.map((n, i) => `<span><kbd>${i + 1}</kbd> ${n.replace(/^The /, '')}</span>`).join('')}</p>` : ''}
       ${this.kept()}
     </div>`, 'title');
   }
