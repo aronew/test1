@@ -642,6 +642,18 @@ function buildProps(tex: TexMap, rng: Rng) {
     slit.addColorStop(0, '#ff9a40'); slit.addColorStop(1, '#ffe6a0');
     ctx.fillStyle = slit; ctx.fillRect(61, 31, 30, 8);
   });
+  mk('npc_anvil', 106, 80, (ctx, r) => {
+    // the Temperer's anvil on its block, with a bar on it hot at one end: a prop of its own beside his drawn figure
+    // (the same shapes as in npc_smith above, moved to this canvas's corner)
+    const ink = '#0d0e14';
+    ctx.translate(-110, -118);
+    painted(ctx, c => { c.moveTo(128, 196); c.lineTo(134, 150); c.lineTo(186, 150); c.lineTo(192, 196); c.closePath(); }, 128, 150, 64, 46, [58, 46, 38], r, { edge: 0.8 });
+    painted(ctx, c => { c.moveTo(112, 128); c.lineTo(204, 128); c.lineTo(214, 136); c.lineTo(190, 140); c.lineTo(182, 152); c.lineTo(138, 152); c.lineTo(132, 140); c.lineTo(112, 136); c.closePath(); }, 112, 128, 102, 24, [92, 100, 116], r, { edge: 0.9, rim: 0.5 });
+    const hot = ctx.createLinearGradient(140, 0, 200, 0);
+    hot.addColorStop(0, '#5a5f6e'); hot.addColorStop(0.55, '#ff8a3a'); hot.addColorStop(1, '#fff0b0');
+    ctx.fillStyle = ink; ctx.fillRect(138, 119, 64, 10);
+    ctx.fillStyle = hot; ctx.fillRect(140, 121, 60, 6);
+  });
   mk('npc_tutor', 150, 230, (ctx, r) => {
     // the Old Hand: tall and thin in a long coat and a deep hood, leaning on a pole that carries a lamp
     const ink = '#0d0e14';

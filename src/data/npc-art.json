@@ -1,0 +1,14 @@
+{
+ "stoker": {
+  "file": "stoker.webp",
+  "scale": 0.5,
+  "w": 81.5,
+  "h": 110.0
+ },
+ "temperer": {
+  "file": "temperer.webp",
+  "scale": 0.5,
+  "w": 80.7,
+  "h": 104.0
+ }
+}

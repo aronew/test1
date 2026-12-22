@@ -209,6 +209,7 @@ __NAV__
       <span class="eyebrow">Start</span>
       <h2>The direction</h2>
       <p>Your choice, December 2026: station people, as now, in the Cat's style; designs first, then the motion.</p>
+      <p class="note"><strong>Picked, 22 December:</strong> the Temperer from TP0's third cell (the older, rounder smith in the patched leather hood with the brass lens) and the Stoker from SK0's fourth (the wanderer in the long cloak, the stove on a pack frame with kindling). Both are in the game as stills; the cut picks are in <code>npc-attach/T-temperer-pick.webp</code> and <code>K-stoker-pick.webp</code>. The Old Hand, OH0, is still to make.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>Keeper</th><th>What he does</th><th>Size in the game</th><th>Colours</th><th>His light</th></tr></thead>
         <tbody>

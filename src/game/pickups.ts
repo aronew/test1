@@ -14,6 +14,7 @@ import { ANCHOR, DRESS, GATE_SIZES, HATCH_OPEN, HOUSING, U, WALL_DEBRIS, basinBo
 import { DOOR_FRAMES, gateSprites, wildSprites } from '../render/wildart';
 import type { Gate } from '../level/Level';
 import markArt from '../data/mark-art.json';
+import npcArt from '../data/npc-art.json';
 import type { RGB } from '../level/districts';
 import type { World } from './world';
 
@@ -92,6 +93,27 @@ export function preloadMarkArt(scene: Phaser.Scene) {
 export const WAYSTONE = { wakeX: 3, wakeY: 2.5, sleepTint: 0x5a6478, sleepAlpha: 0.14, wakeTint: 0x7fb0ff };
 /** The rest stop's figures are painted larger than they stand. */
 const NPC_SCALE = 0.56;
+/**
+ * The keepers drawn in SOL (cut by tools/art/cut_npc_pick.py) stand in for the code drawings; drawn false brings the
+ * code drawings back. anvil: where the Temperer's anvil stands from his middle (world px, toward where he faces).
+ * unlit: drawn over the light map, as the Mark's holder is, so the room's warm lamps keep their true colours (the code
+ * drawings were dark and needed the light); tint sits them into the room, and their own glow still falls over them.
+ */
+export const NPC_ART = { drawn: true, anvil: 50, unlit: true, tint: 0xd6d8de };
+const NPC_DRAWN: Partial<Record<string, keyof typeof npcArt>> = { smith: 'temperer', stoker: 'stoker' };
+const npcLook = (kind: string): [string, number] => {
+  const a = NPC_ART.drawn ? NPC_DRAWN[kind] : undefined;
+  return a ? [`npc_art_${a}`, npcArt[a].scale] : [`npc_${kind}`, NPC_SCALE];
+};
+/** A drawn keeper over the light map (under the glow, so his own light still falls on him), tinted into the room. */
+const npcSet = (fig: Phaser.GameObjects.Image) => {
+  if (fig.texture.key.startsWith('npc_art_') && NPC_ART.unlit) fig.setDepth(DEPTH.glow - 0.5).setTint(NPC_ART.tint);
+  return fig;
+};
+/** Loads the keepers drawn in SOL. */
+export function preloadNpcArt(scene: Phaser.Scene) {
+  for (const [name, a] of Object.entries(npcArt)) scene.load.image(`npc_art_${name}`, `assets/npc/${a.file}`);
+}
 const css = (c: number) => '#' + c.toString(16).padStart(6, '0');
 /** A light's colour as a tint, at full brightness. */
 const rgbInt = (c: RGB) => { const m = Math.max(c[0], c[1], c[2], 0.01), f = (v: number) => Math.round(255 * Math.min(1, v / m)); return (f(c[0]) << 16) | (f(c[1]) << 8) | f(c[2]); };
@@ -225,11 +247,15 @@ export class Pickups {
         const sx = nearest(m.x - 3, spots) ?? m.x;
         const tx = nearest(m.x + 4, spots.filter(c => Math.abs(c - sx) >= 6)) ?? nearest(m.x + 4, spots.filter(c => Math.abs(c - sx) >= 3)) ?? sx + 3;
         for (const [kind, cx] of [['smith', sx], ['tutor', tx]] as ['smith' | 'tutor', number][]) {
-          const fig = img('npc_' + kind, cx + 0.5, y + 0.04, DEPTH.interact).setScale(NPC_SCALE);
+          const [key, s] = npcLook(kind);
+          const fig = npcSet(img(key, cx + 0.5, y + 0.04, DEPTH.interact).setScale(s).setData('s', s));
           // each faces the other across the room
           if ((kind === 'smith') === (tx < sx)) fig.setFlipX(true);
           const glow = img('glow', cx + 0.5, y - 1, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(kind === 'smith' ? 0xff9a40 : 0x8ff5dc).setScale(1.2).setAlpha(0.3);
-          this.things.push(this.thing(kind, cx + 0.5, y, [fig, glow]));
+          const imgs = [fig, glow];
+          // a drawn Temperer works at an anvil of its own, standing on the side he faces
+          if (kind === 'smith' && key !== 'npc_smith') imgs.push(img('npc_anvil', cx + 0.5 + (fig.flipX ? -1 : 1) * NPC_ART.anvil / CELL, y + 0.04, DEPTH.interact + 0.1).setScale(NPC_SCALE).setFlipX(fig.flipX));
+          this.things.push(this.thing(kind, cx + 0.5, y, imgs));
         }
       } else if (m.type === 'Merchant') {
         // an ember shrine: three boons, paid for in embers
@@ -301,7 +327,8 @@ export class Pickups {
       if (off !== undefined) {
         const x = sx + off + 0.5, y = sy + 1;
         // the furnace is on the Stoker's back, away from whoever comes in
-        const fig = img('npc_stoker', x, y + 0.04, DEPTH.interact).setScale(NPC_SCALE).setFlipX(off > 0);
+        const [key, s] = npcLook('stoker');
+        const fig = npcSet(img(key, x, y + 0.04, DEPTH.interact).setScale(s).setData('s', s).setFlipX(off > 0));
         const glow = img('glow', x, y - 1, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(KINDLE).setScale(1.3).setAlpha(0.3);
         this.things.push(this.thing('stoker', x, y, [fig, glow]));
       }
@@ -1200,22 +1227,25 @@ export class Pickups {
         t.imgs[1].setPosition(cx, cy).setAlpha(0.4 + 0.2 * Math.sin(t.t * 5));
       } else if (t.kind === 'stoker' && near) {
         // the furnace breathes on the Stoker's back
-        const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL - f * 25, hy = t.y * CELL - 53, k = 0.8 + 0.2 * Math.sin(t.t * 3.1) * Math.sin(t.t * 1.3);
-        t.imgs[0].setScale(NPC_SCALE, NPC_SCALE * (1 + 0.012 * Math.sin(t.t * 1.5)));
+        const drawn = t.imgs[0].texture.key !== 'npc_stoker', s = t.imgs[0].getData('s') as number;
+        const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL - f * (drawn ? 18 : 25), hy = t.y * CELL - (drawn ? 65 : 53), k = 0.8 + 0.2 * Math.sin(t.t * 3.1) * Math.sin(t.t * 1.3);
+        t.imgs[0].setScale(s, s * (1 + 0.012 * Math.sin(t.t * 1.5)));
         t.imgs[1].setPosition(hx, hy).setAlpha(0.34 * k);
         w.lighting.add(hx, hy, 280, KINDLE, 0.32 * k);
         if (Math.random() < 0.1) fx.ember(hx + rnd(-10, 10), hy - 30, rnd(-14, 14), -rnd(40, 110), 1, KINDLE, 1);
       }
       if (t.kind === 'smith' && near) {
         // breathing, and the bar on the anvil throwing its light
-        const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL + f * 42, hy = t.y * CELL - 43, k = 0.75 + 0.25 * Math.sin(t.t * 7) * Math.sin(t.t * 2.3);
-        t.imgs[0].setScale(NPC_SCALE, NPC_SCALE * (1 + 0.012 * Math.sin(t.t * 1.7)));
+        const s = t.imgs[0].getData('s') as number, onAnvil = t.imgs.length > 2 ? NPC_ART.anvil + 4 : 42;
+        const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL + f * onAnvil, hy = t.y * CELL - 43, k = 0.75 + 0.25 * Math.sin(t.t * 7) * Math.sin(t.t * 2.3);
+        t.imgs[0].setScale(s, s * (1 + 0.012 * Math.sin(t.t * 1.7)));
         t.imgs[1].setPosition(hx, hy).setAlpha(0.32 * k);
         w.lighting.add(hx, hy, 260, 0xff9a40, 0.34 * k);
         if (Math.random() < 0.1) fx.ember(hx + rnd(-10, 10), hy, rnd(-30, 30), -rnd(40, 130), 0.7, 0xffb060, 1.1);
       } else if (t.kind === 'tutor' && near) {
         const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL + f * 10, hy = t.y * CELL - 100, k = 0.85 + 0.15 * Math.sin(t.t * 2.1);
-        t.imgs[0].setScale(NPC_SCALE, NPC_SCALE * (1 + 0.01 * Math.sin(t.t * 1.3)));
+        const s = t.imgs[0].getData('s') as number;
+        t.imgs[0].setScale(s, s * (1 + 0.01 * Math.sin(t.t * 1.3)));
         t.imgs[1].setPosition(hx, hy).setAlpha((t.used ? 0.16 : 0.34) * k);
         w.lighting.add(hx, hy, 280, 0x8ff5dc, (t.used ? 0.14 : 0.3) * k);
         if (!t.used && Math.random() < 0.06) fx.ember(hx + rnd(-14, 14), hy + rnd(-10, 20), 0, -30, 1.1, 0x8ff5dc, 0.9);
