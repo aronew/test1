@@ -313,12 +313,35 @@ const ASH: Look = {
   motes: { colors: [0x9a8f88, 0xc8beb6, 0xff8a40], rate: 44, vx: [-16, 16], vy: [20, 70], grav: 50, life: 3, size: 0.75, alpha: 0.6 },
 };
 
+/**
+ * The shrine ward: the station's steel gone dark and warm under a red city sky, with red neon strips, paper lanterns,
+ * steam lying on the floors and embers in the air. From the creative lead's concept (docs/prompt-book/ref/
+ * area-red-shrine-concept.jpg); painted with the station's kit, washed, until it has a kit of its own.
+ */
+const WARD: Look = {
+  id: 'ward',
+  wash: '#3c2c2c', washAmt: 0.62, tone: '#fff0e8',
+  walls: [0.4, 0.14, 0.16, 0.1, 0.2], lattice: 0.32,
+  bays: { obs: 0.2, ports: 0.12, port: 0.14, open: 0.26, deep: 0.1, cooling: 0.06, shaft: 0.12 }, bayRate: 1.1,
+  strip: [1.0, 0.34, 0.28], caged: [1.0, 0.84, 0.56], cagedShare: 0.55,
+  farLight: [1.0, 0.55, 0.42], sky: [0.7, 0.38, 0.34], ambient: [0.56, 0.44, 0.44],
+  far: 'far', scenes: ['transfer-span', 'tank-farm', 'pipe-mains'], backWash: '#b8503e', backAmt: 0.7, backTone: '#ffe2d4',
+  fog: [0xe07a5c, 0xe8c4a0], fogAlpha: 1.1,
+  motes: { colors: [0xff8a5a, 0xffc890, 0xd8b0a4], rate: 34, vx: [-12, 12], vy: [-30, 6], grav: -24, life: 3.6, size: 0.55, alpha: 0.6 },
+  air: {
+    mist: { color: 0xe8c6a8, alpha: 0.24, share: 0.5, height: 1.8 },
+    shafts: { color: 0xff8466, alpha: 0.6, share: 0.4, dust: 5 },
+  },
+  gates: { dir: 'assets/places/decks/kit', sideDoorShare: 0.5 },
+};
+
 /** One generator style and one look per depth. After the last the run loops, with harder foes. */
 export const BIOMES: Biome[] = [
   { theme: 'keep', size: 'short', name: 'The Transfer Decks', line: 'Bays, shafts and sealed doors', look: DECKS },
   { theme: 'ramparts', size: 'short', name: 'The Windward Heath', line: 'Open ground and broken walls under a low sun', look: HEATH },
   { theme: 'warren', size: 'short', name: 'The Glimmer Hollows', line: 'Tight caves, cold stone, and things that glow', look: HOLLOW },
   { theme: 'galleries', size: 'normal', name: 'The Drowned Fen', line: 'Mud, mist and hanging moss, and no end to it', look: FEN },
+  { theme: 'keep', size: 'normal', name: 'The Vermilion Ward', line: 'Catwalks under a red sky, lanterns, steam, and a sealed gate', look: WARD },
 ];
 export const biomeOf = (depth: number) => BIOMES[depth % BIOMES.length];
 export const BOSS_LOOK = ASH;

@@ -30,6 +30,12 @@ Their second book is [`keeper-motion-book.html`](keeper-motion-book.html): a mod
 Temperer's anvil, and five moves each (idle, work, greeting, talking, and the moment the hero takes the offer), 19 cards
 in all. Its cards are in `tools/book/keeper_book_data.py`; build it with `python3 tools/book/build_keeper_book.py`.
 
+The fifth district, the Vermilion Ward, has a kit book, [`ward-kit-book.html`](ward-kit-book.html), written from the creative
+lead's concept (`ref/area-red-shrine-concept.jpg`): the red city in four view layers, the back of a room, the shrine gate
+as the way out, lanterns and neon, set dressing, catwalks, ladder, spikes and breakables, 10 cards in all. Its cards are
+in `tools/book/ward_book_data.py`; build it with `python3 tools/book/build_ward_book.py`. Until they come back the ward
+is painted with the station's kit, washed red (`WARD` in `src/level/districts.ts`); `?depth=4` starts there.
+
 ## How to use a page
 
 1. Attach two style anchors: the tileset preview and one preview from the window or parallax kit.
