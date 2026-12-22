@@ -22,6 +22,8 @@ interface Thing {
   x: number; y: number; // centre, floor line (cells)
   used: boolean;
   imgs: Phaser.GameObjects.Image[];
+  /** A Mark's name over it, and the stats it offers. */
+  tags?: Phaser.GameObjects.Text[];
   /** The piece of gear lying here (an id in GEAR) and its tier. */
   weapon: string | null;
   tier: number;
@@ -76,6 +78,10 @@ const KINDLE = 0xa8d0ff;
  * ones can be travelled to, and using one opens the map to choose which. `sleepTint`/`sleepAlpha`: the slot light of a
  * sleeping one. (Before: every waystone worked from the start, and using one went to the next in the level's list.)
  */
+/** A Mark names itself from a distance: its name fades in from `showAt` cells away and is clear by `fullAt`, and it
+ *  can be taken from `reach` (the other fixtures: 1.7). */
+export const MARK_TAG = { showAt: 8, fullAt: 4.5, reach: 2.6, lift: 1.85 };
+
 export const WAYSTONE = { wakeX: 3, wakeY: 2.5, sleepTint: 0x5a6478, sleepAlpha: 0.14, wakeTint: 0x7fb0ff };
 /** The rest stop's figures are painted larger than they stand. */
 const NPC_SCALE = 0.56;
@@ -348,12 +354,12 @@ export class Pickups {
   }
 
   /** What the map shows: exits, waystones, chests not yet opened, gear left lying, and the people of a rest stop. */
-  mapMarks(): { x: number; y: number; kind: 'door' | 'tele' | 'teleAsleep' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' }[] {
-    const out: { x: number; y: number; kind: 'door' | 'tele' | 'teleAsleep' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' }[] = [];
+  mapMarks(): { x: number; y: number; kind: 'door' | 'tele' | 'teleAsleep' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' | 'mark' }[] {
+    const out: { x: number; y: number; kind: 'door' | 'tele' | 'teleAsleep' | 'chest' | 'gear' | 'shop' | 'npc' | 'gate' | 'mark' }[] = [];
     for (const t of this.things) {
       if (t.used) continue;
       const k = t.kind === 'door' ? 'door' : t.kind === 'tele' ? 'tele' : t.kind === 'chest' ? 'chest' : (t.kind === 'pedestal' || t.kind === 'loot') && t.weapon ? 'gear'
-        : t.kind === 'shop' ? 'shop' : t.kind === 'smith' || t.kind === 'tutor' || t.kind === 'stoker' || t.kind === 'fountain' ? 'npc' : t.kind === 'gate' ? 'gate' : null;
+        : t.kind === 'shop' ? 'shop' : t.kind === 'smith' || t.kind === 'tutor' || t.kind === 'stoker' || t.kind === 'fountain' ? 'npc' : t.kind === 'gate' ? 'gate' : t.kind === 'mark' ? 'mark' : null;
       if (k) out.push({ x: t.x, y: t.y, kind: k === 'tele' && !this.woken.has(t) ? 'teleAsleep' : k });
     }
     return out;
@@ -377,10 +383,19 @@ export class Pickups {
   /** A Mark: a plate that hangs in the air, ringed by a light for each stat it offers. */
   private addMark(x: number, y: number, offer: Stat[]) {
     const scene = this.w.scene;
-    const imgs = [scene.add.image(x * CELL, (y - 1.4) * CELL, 'mark').setDepth(DEPTH.emissive - 0.5).setScale(offer.length > 2 ? 0.8 : 0.66)];
-    for (const s of offer) imgs.push(scene.add.image(x * CELL, (y - 1.4) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(STAT[s].color).setScale(0.26).setAlpha(0));
+    const imgs = [scene.add.image(x * CELL, (y - MARK_TAG.lift) * CELL, 'mark').setDepth(DEPTH.emissive - 0.5).setScale(offer.length > 2 ? 0.62 : 0.5)];
+    for (const s of offer) imgs.push(scene.add.image(x * CELL, (y - MARK_TAG.lift) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(STAT[s].color).setScale(0.26).setAlpha(0));
+    // it burns over an iron brazier standing on the floor, so it reads as something there to take
+    imgs.push(scene.add.image(x * CELL, y * CELL, 'mark_brazier').setOrigin(0.5, 1).setDepth(DEPTH.emissive - 0.6).setScale(offer.length > 2 ? 0.72 : 0.62));
+    imgs.push(scene.add.image(x * CELL, (y - 0.95) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55, 0.3).setAlpha(0.5));
     const t = this.thing('mark', x, y, imgs);
     t.offer = offer.slice();
+    const font = { fontFamily: 'Cinzel, Georgia, serif', stroke: '#06070b', align: 'center' };
+    t.tags = [
+      scene.add.text(x * CELL, (y - 2.55) * CELL, offer.length > 2 ? 'A MARK' : 'A SPLIT MARK', { ...font, fontSize: '17px', fontStyle: '700', color: '#ffe2a0', strokeThickness: 4 }),
+      scene.add.text(x * CELL, (y - 2.2) * CELL, `+1 to ${offer.map(s => STAT[s].name).join(offer.length > 2 ? ', ' : ' or ').replace(/, ([^,]*)$/, ' or $1')}: you choose`, { ...font, fontSize: '12px', fontStyle: '500', color: '#e9e2d2', strokeThickness: 3 }),
+    ];
+    for (const g of t.tags) g.setOrigin(0.5, 1).setDepth(DEPTH.emissive).setAlpha(0).setResolution(2);
     this.things.push(t);
     return t;
   }
@@ -639,6 +654,7 @@ export class Pickups {
       this.onMark?.(t.offer, (s, hp) => {
         t.used = true;
         for (const i of t.imgs) i.destroy();
+        for (const g of t.tags ?? []) g.destroy();
         t.imgs.length = 0;
         const c = STAT[s].color;
         fx.ring(px, py - 20, 170, c, 0.5, 0.9);
@@ -1083,7 +1099,7 @@ export class Pickups {
 
     // fixtures in reach
     this.denyT -= dt;
-    let best: Thing | null = null, bestD = 1.7;
+    let best: Thing | null = null, bestD = Infinity;
     for (const t of this.things) {
       if (t.used || p.dead) continue;
       if (t.kind === 'sliver') {
@@ -1104,7 +1120,7 @@ export class Pickups {
         continue;
       }
       const d = Math.abs(t.x - b.x) + Math.abs(t.y - b.y) * 0.6;
-      if (d < bestD && Math.abs(t.y - b.y) < 1.6) { bestD = d; best = t; }
+      if (d < (t.kind === 'mark' ? MARK_TAG.reach : 1.7) && d < bestD && Math.abs(t.y - b.y) < 1.6) { bestD = d; best = t; }
     }
     if (best) {
       const text = this.label(best);
@@ -1140,7 +1156,7 @@ export class Pickups {
       }
       if (t.kind === 'mark' && !t.used && near) {
         // the plate turns slowly; a light for each stat it offers circles it
-        const cx = t.x * CELL, cy = (t.y - 1.4 + Math.sin(t.t * 1.8) * 0.09) * CELL, n = t.offer.length;
+        const cx = t.x * CELL, cy = (t.y - MARK_TAG.lift + Math.sin(t.t * 1.8) * 0.09) * CELL, n = t.offer.length;
         t.imgs[0].setPosition(cx, cy).setRotation(Math.sin(t.t * 0.9) * 0.1);
         for (let i = 0; i < n; i++) {
           const a = t.t * 1.7 + (i / n) * TAU;
@@ -1148,6 +1164,14 @@ export class Pickups {
           if (Math.random() < 0.1) fx.ember(cx + Math.cos(a) * 40, cy + Math.sin(a) * 17, 0, -30, 0.7, STAT[t.offer[i]].color, 1.1);
         }
         w.lighting.add(cx, cy, 230, n > 2 ? 0xffe8c8 : STAT[t.offer[Math.floor(t.t * 0.8) % n]].color, 0.3);
+        // the brazier's coals breathe, and flames in its stats' colours lick up toward the Mark
+        const by = (t.y - 0.95) * CELL, now = STAT[t.offer[Math.floor(t.t * 1.3) % n]].color;
+        t.imgs[n + 2].setTint(now).setAlpha(0.45 + 0.15 * Math.sin(t.t * 5.3));
+        for (let e = 0; e < 2; e++) if (Math.random() < 0.6) fx.ember(cx + rnd(-20, 20), by, rnd(-12, 12), -rnd(70, 160), 0.7, STAT[t.offer[Math.floor(Math.random() * n)]].color, 2.1);
+        w.lighting.add(cx, by, 200, now, 0.35);
+        // its name, clearer the closer he comes
+        const dist = Math.hypot(t.x - b.x, (t.y - b.y) * 1.4), k = Math.min(1, Math.max(0, (MARK_TAG.showAt - dist) / (MARK_TAG.showAt - MARK_TAG.fullAt)));
+        t.tags?.forEach((g, i) => g.setPosition(cx, cy - 40 + i * 16).setAlpha(k * (i ? 0.85 : 1)));
       } else if (t.kind === 'sliver' && !t.used && near) {
         const cx = t.x * CELL, cy = (t.y - 0.8 + Math.sin(t.t * 2.6) * 0.08) * CELL, c = STAT[STATS[Math.floor(t.t * 1.5) % 3]].color;
         t.imgs[0].setPosition(cx, cy).setRotation(t.t * 1.2);
@@ -1248,7 +1272,7 @@ export class Pickups {
   }
 
   destroy() {
-    for (const t of this.things) { t.imgs.forEach(i => i.destroy()); t.icon?.destroy(); t.halo?.destroy(); }
+    for (const t of this.things) { t.imgs.forEach(i => i.destroy()); t.tags?.forEach(g => g.destroy()); t.icon?.destroy(); t.halo?.destroy(); }
     for (const s of this.slides) s.imgs.forEach(i => i.destroy());
     for (const i of this.wrecks) i.destroy();
     for (const s of this.shards) s.img.destroy();

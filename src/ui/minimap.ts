@@ -11,7 +11,7 @@ export const MAP = { reveal: 7, px: 4, w: 232, h: 150 };
 const COL = {
   air: [26, 30, 40, 235], wall: [118, 128, 146, 255], ledge: [160, 168, 184, 255], ladder: [196, 160, 96, 255],
 };
-const MARK: Record<string, string> = { door: '#ffb060', tele: '#9ad8ff', teleAsleep: '#56687c', chest: '#ffd27a', gear: '#ffe2a8', shop: '#ffd27a', npc: '#b6f0c0', gate: '#d06a5a' };
+const MARK: Record<string, string> = { door: '#ffb060', tele: '#9ad8ff', teleAsleep: '#56687c', chest: '#ffd27a', gear: '#ffe2a8', shop: '#ffd27a', npc: '#b6f0c0', gate: '#d06a5a', mark: '#fff0b8' };
 
 export class Minimap {
   private seen: Uint8Array;
@@ -67,7 +67,7 @@ export class Minimap {
   private setLegend() {
     this.legend.innerHTML = this.picking
       ? '<kbd>A</kbd><kbd>D</kbd> or arrows: choose <kbd>R</kbd> or <kbd>Space</kbd>: travel <kbd>Esc</kbd>: stay'
-      : '<span style="--c:#ffb060">The way down</span><span style="--c:#9ad8ff">Waystone</span><span style="--c:#56687c">Asleep</span><span style="--c:#ffd27a">Chest or wares</span><span style="--c:#ffe2a8">Gear</span><kbd>Tab</kbd>';
+      : '<span style="--c:#ffb060">The way down</span><span style="--c:#9ad8ff">Waystone</span><span style="--c:#56687c">Asleep</span><span style="--c:#ffd27a">Chest or wares</span><span style="--c:#ffe2a8">Gear</span><span style="--c:#fff0b8">Mark (a stat)</span><kbd>Tab</kbd>';
     this.title.textContent = this.picking ? 'Choose a waystone' : '';
     this.full.classList.toggle('picking', !!this.picking);
   }
@@ -157,6 +157,12 @@ export class Minimap {
       ctx.fillStyle = MARK[m.kind];
       if (m.kind === 'door') { ctx.fillRect(x - r, y - r * 1.3, r * 2, r * 2.4); }
       else if (m.kind === 'tele' || m.kind === 'teleAsleep') { ctx.beginPath(); ctx.moveTo(x, y - r * 1.4); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.4); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); }
+      else if (m.kind === 'mark') {
+        // a Mark: a little four-pointed star, so it stands out from the round marks
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, q = i % 2 ? r * 0.45 : r * 1.5; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+        ctx.closePath(); ctx.fill();
+      }
       else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
     }
   }

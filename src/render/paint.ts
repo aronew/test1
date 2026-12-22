@@ -722,14 +722,47 @@ function buildProps(tex: TexMap, rng: Rng) {
     ctx.restore();
   });
   mk('mark', 72, 88, ctx => {
-    // a Mark: a stamped plate, long as a hand, with three notches cut down its face
-    const plate = (inset: number) => { ctx.beginPath(); ctx.moveTo(36, 4 + inset); ctx.lineTo(62 - inset, 20 + inset * 0.5); ctx.lineTo(62 - inset, 66 - inset * 0.5); ctx.lineTo(36, 84 - inset); ctx.lineTo(10 + inset, 66 - inset * 0.5); ctx.lineTo(10 + inset, 20 + inset * 0.5); ctx.closePath(); ctx.fill(); };
-    ctx.fillStyle = '#0d0e14'; plate(0);
-    const g = ctx.createLinearGradient(10, 4, 62, 84);
-    g.addColorStop(0, '#fff6e0'); g.addColorStop(0.5, '#d9c7a0'); g.addColorStop(1, '#8a7758');
-    ctx.fillStyle = g; plate(4);
-    ctx.fillStyle = 'rgba(20,16,12,0.82)';
-    for (const y of [26, 40, 54]) { ctx.beginPath(); ctx.moveTo(24, y); ctx.lineTo(36, y + 8); ctx.lineTo(48, y); ctx.lineTo(48, y + 4); ctx.lineTo(36, y + 12); ctx.lineTo(24, y + 4); ctx.closePath(); ctx.fill(); }
+    // a Mark: an ember crystal, a tall faceted stone lit white-gold from within (it used to be a stamped plate,
+    // which read as a shield)
+    ctx.lineJoin = 'round';
+    const gem = (i: number) => { ctx.beginPath(); ctx.moveTo(36, 3 + i); ctx.lineTo(58 - i, 34); ctx.lineTo(46 - i * 0.5, 82 - i); ctx.lineTo(26 + i * 0.5, 82 - i); ctx.lineTo(14 + i, 34); ctx.closePath(); ctx.fill(); };
+    ctx.fillStyle = '#0d0e14'; gem(0);
+    const g = ctx.createLinearGradient(14, 3, 58, 82);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#fff0c0'); g.addColorStop(0.75, '#ffb24a'); g.addColorStop(1, '#c4561e');
+    ctx.fillStyle = g; gem(4);
+    // the facets
+    ctx.strokeStyle = 'rgba(120,60,20,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(36, 8); ctx.lineTo(30, 36); ctx.lineTo(36, 78); ctx.moveTo(36, 8); ctx.lineTo(43, 36); ctx.lineTo(36, 78); ctx.moveTo(18, 35); ctx.lineTo(30, 36); ctx.lineTo(43, 36); ctx.lineTo(54, 35); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.moveTo(34, 12); ctx.lineTo(29, 33); ctx.lineTo(22, 34); ctx.closePath(); ctx.fill();
+  });
+  mk('mark_brazier', 96, 76, ctx => {
+    // the iron brazier a Mark burns over: a riveted bowl of live coals on three splayed legs, with two horns at the rim
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#0d0e14'; ctx.lineWidth = 8;
+    for (const [x0, x1] of [[30, 16], [48, 48], [66, 80]]) { ctx.beginPath(); ctx.moveTo(x0, 44); ctx.lineTo(x1, 72); ctx.stroke(); }
+    ctx.strokeStyle = '#3b3f48'; ctx.lineWidth = 3.5;
+    for (const [x0, x1] of [[30, 16], [48, 48], [66, 80]]) { ctx.beginPath(); ctx.moveTo(x0, 44); ctx.lineTo(x1, 71); ctx.stroke(); }
+    ctx.fillStyle = '#0d0e14'; ctx.fillRect(10, 68, 14, 6); ctx.fillRect(41, 68, 14, 6); ctx.fillRect(72, 68, 14, 6);
+    // the bowl
+    const bowl = (i: number) => { ctx.beginPath(); ctx.moveTo(6 + i, 22 + i * 0.4); ctx.lineTo(90 - i, 22 + i * 0.4); ctx.quadraticCurveTo(84 - i, 52 - i, 48, 54 - i); ctx.quadraticCurveTo(12 + i, 52 - i, 6 + i, 22 + i * 0.4); ctx.closePath(); ctx.fill(); };
+    ctx.fillStyle = '#0d0e14'; bowl(0);
+    const g = ctx.createLinearGradient(0, 22, 0, 54);
+    g.addColorStop(0, '#5a5f6b'); g.addColorStop(0.45, '#33363e'); g.addColorStop(1, '#1c1e24');
+    ctx.fillStyle = g; bowl(3.5);
+    // a band of rivets, and the horns at either end of the rim
+    ctx.fillStyle = '#b08a4a';
+    for (let x = 18; x <= 78; x += 12) { ctx.beginPath(); ctx.arc(x, 34, 2.2, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = '#0d0e14'; ctx.lineWidth = 7;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(48 + s * 40, 22); ctx.quadraticCurveTo(48 + s * 46, 12, 48 + s * 40, 4); ctx.stroke(); }
+    ctx.strokeStyle = '#4a4e58'; ctx.lineWidth = 3;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(48 + s * 40, 22); ctx.quadraticCurveTo(48 + s * 46, 12, 48 + s * 40, 5); ctx.stroke(); }
+    // the coals heaped in it, lit from within
+    ctx.fillStyle = '#0d0e14'; ctx.fillRect(6, 17, 84, 7);
+    const c = ctx.createLinearGradient(0, 10, 0, 24);
+    c.addColorStop(0, '#fff2c8'); c.addColorStop(0.5, '#ffb050'); c.addColorStop(1, '#a8401c');
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.moveTo(10, 21); ctx.quadraticCurveTo(20, 10, 32, 15); ctx.quadraticCurveTo(42, 7, 54, 13); ctx.quadraticCurveTo(68, 8, 76, 15); ctx.quadraticCurveTo(84, 13, 86, 21); ctx.closePath(); ctx.fill();
   });
   mk('sliver', 40, 40, ctx => {
     // a chip broken off a Mark
