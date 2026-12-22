@@ -41,8 +41,10 @@ GROUPS = [
      "Everything he does without a weapon: the idle, the walk, the run, starting, stopping and turning, the jump, the air jump and dash, landings, the roll, the ladder and the ledge, getting hurt, death and the flask."),
     ("swords", "Prompts · The stand-in blade", "Strikes",
      "One set of strikes for every sword. He holds a flat green stand-in bar; the game measures it in each frame and puts whichever sword he has in its place, in front of or behind him as drawn. Each strike starts from the last one's settle, so the string flows."),
-    ("offhand", "Prompts · From the waist up", "Bow, gun, sigil and shield",
-     "He keeps moving while he aims, as the game plays now: these are drawn from the waist up and laid over his walk, run or jump. The game turns each one to the aim."),
+    ("armed", "Prompts · The whole of him, armed", "Gun, bow and shield on the move",
+     "The whole of him in every frame, never cut at the waist: standing, walking, running and in the air, each with its own legs traced from his walk, run and jump, so he never looks stitched together. Start with the rebuilt gun: W4, then H29 and H30."),
+    ("offhand", "Prompts · From the waist up (being replaced)", "Bow, gun, sigil and shield",
+     "The first off-hand sheets, drawn from the waist up and laid over his legs. The game uses them until the whole-body cards above replace them; the whole-body ones attach them for the poses. H27, the sigil, is drawn whole and stays."),
     ("weapons", "Prompts · The arms", "The weapons",
      "Every weapon as a flat image, once. They appear in his hand only while he uses them, and each also serves as its pickup and icon."),
     ("fx", "Prompts · Effects", "Trails and ember-light",
@@ -286,7 +288,7 @@ __TABLE__
       <h2>How to use this book</h2>
       <div class="pilot">
         <strong>Start with H1, then H2, then H3, H6 and H17.</strong>
-        <p>H1 turns your design into his game view at the game's size: approve it first, since every other card attaches it. H2 locks how he moves. Then the idle and the run (H3, H6), which are on screen most, and strike 1 (H17) as the pilot for the stand-in blade: if it reads, the other strikes follow from it. Make the weapon sheets W1 to W3 before the off-hand cards, which attach them. The rest in any order.</p>
+        <p>H1 turns your design into his game view at the game's size: approve it first, since every other card attaches it. H2 locks how he moves. Then the idle and the run (H3, H6), which are on screen most, and strike 1 (H17) as the pilot for the stand-in blade: if it reads, the other strikes follow from it. Make the weapon sheets W1 to W3 before the off-hand cards, which attach them. For the whole-body gun, bow and shield: W4 (the rebuilt gun) first, then H29 and H30 as the pilot; if they read, the rest follow. The rest in any order.</p>
       </div>
       <ol class="steps">
         <li><div><strong>Attach the images each card lists</strong>: A is in <code>docs/prompt-book/hero-attach/</code>, with each approved sheet the card names.</div></li>

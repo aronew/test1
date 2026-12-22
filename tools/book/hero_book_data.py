@@ -79,6 +79,18 @@ WHO = {
             _NEVER,
         ],
     },
+    "armed": {
+        "place": "The point between his feet when standing is at x = 256, y = 430 in every cell, and his soles rest on that line; his body stays centred on x = 256. Running and walking show as the legs and body moving in place, never as the body travelling across the cell. In the air keep the same place as if the ground were still there",
+        "text": [
+            "THE CHARACTER: THE CAT, THE WHOLE OF HIM, ARMED (match attached image A for his whole design, his view and his stance; when the approved model sheet H1 is attached, match it exactly)",
+        ] + _BODY + [
+            "- THE WHOLE OF HIM in every frame: head, robe, arms, legs, feet and tail, one drawing, never cut at the waist. Where the card attaches a movement sheet of his (the walk H5, the run H6 or the jump H8), his legs, feet, hips, robe hem and tail in each frame match that sheet's frame of the same number exactly, as if it were traced: only his arms, shoulders, head and the weapon change.",
+            "- THE WEAPON the card names is held in his FAR paw, the arm extended forward past his body so it reads against the background. Draw it exactly as the attached weapon sheet draws it, at the same size in every frame (the card gives its length). Nothing else in his paws.",
+            "- THE AIM DOT: in every frame, one small pure magenta #FF00FF dot, 8 px across, floating in empty space 6 px in front of the weapon's business end (the gun's muzzle, the arrow's tip, the middle of the shield's face), touching nothing. The game measures where it is and removes it; use that magenta nowhere else.",
+            "- No muzzle flash, smoke, light trail or impact: the game adds them.",
+            _NEVER,
+        ],
+    },
     "weapon": {
         "place": "",
         "text": [
@@ -703,6 +715,109 @@ CARDS += [
              ]), ticks=60),
 ]
 
+# ---- The off-hand, the whole of him ------------------------------------------------------------
+GUNARM = "He holds the Emberlock (attached W4, 120 px long, always that size) in his FAR paw only, like a duelist: the far arm locked straight out from the shoulder along the aim, the gun a whole arm's length in front of his chest, the near paw clenched at his side or on his hip"
+CARDS += [
+    card("H29", "armed", "armed", "cat_gun_stand", "Gun, standing: the shot, level, up and down",
+         "The whole of him, feet planted, firing the rebuilt Emberlock: a heavy kick that rocks his whole body, then the shot aimed 45 degrees up and down (the game uses the nearest of the three). Replaces H26 when he stands.",
+         SIXTEEN, [H1, H2, "A", "Your approved W4"], frames(
+             "TASK: the Cat firing his gun standing, three-quarter side view facing right, the whole of him. " + GUNARM + ". The gun is heavy and the shot is violent: the kick throws the gun up, rocks his shoulders and head back, and pushes his weight onto the back foot for a moment, the robe and tail jolting; then he brings it back down with control. His feet stay planted. Frames 1 to 8: the level shot. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
+             [
+                 (2, "Level: the gun swinging up from his side, the shoulders turning side-on, the stance widening."),
+                 (1, "Level: aimed: the arm locked straight out at shoulder height, the gun at its end, chin down along the arm, eyes narrowed."),
+                 (2, "Level: the shot: the gun kicking up hard (the barrels 30 degrees up), the shoulder and head thrown back, the weight onto the back foot, the robe jolting (stretch)."),
+                 (3, "Level: the recoil at its peak, the elbow only a little bent, the tail flicking."),
+                 (3, "Level: the arm coming back down, the weight returning forward."),
+                 (4, "Level: aimed level again, steady, the robe settling."),
+                 (4, "Level: lowering the arm half way."),
+                 (5, "Level: the gun hanging at his side, its weight pulling the arm straight."),
+                 (2, "Up: aimed 45 degrees up, the arm locked along the aim, the head tipped up."),
+                 (3, "Up: the shot, the gun kicking back and up, the shoulders rocking back."),
+                 (3, "Up: the recoil, the weight on the back foot."),
+                 (4, "Up: back on aim."),
+                 (2, "Down: aimed 45 degrees down, the arm locked along the aim, the head tipped down, the knees bent."),
+                 (3, "Down: the shot, the gun kicking up and back toward level."),
+                 (3, "Down: the recoil."),
+                 (4, "Down: back on aim."),
+             ]), ticks=48, pilot=True),
+    card("H30", "armed", "armed", "cat_gun_run", "Gun, running: aimed level (loop)",
+         "Run-and-gun: his sprint from H6, legs traced frame for frame, with the gun held out level and steady at arm's length while everything else pumps. The game adds the shot's flash and jolts his whole body for the kick.",
+         SIXTEEN, [H1, H2, "A", "Your approved W4", "Your approved H6"], frames(
+             "TASK: the Cat running with his gun aimed straight ahead, a seamless loop of two strides, three-quarter side view facing right, the whole of him. His legs, feet, hips, robe hem and tail in each frame are exactly the attached run sheet H6's frame of the same number. " + GUNARM + ", held LEVEL and dead steady through the whole loop: the gun stays at the same height and angle while his body bobs under it, the shoulder absorbing the bounce. The near arm pumps as in H6. The torso leans forward a little less than in H6, the head steady and looking down the barrel.",
+             [(2, "H6 frame %d's legs; the gun level and steady." % i) for i in range(1, 17)]), ticks=32, pilot=True),
+    card("H31", "armed", "armed", "cat_gun_run_up_down", "Gun, running: aimed up and down (loops)",
+         "The same run-and-gun aimed 45 degrees up (frames 1 to 8) and 45 degrees down (9 to 16), each a loop of two strides in eight drawings, the legs traced from every other frame of H6.",
+         SIXTEEN, [H1, H2, "A", "Your approved W4", "Your approved H6", "Your approved H30"], frames(
+             "TASK: the Cat running with his gun aimed 45 degrees up, then 45 degrees down, three-quarter side view facing right, the whole of him, matching the attached H30 in everything but the aim. Frames 1 to 8 are one loop aimed UP, frames 9 to 16 one loop aimed DOWN. In each, the legs, feet, hips, robe hem and tail are H6's odd frames in turn (H6 frames 1, 3, 5, 7, 9, 11, 13 and 15). " + GUNARM + ", the arm and gun locked on the 45-degree line through the whole loop, the head tipped to follow the aim.",
+             [(4, "Up: H6 frame %d's legs; the gun aimed 45 degrees up, steady." % (2 * i - 1)) for i in range(1, 9)]
+             + [(4, "Down: H6 frame %d's legs; the gun aimed 45 degrees down, steady." % (2 * i - 1)) for i in range(1, 9)]), ticks=64),
+    card("H32", "armed", "armed", "cat_gun_air", "Gun, in the air: level, up and down",
+         "Shooting in the air: rising, at the top, falling and falling fast, each aimed level (row 1), 45 degrees up (row 2) and 45 degrees down (row 3). The legs and robe follow the jump H8.",
+         TWELVE, [H1, H2, "A", "Your approved W4", "Your approved H8"], frames(
+             "TASK: the Cat in the air with his gun, three-quarter side view facing right, the whole of him. Row 1 (frames 1 to 4) aimed level, row 2 (5 to 8) aimed 45 degrees up, row 3 (9 to 12) aimed 45 degrees down. In each row: rising (the legs, robe and tail of H8 frame 5), the top (H8 frame 8), falling (H8 frame 11) and falling fast (H8 frame 12). " + GUNARM + ", locked on the aim in every frame while the body and robe move.",
+             [(4, "%s: %s, the gun %s." % (aim, part, line)) for aim, line in (("Level", "aimed straight ahead"), ("Up", "aimed 45 degrees up"), ("Down", "aimed 45 degrees down"))
+              for part in ("rising, as H8 frame 5", "the top, as H8 frame 8", "falling, as H8 frame 11", "falling fast, as H8 frame 12")]), ticks=48),
+    card("H33", "armed", "armed", "cat_bow_stand", "Bow, standing: draw, hold, loose; aimed up and down",
+         "The whole of him, feet planted, with the Thornbow: raise and draw, hold at full draw, loose; then the full draw and the loose aimed 45 degrees up and down. Replaces H24 and H25 when he stands.",
+         SIXTEEN, [H1, H2, "A", "Your approved W2", "Your approved H24"], frames(
+             "TASK: the Cat shooting his bow standing, three-quarter side view facing right, the whole of him, his feet planted in a wide archer's stance. The bow is the Thornbow of the attached W2, held upright in his far paw at arm's length; his near paw draws the string to his cheek. The arrow is drawn on the string and leaves it on the loose. The poses of the upper body follow the attached H24, now with the whole body behind them: the hips turned side-on, the weight settling as he draws. Frames 1 to 4: raising and drawing. Frames 5 to 8: holding at full draw (a loop). Frames 9 to 10: the loose and recoil. Frames 11 to 13: full draw, loose and recoil aimed 45 degrees up. Frames 14 to 16: the same aimed 45 degrees down.",
+             [
+                 (5, "The bow coming up in his far paw, the stance widening, the near paw reaching for the string."),
+                 (8, "Drawing: half way, the near elbow rising, the hips turning side-on."),
+                 (8, "Drawing: nearly full, the near paw at his mouth."),
+                 (8, "Full draw: the near paw at his cheek, the bow bent, the whole body still and braced (the clearest silhouette on the sheet)."),
+                 (6, "Holding: a faint tremor in the bow arm, the robe stirring."),
+                 (6, "Holding: the tremor the other way."),
+                 (6, "Holding: the tail swaying behind."),
+                 (6, "Holding, leading back into frame 5."),
+                 (2, "The loose: the near paw flying open and back past the head, the string snapping forward, the arrow gone, the bow kicking."),
+                 (6, "Recoil and lowering: the arms relaxing, the bow coming down."),
+                 (6, "Up: full draw aimed 45 degrees up, the body leaning back a little."),
+                 (2, "Up: the loose."),
+                 (6, "Up: the recoil."),
+                 (6, "Down: full draw aimed 45 degrees down, the knees bent, the head tipped down."),
+                 (2, "Down: the loose."),
+                 (6, "Down: the recoil."),
+             ]), ticks=89),
+    card("H34", "armed", "armed", "cat_bow_walk", "Bow, walking: draw, held at full draw, loose",
+         "He walks at half speed while he draws: the walk H5, legs traced, with the bow coming up and drawn in the first step, held at full draw for two steps, and loosed mid-stride.",
+         SIXTEEN, [H1, H2, "A", "Your approved W2", "Your approved H5", "Your approved H33"], frames(
+             "TASK: the Cat walking with his bow, three-quarter side view facing right, the whole of him, the upper body matching the attached H33. His legs, feet, hips, robe hem and tail in each frame are the attached walk H5's frames as each line says. The bow is the Thornbow, held at arm's length in his far paw and steady while he walks: the body bobs under it. Frames 1 to 4: drawing as he takes a step. Frames 5 to 12: a loop of two steps at full draw. Frames 13 to 16: the loose mid-stride and the recoil.",
+             [(4, "H5 frame %d's legs; %s." % (f, w)) for f, w in ((1, "the bow coming up, the near paw on the string"), (5, "drawing half way"), (9, "nearly full"), (13, "full draw"))]
+             + [(6, "H5 frame %d's legs; held at full draw, steady." % f) for f in (1, 3, 5, 7, 9, 11, 13, 15)]
+             + [(3, "H5 frame 1's legs; the loose, the near paw flying back, the arrow gone."), (4, "H5 frame 3's legs; the recoil."), (5, "H5 frame 5's legs; lowering the bow."), (6, "H5 frame 7's legs; the bow at his side.")]), ticks=82),
+    card("H35", "armed", "armed", "cat_bow_walk_up_down_air", "Bow, walking aimed up and down; and in the air",
+         "Frames 1 to 4 walking at full draw aimed up, 5 to 8 aimed down; frames 9 to 16 in the air: full draw and loose at each of level, up and down, rising and falling.",
+         SIXTEEN, [H1, H2, "A", "Your approved W2", "Your approved H5", "Your approved H8", "Your approved H34"], frames(
+             "TASK: the Cat with his bow, three-quarter side view facing right, the whole of him, matching the attached H34. Frames 1 to 4: walking at full draw aimed 45 degrees UP, the legs of H5 frames 1, 5, 9 and 13. Frames 5 to 8: the same aimed 45 degrees DOWN. Frames 9 to 16: in the air, the legs, robe and tail of the jump H8 as each line says.",
+             [(6, "Walking, aimed up: H5 frame %d's legs." % f) for f in (1, 5, 9, 13)]
+             + [(6, "Walking, aimed down: H5 frame %d's legs." % f) for f in (1, 5, 9, 13)]
+             + [(4, "Air, level: full draw, rising (H8 frame 5)."), (4, "Air, level: full draw, falling (H8 frame 11)."), (3, "Air, level: the loose (H8 frame 8)."),
+                (4, "Air, up: full draw aimed 45 degrees up (H8 frame 5)."), (3, "Air, up: the loose (H8 frame 8)."),
+                (4, "Air, down: full draw aimed 45 degrees down (H8 frame 11)."), (3, "Air, down: the loose (H8 frame 11)."), (4, "Air: the recoil, the bow lowering (H8 frame 12).")]), ticks=77),
+    card("H36", "armed", "armed", "cat_shield_stand", "Shield, standing: raise, guard, parry, lower",
+         "The whole of him behind the Hatchplate, feet planted and braced: raise, hold the guard (a loop), the parry shove and lowering it. Replaces H28 when he stands.",
+         SIXTEEN, [H1, H2, "A", "Your approved W2", "Your approved H28"], frames(
+             "TASK: the Cat guarding with his shield standing, three-quarter side view facing right, the whole of him. The shield is the Hatchplate of the attached W2, held upright in front of him in his far paw. The upper body follows the attached H28, now with the whole body braced behind it: a low, wide stance, the near shoulder behind the plate, the weight forward. Frames 1 to 4: raising it. Frames 5 to 8: the guard (a loop). Frames 9 to 14: the parry. Frames 15 and 16: lowering it.",
+             [
+                 (2, "Raise: the shield swinging up in his far paw, the stance widening."), (2, "Raise: coming up in front of his chest, the knees bending."),
+                 (2, "Raise: braced, the near shoulder behind it."), (3, "Raise: the guard pose: low and wide, the head low behind the plate's top edge."),
+                 (6, "Guard: holding, braced."), (6, "Guard: the shoulders shifting under the weight."), (6, "Guard: a faint tremor."), (6, "Guard: leading back into frame 5."),
+                 (1, "Parry: the shove: the shield driven forward hard, the back leg pushing, the whole body behind it (stretch)."),
+                 (2, "Parry: at full extension, the plate tipped outward as it turns the blow aside."), (3, "Parry: the overshoot."),
+                 (3, "Parry: pulling the shield back in."), (4, "Parry: bracing again."), (5, "Parry: back in the guard pose."),
+                 (4, "Lower: the shield dropping to his side, the stance closing."), (5, "Lower: the shield at his side."),
+             ]), ticks=60),
+    card("H37", "armed", "armed", "cat_shield_walk_air", "Shield, walking and in the air",
+         "Frames 1 to 8: walking behind the shield (a loop of two steps, the legs of H5); 9 and 10: the parry mid-step; 11 to 16: the guard and the parry in the air, rising and falling.",
+         SIXTEEN, [H1, H2, "A", "Your approved W2", "Your approved H5", "Your approved H8", "Your approved H36"], frames(
+             "TASK: the Cat with his shield, three-quarter side view facing right, the whole of him, the upper body matching the attached H36's guard. Frames 1 to 8: walking slowly behind the raised shield, a loop of two steps, the legs of H5 as each line says; the shield stays steady while he walks. Frames 9 and 10: the parry shove taken mid-step. Frames 11 to 16: in the air, the legs, robe and tail of the jump H8 as each line says.",
+             [(6, "Walking behind the shield: H5 frame %d's legs." % f) for f in (1, 3, 5, 7, 9, 11, 13, 15)]
+             + [(1, "The parry mid-step, H5 frame 1's legs: the shield shoved forward."), (4, "Back behind the shield, H5 frame 3's legs.")]
+             + [(4, "Air: guarding, rising (H8 frame 5)."), (4, "Air: guarding at the top (H8 frame 8)."), (4, "Air: guarding, falling (H8 frame 11)."),
+                (1, "Air: the parry shove (H8 frame 8)."), (3, "Air: the parry's overshoot (H8 frame 8)."), (4, "Air: back in the guard, falling (H8 frame 12).")]), ticks=73),
+]
+
 # ---- The weapons ---------------------------------------------------------------------------
 CARDS += [
     card("W1", "weapons", "weapon", "cat_swords", "The swords",
@@ -747,6 +862,17 @@ CARDS += [
                  "Empty.",
                  "Empty.",
              ]), game="Each scaled to 0.41, like him", model=True),
+    card("W4", "weapons", "weapon", "cat_emberlock", "The Emberlock, rebuilt: big and mean",
+         "The gun redrawn to be a real threat: a massive one-handed hand cannon about 60 percent of his height, so it reads from across the room and every shot feels heavy. The whole-body gun cards (H29 to H32) attach it.",
+         EIGHT, ["A", H1], views(
+             "TASK: the Cat's gun, the Emberlock, rebuilt, one view per cell. It is a MASSIVE one-handed hand cannon, oversized on purpose like a hero's signature weapon: 120 px long from the back of the grip to the muzzle (about 60 percent of his height, as long as from his ear tips to his knees), 44 px tall at the drum, the barrels as thick as his forearm. A chunky, top-heavy, unmistakable silhouette: a heavy revolving drum with six chambers lit white from inside; two stacked square-cut barrels with a slotted muzzle brake at the front; white-lit heat vents along the top of the barrels; a raised rail and sight on top; a big hammer at the back; a thick angled grip wrapped in dark cloth with a brass pommel; worn dark gunmetal (#3A3D44, shadow #24262B) with brass rivets (#B08A4A) and scratches. It looks dangerous, heavy and well used, never like a toy or a small pistol.",
+             [
+                 "The Emberlock, side view, pointing right, the grip down and to the left. Put a small pure red #FF0000 dot (8 px) where his paw holds the grip and a pure blue #0000FF dot (8 px) 6 px in front of the muzzle.",
+                 "The Slaglock: the same gun, its barrels and drum cracked and lit white from inside like cooling metal, the dots as in cell 1.",
+                 "SIZE CHECK: the Cat standing in his stance (as in image A, at his usual 200 px) holding the Emberlock out at arm's length to the right in his far paw, level, his near paw on his hip: the gun's length is about the length of his whole arm from shoulder to paw, and it is the first thing you see.",
+                 "The Emberlock seen three-quarters from the front, pointing toward the viewer and to the right, so its bulk and the drum read.",
+                 "Empty.", "Empty.", "Empty.", "Empty.",
+             ]), game="Scaled to 0.41, like him: about 49 px long in the game, against his 82 px"),
 ]
 
 # ---- Effects -----------------------------------------------------------------------------
@@ -799,7 +925,7 @@ TEXT = {
         "- A dark outline #0E0D12 round the whole figure and its main shapes, one even weight: {outline}.",
         "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. He faces right in a three-quarter view, exactly as in attached image A: his body turned about halfway between a pure profile and facing the viewer, so the viewer sees his chest and the gold ring, both shoulders, both arms, both legs and both feet, while the head looks ahead to the right. Keep that same turn in every frame unless a frame says he turns further toward or away from the viewer.",
         "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
-        "- Colours: his design's own: black fur, the wine-red robe (#852A37), the gold ring (#FAD75C) and the pale gold eyes. Never use pure green #00FF00, pure red #FF0000 or pure blue #0000FF anywhere on him: the game reserves them as markers.",
+        "- Colours: his design's own: black fur, the wine-red robe (#852A37), the gold ring (#FAD75C) and the pale gold eyes. Never use pure green #00FF00, pure red #FF0000, pure blue #0000FF or pure magenta #FF00FF anywhere on him: the game reserves them as markers.",
         "",
         "Canvas",
         "- Exact canvas: {canvas}.",
