@@ -1,0 +1,51 @@
+{
+ "scale": 0.5,
+ "anvil": {
+  "file": "anvil.webp",
+  "w": 41.2,
+  "h": 42.0,
+  "top": 0.0
+ },
+ "bar_cold": {
+  "file": "bar_cold.webp",
+  "w": 39.7,
+  "h": 14.8,
+  "top": 1.0
+ },
+ "bar_hot": {
+  "file": "bar_hot.webp",
+  "w": 39.6,
+  "h": 14.8,
+  "top": 1.0
+ },
+ "tub": {
+  "file": "tub.webp",
+  "w": 42.4,
+  "h": 37.5,
+  "top": 0.0
+ },
+ "rack": {
+  "file": "rack.webp",
+  "w": 51.3,
+  "h": 43.3,
+  "top": 1.8
+ },
+ "wheel": {
+  "file": "wheel.webp",
+  "w": 47.2,
+  "h": 48.4,
+  "top": 0.0
+ },
+ "crate": {
+  "file": "crate.webp",
+  "w": 44.4,
+  "h": 41.0,
+  "top": 0.0
+ },
+ "bin": {
+  "file": "bin.webp",
+  "w": 49.1,
+  "h": 44.8,
+  "top": 1.2
+ }
+}

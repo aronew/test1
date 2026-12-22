@@ -86,7 +86,7 @@ FIXES = [
     ["It drifts around the cells",
      "Keep the poses, but put him back on the point the sheet rules give in every frame: his soles on the ground line, his body on its x. The game does not move him; the drawing must not."],
     ["The Temperer's anvil is drawn in",
-     "Remove the anvil from every frame: it is a prop of its own. Keep everything else, with the hammer's blows landing exactly where its face was, level at y = 356 at about x = 340."],
+     "Remove the anvil from every frame: it is a prop of its own. Keep everything else, with the hammer's blows landing exactly where its face was, level at y = 327 at about x = 365."],
     ["The loop or the one-shot does not join",
      "A loop's last frame must lead straight back into its first, and a one-shot must start and end on the pose of his idle's first frame. Redraw the first and last frames so they join. Keep the rest."],
     ["Glow or effects are painted in",
@@ -239,6 +239,7 @@ __NAV__
           <tr><td>The Stoker, 110 px</td><td>Leaning on the poker under the stove</td><td>Feeding a stick of kindling into the stove</td><td>Tips his hat with a finger</td><td>Nodding, the poker tapping</td><td>Takes the kindling and feeds it to the stove</td></tr>
         </tbody>
       </table></div>
+      <p class="note"><strong>Delivered, 22 December:</strong> the three model sheets (TP1, OH1, SK1) and the props (WS1). The props are in the game: the new anvil stands in front of the Temperer with the hot bar on its face, with the quench tub, tool rack and coal bin round him where the floor allows (the wheel and the crate are kept for later). The model sheets drew each keeper about 395 to 400 px tall and centred, not at the sizes first asked, so the cards now give those sizes, and the anvil's face at that scale. Two Stoker views missed their pose (cell 5, reaching back for kindling, and cell 6, the palm up to take), so the cards that used them now describe those poses in full.</p>
       <p class="note">The keepers do not fight, so every move is slow and calm; each one's key pose is big, because they show only about 110 px tall. The work loops play while the hero is away and the greeting when he comes close, so the rest stop looks busy and then turns to him. The Temperer's anvil is drawn once on its own, so his frames leave it out and every blow lands where its face will be.</p>
     </section>
 
@@ -300,7 +301,7 @@ __TABLE__
         <li><div><strong>Save it under the card's file name and hand it to me.</strong> I cut, ground and time it in the game.</div></li>
         <li><div><strong>Tick it done.</strong> Ticks are saved in this browser only.</div></li>
       </ol>
-      <p class="note"><strong>Sheet sizes.</strong> Eight-frame sheets are 2048 × 1024 px (4 × 2 cells), twelve-frame sheets 2048 × 1536 px (4 × 3). If SOL cannot make a size, each card says how to split it; save the parts with <code>_a</code> and <code>_b</code> on the end of the file name, and I join them. In each cell the Temperer stands about 300 px tall (shown at 0.35), the Old Hand 440 and the Stoker 400 to the chimney (both shown at 0.27).</p>
+      <p class="note"><strong>Sheet sizes.</strong> Eight-frame sheets are 2048 × 1024 px (4 × 2 cells), twelve-frame sheets 2048 × 1536 px (4 × 3). If SOL cannot make a size, each card says how to split it; save the parts with <code>_a</code> and <code>_b</code> on the end of the file name, and I join them. In each cell the Temperer stands about 395 px tall (shown at 0.26), the Old Hand 400 (0.30) and the Stoker 400 to the chimney (0.28), as their model sheets have them.</p>
     </section>
 
     <section id="pack">
@@ -328,7 +329,7 @@ __GROUPS__
         </ul></div>
         <div class="kv"><h3>In his place</h3><ul class="checks">
           <li>The soles on the card's ground line in every frame, the body on its x.</li>
-          <li>The Temperer's blows land on y = 356 at about x = 340, and no anvil is drawn.</li>
+          <li>The Temperer's blows land on y = 327 at about x = 365, and no anvil is drawn.</li>
           <li>Nothing crosses a cell's edge.</li>
         </ul></div>
         <div class="kv"><h3>No painted light</h3><ul class="checks">

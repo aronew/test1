@@ -19,10 +19,10 @@ REF = "Reference only"
 LINE = "4 px at this canvas size"
 
 GAME = {
-    "temperer": "Shown at 104 px tall in the game (0.35 of the drawing), the anvil beside him",
-    "oldhand": "Shown at 120 px tall in the game (0.27 of the drawing)",
-    "stoker": "Shown at 110 px tall to the chimney in the game (0.27 of the drawing)",
-    "props": "Shown at the Temperer's scale (0.35 of the drawing), on the workshop floor",
+    "temperer": "Shown at 104 px tall in the game (0.26 of the drawing), the anvil beside him",
+    "oldhand": "Shown at 120 px tall in the game (0.30 of the drawing)",
+    "stoker": "Shown at 110 px tall to the chimney in the game (0.28 of the drawing)",
+    "props": "Delivered and in the game: the anvil 42 px tall, the rest at the same scale",
 }
 
 _NEVER_PAINT = "- The glowing parts are painted as flat colour, as his design has them; the game adds the glow and the light."
@@ -31,34 +31,34 @@ _NEVER = "- Never: wine red or crimson (the hero's colours), teal-green (the wal
 
 WHO = {
     "temperer": {
-        "place": "The point between his feet is at x = 170, y = 480 in every cell, and his soles rest on that line; his body stays centred on x = 170. His anvil stands to his right but is drawn separately and never appears in these frames: its face is level at y = 356 from x = 270 to x = 410, and every blow lands there. The hammer may rise as high as y = 24 and reach as far as x = 490, never further",
+        "place": "The point between his feet is at x = 190, y = 487 in every cell, and his soles rest on that line; his body stays centred on x = 190 (a little left of the model sheet's middle, to leave room for the anvil). His anvil stands to his right but is drawn separately and never appears in these frames: its face is level at y = 327 from x = 300 to x = 440, and every blow lands there, at about x = 365. The hammer may rise as high as y = 20 and reach as far as x = 495, never further",
         "text": [
             "THE CHARACTER: THE TEMPERER, the rest stop's smith (match attached image T, his approved design, exactly: its shapes, proportions, colours and details; when his approved model sheet TP1 is attached, match that exactly)",
             "- What he is: an older, round, heavy-set station smith. A padded hood of tan leather and canvas, stitched with crosses, falls to his shoulders; his face is hidden behind it and a dark mask, with one round brass-rimmed lens for an eye. A long dark coat patched with tan and brown squares, a stitched tan leather apron from chest to shins, brass buttons, big dark gloves, heavy boots. He works with a two-handed smith's hammer with a steel head and a wooden haft.",
             "- How he moves: heavy and unhurried, with a craftsman's sureness: he plants his feet, his belly and shoulders carry the weight, and the hammer does the work. His hood's lappets and the apron's hem swing and settle after every move.",
-            "- Size: about 300 px tall from the soles to the top of the hood, at this cell size, the same in every cell.",
+            "- Size: about 395 px tall from the soles to the top of the hood, at this cell size, the same in every cell, as in his approved model sheet TP1.",
             "- The lens is flat pale ice blue, as in his design.",
             _FRIEND, _NEVER_PAINT, _NEVER,
         ],
     },
     "oldhand": {
-        "place": "The point between his feet is at x = 230, y = 490 in every cell, and his soles rest on that line; his body stays centred on x = 230. His cane stands to his right, its foot on the ground near x = 330. Nothing may rise above y = 24 or reach past x = 490",
+        "place": "The point between his feet is at x = 256, y = 487 in every cell, and his soles rest on that line; his body stays centred on x = 256. His cane stands to his right, its foot on the ground near x = 340. Nothing may rise above y = 20 or reach past x = 495",
         "text": [
             "THE CHARACTER: THE OLD HAND, who teaches the hero knacks (match attached image O, his approved design, exactly: its shapes, proportions, colours and details; when his approved model sheet OH1 is attached, match that exactly)",
             "- What he is: a tall, old station hand under a deep black hood, his face a long leather beak mask with two brass-rimmed pale cyan lenses. A layered black coat with capes at the shoulders, brass toggles and studs; a high collar and a wrapped cowl. His near hand is bone white, jointed like a mannequin's, with pale cyan fingertips, and he holds it out open, palm up. His far hand rests on the crook of a black cane. Black boots with brass studs.",
             "- How he moves: slow, patient and precise, every move long and smooth, the beak leading the head. He leans a little on the cane and never hurries. The capes and the coat's tails lag behind and settle after every move.",
-            "- Size: about 440 px tall from the soles to the top of the hood, at this cell size, the same in every cell.",
+            "- Size: about 400 px tall from the soles to the top of the hood, at this cell size, the same in every cell, as in his approved model sheet OH1.",
             "- The lenses and fingertips are flat pale cyan, as in his design.",
             _FRIEND, _NEVER_PAINT, _NEVER,
         ],
     },
     "stoker": {
-        "place": "The point between his feet is at x = 290, y = 490 in every cell, and his soles rest on that line; his body stays centred on x = 290. The stove on his back is to the left, its chimney rising to about y = 90. The poker may reach as far as x = 490 and the stove as far as x = 40, never further",
+        "place": "The point between his feet is at x = 280, y = 487 in every cell, and his soles rest on that line; his body stays centred on x = 280. The stove on his back is to the left, its chimney rising to about y = 90. The poker may reach as far as x = 495 and the stove as far as x = 20, never further",
         "text": [
             "THE CHARACTER: THE STOKER, who takes the kindling the hero brings (match attached image K, his approved design, exactly: its shapes, proportions, colours and details; when his approved model sheet SK1 is attached, match that exactly)",
             "- What he is: a short, sturdy station stoker under a broad, drooping brown felt hat with patches, his face in its shadow but for two small pale blue eyes. A slate-blue scarf knotted at his throat, a long hooded brown cloak over a robe, a brass ring at the chest. On his back, on a wooden pack frame lashed with rope, a square iron stove with brass corners, a grille on its side where a cold blue fire shows through, and a chimney; bundles of kindling tied to the frame below it. In his hand an iron poker with a hooked end.",
             "- How he moves: steady and good-humoured, bent a little under the stove's weight, his steps short. The hat's brim bobs, the scarf's ends and the cloak swing, and the kindling bundles jostle after every move.",
-            "- Size: about 400 px tall from the soles to the top of the chimney (about 320 px to the top of the hat), at this cell size, the same in every cell.",
+            "- Size: about 400 px tall from the soles to the top of the chimney (about 330 px to the top of the hat), at this cell size, the same in every cell, as in his approved model sheet SK1.",
             "- The eyes are flat pale blue and the fire through the grille flat white and pale blue, as in his design: a cold ghost-fire, never orange.",
             _FRIEND, _NEVER_PAINT, _NEVER,
         ],
@@ -90,6 +90,7 @@ TEXT = {
         "- Exact canvas: {canvas}.",
         "- Background: fully transparent (alpha) PNG. Never paint a checkerboard, paper texture, white, a dark backdrop or a scene behind it. If transparency is impossible, use one flat pure blue #0000FF background with no gradient, noise, shadow or glow.",
         "- No grid lines, frames, borders, labels, numbers, captions, swatches, logos, signatures or watermarks. No text of any kind.",
+        "- No comic marks: no motion lines, speech ticks, sparkles, sweat drops or emotion symbols round him.",
         "- No other characters, creatures or scenery.",
     ],
     "motion": [
@@ -237,17 +238,17 @@ CARDS += [
     card("TP3", "temperer", "temperer", "keeper_temperer_work", "Temperer: at the anvil (loops)",
          "While the hero is away he works the bar on his anvil: lift, strike, turn, again. The blow lands on frame 9, where the game rings the anvil and throws the sparks.",
          TWELVE, TP, frames(
-             "TASK: the Temperer hammering at his anvil, a loop of 12 frames. The anvil is not drawn: it stands to his right, and every blow lands on its face, level at y = 356 at about x = 340. Turned toward it, side-on to the right, his feet planted wide.",
+             "TASK: the Temperer hammering at his anvil, a loop of 12 frames. The anvil is not drawn: it stands to his right, and every blow lands on its face, level at y = 327 at about x = 365. Turned toward it, side-on to the right, his feet planted wide.",
              timed([10, 9, 8, 8, 8, 10, 5, 3, 6, 7, 5, 5], [
-                 "The hammer's head resting on the anvil's face (y = 356, x = 340), both hands on the haft, his body bent over it.",
+                 "The hammer's head resting on the anvil's face (y = 327, x = 365), both hands on the haft, his body bent over it.",
                  "Lifting: the hammer coming up off the face, his back straightening.",
                  "The hammer at chest height, swinging up and back.",
                  "The hammer at his shoulder, his weight moving back.",
                  "The hammer high over his shoulder, behind his head, his body leaning back, the lens looking at the anvil.",
-                 "The top of the swing, held: the hammer at its highest (no higher than y = 24), his whole body coiled.",
+                 "The top of the swing, held: the hammer at its highest (no higher than y = 20), his whole body coiled.",
                  "The swing coming down hard, the body leaning over.",
                  "The fastest moment: a smear of the hammer's head down to the anvil's face.",
-                 "THE BLOW: the head lands flat on the anvil's face at y = 356, x = 340; his body bent over it, his knees bent, the hood's lappets thrown forward.",
+                 "THE BLOW: the head lands flat on the anvil's face at y = 327, x = 365; his body bent over it, his knees bent, the hood's lappets thrown forward.",
                  "A small rebound: the hammer bounces up a hand's width, the apron swinging forward.",
                  "He turns the work with a small twist of his wrists, the hammer's head near the face.",
                  "Settling the head back onto the face, leading into frame 1.",
@@ -283,15 +284,15 @@ CARDS += [
     card("TP6", "temperer", "temperer", "keeper_temperer_temper", "Temperer: the tempering blow (once)",
          "When he works on the hero's arms: one great two-handed blow on the anvil, then he lifts the work to the light to look it over. The blow lands on frame 7.",
          TWELVE, TP, frames(
-             "TASK: the Temperer's tempering blow, 12 frames, played once. The anvil is not drawn: its face is level at y = 356 at about x = 340, to his right. It starts and ends on the pose of his idle's first frame.",
+             "TASK: the Temperer's tempering blow, 12 frames, played once. The anvil is not drawn: its face is level at y = 327 at about x = 365, to his right. It starts and ends on the pose of his idle's first frame.",
              timed([8, 8, 10, 12, 14, 4, 3, 8, 10, 10, 9, 8], [
                  "The pose of his idle's first frame.",
                  "He turns to the anvil, the hammer coming up in both hands.",
                  "The hammer rising higher than in his work, over his head.",
                  "The hammer high over his head and behind it, his back arched, up on his toes.",
-                 "THE TOP, held: the biggest pose on the sheet, the hammer as high as it goes (no higher than y = 24), his whole round body stretched up.",
+                 "THE TOP, held: the biggest pose on the sheet, the hammer as high as it goes (no higher than y = 20), his whole round body stretched up; the pose of model sheet cell 5.",
                  "The fastest moment: a smear of the hammer's head down to the anvil.",
-                 "THE BLOW: the head lands on the anvil's face at y = 356, x = 340; his body bent over it, his knees deep, his weight driven down.",
+                 "THE BLOW: the head lands on the anvil's face at y = 327, x = 365; his body bent over it, his knees deep, his weight driven down.",
                  "Holding the blow, the hood's lappets and the apron thrown forward.",
                  "He lets the hammer rest, his near hand lifting the work off the anvil.",
                  "He holds the work up before his lens to look it over, his head tilted.",
@@ -401,7 +402,7 @@ CARDS += [
              timed([10, 8, 8, 8, 8, 10, 8, 8, 8, 10, 10, 12], [
                  "The pose of model sheet cell 1.",
                  "His free hand letting go and reaching back toward the bundle on the frame.",
-                 "The pose of model sheet cell 5: reaching back over his far shoulder to the kindling.",
+                 "Reaching back over his far shoulder, his arm bent up behind his head, his fingers at the kindling bundle tied on the frame (a pose the model sheet does not show: draw it new).",
                  "Pulling a stick of kindling from the bundle.",
                  "Bringing the stick round over his shoulder, his head turning to look back at the stove.",
                  "Hooking the poker on the stove's little grate door and pulling it open.",
@@ -447,7 +448,7 @@ CARDS += [
              timed([8, 8, 10, 8, 8, 8, 10, 10], [
                  "The pose of his idle's first frame.",
                  "His free hand coming forward.",
-                 "THE TAKE, held: the pose of model sheet cell 6, the open hand held out toward the viewer, palm up.",
+                 "THE TAKE, held: the open hand held out toward the viewer at chest height, palm UP and cupped to receive, not raised like a wave (a pose the model sheet does not show: draw it new).",
                  "The hand closing, his head nodding.",
                  "Swinging the closed hand back over his far shoulder toward the stove.",
                  "His hand at the stove's grate, his head turned to it.",

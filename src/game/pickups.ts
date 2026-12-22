@@ -15,6 +15,7 @@ import { DOOR_FRAMES, gateSprites, wildSprites } from '../render/wildart';
 import type { Gate } from '../level/Level';
 import markArt from '../data/mark-art.json';
 import npcArt from '../data/npc-art.json';
+import shopArt from '../data/workshop-art.json';
 import type { RGB } from '../level/districts';
 import type { World } from './world';
 
@@ -114,7 +115,14 @@ const npcSet = (fig: Phaser.GameObjects.Image) => {
 /** Loads the keepers drawn in SOL. */
 export function preloadNpcArt(scene: Phaser.Scene) {
   for (const [name, a] of Object.entries(npcArt)) scene.load.image(`npc_art_${name}`, `assets/npc/${a.file}`);
+  for (const [name, a] of Object.entries(shopArt)) if (typeof a === 'object') scene.load.image(`ws_${name}`, `assets/props/workshop/${a.file}`);
 }
+/**
+ * The workshop's props (SOL art, cut by tools/art/cut_props.py), set round the drawn Temperer: his anvil with the hot
+ * bar on its face, and the rest (cells from his middle, + toward where he faces) where the floor allows. bar: the bar's
+ * size on the anvil, against its size on the sheet.
+ */
+export const WORKSHOP = { bar: 0.6, dress: [['rack', -1.7], ['bin', -2.9], ['tub', 2.35]] as [keyof typeof shopArt, number][] };
 const css = (c: number) => '#' + c.toString(16).padStart(6, '0');
 /** A light's colour as a tint, at full brightness. */
 const rgbInt = (c: RGB) => { const m = Math.max(c[0], c[1], c[2], 0.01), f = (v: number) => Math.round(255 * Math.min(1, v / m)); return (f(c[0]) << 16) | (f(c[1]) << 8) | f(c[2]); };
@@ -256,7 +264,20 @@ export class Pickups {
           const glow = img('glow', cx + 0.5, y - 1, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(kind === 'smith' ? 0xff9a40 : 0x8ff5dc).setScale(kind === 'tutor' && key !== 'npc_tutor' ? 0.4 : 1.2).setAlpha(0.3);
           const imgs = [fig, glow];
           // a drawn Temperer works at an anvil of its own, standing on the side he faces
-          if (kind === 'smith' && key !== 'npc_smith') imgs.push(img('npc_anvil', cx + 0.5 + (fig.flipX ? -1 : 1) * NPC_ART.anvil / CELL, y + 0.04, DEPTH.interact + 0.1).setScale(NPC_SCALE).setFlipX(fig.flipX));
+          if (kind === 'smith' && key !== 'npc_smith') {
+            const f = fig.flipX ? -1 : 1, ax = cx + 0.5 + f * NPC_ART.anvil / CELL;
+            if (NPC_ART.unlit) {
+              // the drawn anvil, over the light map like him and in front of him, with the hot bar on its face
+              imgs.push(img('ws_anvil', ax, y + 0.04, DEPTH.glow - 0.4).setScale(shopArt.scale).setFlipX(fig.flipX).setTint(NPC_ART.tint.temperer));
+              imgs.push(img('ws_bar_hot', ax - f * 0.06, y + 0.04 - shopArt.anvil.h / CELL, DEPTH.glow - 0.35, 0.5, 0.7).setScale(shopArt.scale * WORKSHOP.bar).setFlipX(fig.flipX));
+              for (const [name, off] of WORKSHOP.dress) {
+                const px = cx + 0.5 + f * off, col = Math.floor(px);
+                const other = Math.abs(px - (tx + 0.5)) < 1.6 || (kind === 'smith' && Math.abs(px - (sx + 0.5)) < 0.9);
+                if (other || !L.standable(col, row) || !L.solid(col, row + 1) || L.roomOf(col, row)?.uid !== m.room) continue;
+                this.deco.push({ img: img(`ws_${name}`, px, y + 0.04, DEPTH.lightmap + 0.2).setScale(shopArt.scale).setFlipX(fig.flipX).setTint(NPC_ART.tint.temperer), x: px, y });
+              }
+            } else imgs.push(img('npc_anvil', ax, y + 0.04, DEPTH.interact + 0.1).setScale(NPC_SCALE).setFlipX(fig.flipX));
+          }
           this.things.push(this.thing(kind, cx + 0.5, y, imgs));
         }
       } else if (m.type === 'Merchant') {
@@ -1238,8 +1259,9 @@ export class Pickups {
       }
       if (t.kind === 'smith' && near) {
         // breathing, and the bar on the anvil throwing its light
-        const s = t.imgs[0].getData('s') as number, onAnvil = t.imgs.length > 2 ? NPC_ART.anvil + 4 : 42;
-        const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL + f * onAnvil, hy = t.y * CELL - 43, k = 0.75 + 0.25 * Math.sin(t.t * 7) * Math.sin(t.t * 2.3);
+        const s = t.imgs[0].getData('s') as number, drawnAnvil = t.imgs[2]?.texture.key === 'ws_anvil';
+        const onAnvil = t.imgs.length > 2 ? NPC_ART.anvil + (drawnAnvil ? -3 : 4) : 42, faceH = drawnAnvil ? shopArt.anvil.h + 2 : 43;
+        const f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL + f * onAnvil, hy = t.y * CELL - faceH, k = 0.75 + 0.25 * Math.sin(t.t * 7) * Math.sin(t.t * 2.3);
         t.imgs[0].setScale(s, s * (1 + 0.012 * Math.sin(t.t * 1.7)));
         t.imgs[1].setPosition(hx, hy).setAlpha(0.32 * k);
         w.lighting.add(hx, hy, 260, 0xff9a40, 0.34 * k);
