@@ -10,5 +10,11 @@
   "scale": 0.5,
   "w": 80.7,
   "h": 104.0
+ },
+ "oldhand": {
+  "file": "oldhand.webp",
+  "scale": 0.5,
+  "w": 60.5,
+  "h": 120.0
  }
 }

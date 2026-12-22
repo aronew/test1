@@ -97,17 +97,18 @@ const NPC_SCALE = 0.56;
  * The keepers drawn in SOL (cut by tools/art/cut_npc_pick.py) stand in for the code drawings; drawn false brings the
  * code drawings back. anvil: where the Temperer's anvil stands from his middle (world px, toward where he faces).
  * unlit: drawn over the light map, as the Mark's holder is, so the room's warm lamps keep their true colours (the code
- * drawings were dark and needed the light); tint sits them into the room, and their own glow still falls over them.
+ * drawings were dark and needed the light); tint sits them into the room (the Old Hand, all in black, untinted so he
+ * stands off the dark walls), and their own glow still falls over them.
  */
-export const NPC_ART = { drawn: true, anvil: 50, unlit: true, tint: 0xd6d8de };
-const NPC_DRAWN: Partial<Record<string, keyof typeof npcArt>> = { smith: 'temperer', stoker: 'stoker' };
+export const NPC_ART = { drawn: true, anvil: 50, unlit: true, tint: { temperer: 0xd6d8de, stoker: 0xd6d8de, oldhand: 0xffffff } as Record<string, number> };
+const NPC_DRAWN: Partial<Record<string, keyof typeof npcArt>> = { smith: 'temperer', tutor: 'oldhand', stoker: 'stoker' };
 const npcLook = (kind: string): [string, number] => {
   const a = NPC_ART.drawn ? NPC_DRAWN[kind] : undefined;
   return a ? [`npc_art_${a}`, npcArt[a].scale] : [`npc_${kind}`, NPC_SCALE];
 };
 /** A drawn keeper over the light map (under the glow, so his own light still falls on him), tinted into the room. */
 const npcSet = (fig: Phaser.GameObjects.Image) => {
-  if (fig.texture.key.startsWith('npc_art_') && NPC_ART.unlit) fig.setDepth(DEPTH.glow - 0.5).setTint(NPC_ART.tint);
+  if (fig.texture.key.startsWith('npc_art_') && NPC_ART.unlit) fig.setDepth(DEPTH.glow - 0.5).setTint(NPC_ART.tint[fig.texture.key.slice(8)] ?? 0xffffff);
   return fig;
 };
 /** Loads the keepers drawn in SOL. */
@@ -251,7 +252,8 @@ export class Pickups {
           const fig = npcSet(img(key, cx + 0.5, y + 0.04, DEPTH.interact).setScale(s).setData('s', s));
           // each faces the other across the room
           if ((kind === 'smith') === (tx < sx)) fig.setFlipX(true);
-          const glow = img('glow', cx + 0.5, y - 1, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(kind === 'smith' ? 0xff9a40 : 0x8ff5dc).setScale(1.2).setAlpha(0.3);
+          // (the drawn Old Hand's light is his goggles' lenses, not a lamp: a small glow)
+          const glow = img('glow', cx + 0.5, y - 1, DEPTH.glow, 0.5, 0.5).setBlendMode(Phaser.BlendModes.ADD).setTint(kind === 'smith' ? 0xff9a40 : 0x8ff5dc).setScale(kind === 'tutor' && key !== 'npc_tutor' ? 0.4 : 1.2).setAlpha(0.3);
           const imgs = [fig, glow];
           // a drawn Temperer works at an anvil of its own, standing on the side he faces
           if (kind === 'smith' && key !== 'npc_smith') imgs.push(img('npc_anvil', cx + 0.5 + (fig.flipX ? -1 : 1) * NPC_ART.anvil / CELL, y + 0.04, DEPTH.interact + 0.1).setScale(NPC_SCALE).setFlipX(fig.flipX));

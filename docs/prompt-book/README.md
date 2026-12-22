@@ -24,7 +24,7 @@ Its sheets have come back (all but HK9, the hop) and are in the game: `tools/art
 The rest stop's three keepers have a book too, [`npc-design-book.html`](npc-design-book.html): the Temperer, the Old Hand
 and the Stoker stay station people, redrawn in the Cat's style, and this first book asks SOL for four designs of each
 to pick from. Its images are in `npc-attach/`; its cards are in `tools/book/npc_book_data.py`; build it with
-`python3 tools/book/build_npc_book.py`. The model sheets and motion follow, written from the picks. Picked so far: the Temperer (TP0, cell 3) and the Stoker (SK0, cell 4), cut into the game by `tools/art/cut_npc_pick.py`.
+`python3 tools/book/build_npc_book.py`. The model sheets and motion follow, written from the picks. Picked: the Temperer (TP0, cell 3), the Stoker (SK0, cell 4) and the Old Hand (a design of the creative lead's own, `npc-attach/O-oldhand-pick.webp`), cut into the game by `tools/art/cut_npc_pick.py`.
 
 ## How to use a page
 

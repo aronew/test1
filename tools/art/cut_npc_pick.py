@@ -3,7 +3,8 @@
 
     python3 tools/art/cut_npc_pick.py SHEET.png CELL NAME HEIGHT [REF.webp]
 
-CELL is 1 to 4, left to right then top to bottom (on a sheet of 2 x 2 or 4 x 1). The sheet is on a transparent
+CELL is 1 to 4, left to right then top to bottom (on a sheet of 2 x 2 or 4 x 1), or 0 for a picture of one figure
+alone (all of it is taken). The sheet is on a transparent
 ground. The tool finds the four figures (each its pieces joined to it, so a poker or a chimney stays with its owner),
 takes the one asked for, scales it so it stands HEIGHT world px from its soles to its very top, stores it at twice
 that in public/assets/npc/NAME.webp, and records its size in src/data/npc-art.json. With REF it also writes the pick
@@ -67,10 +68,15 @@ def main(args):
         return 1
     sheet, cell, name, height = args[0], int(args[1]), args[2], float(args[3])
     a = np.array(Image.open(sheet).convert("RGBA"))
-    figs = figures(a[..., 3] > 20)
-    if len(figs) < 4:
-        raise SystemExit("found %d figures, not 4" % len(figs))
-    mask, (x0, x1, y0, y1) = figs[cell - 1]
+    solid = a[..., 3] > 20
+    if cell == 0:
+        ys, xs = np.nonzero(solid)
+        mask, (x0, x1, y0, y1) = solid, (xs.min(), xs.max() + 1, ys.min(), ys.max() + 1)
+    else:
+        figs = figures(solid)
+        if len(figs) < 4:
+            raise SystemExit("found %d figures, not 4" % len(figs))
+        mask, (x0, x1, y0, y1) = figs[cell - 1]
     part = a.copy()
     part[~mask] = 0
     part = Image.fromarray(part).crop((x0, y0, x1, y1))
