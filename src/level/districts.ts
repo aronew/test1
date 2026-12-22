@@ -4,6 +4,8 @@
 // its art kit, or a place of its own (`wild`): open ground, a cave, a marsh, each with a ground tileset and an art kit
 // of its own, and painted in code from the palettes and habits listed here wherever a kit is left out. Everything that tells one district from another is in this file.
 
+import wardKit from '../data/ward-kit.json';
+
 export type Theme = 'keep' | 'warren' | 'galleries' | 'ramparts' | 'rest' | 'arena';
 export type RGB = [number, number, number];
 /** Things set into a back wall. Windows: `obs`, `ports`, `port`. `open`: a section left open to the far station. */
@@ -166,7 +168,19 @@ export interface Look {
    * colours one piece at a time, so a set can arrive piece by piece. Leave it out for the station's walls, washed whole.
    */
   back?: { dir: string; have: BackPiece[] };
+  /**
+   * A station look's own lamps, banners, breakables, spikes, catwalks, ladder, exit door and set dressing, in place of
+   * the station's washed ones. A piece it has not got stays the station's. Leave it out for the station's own.
+   */
+  pieces?: LookPieces;
 }
+
+/** One of a station look's own pieces (render/lookkit.ts), at 128 px a cell: its file in the look's folder (no extension),
+ *  its size, and the fractions of it the game hangs it by; `light`, for a hanging lantern, is how far below its top
+ *  (cells) the light is; the ladder's `rails`, `plain` and `stub` are as TRAVERSAL's. */
+export interface KitPieceDef { file: string; w: number; h: number; ox: number; oy: number; light?: number; rails?: number[][]; plain?: number[]; stub?: number }
+/** A station look's own fittings, platforms, breakables, door and set dressing (tools/art/cut_ward_kit.py writes them). */
+export interface LookPieces { dir: string; pieces: Record<string, KitPieceDef>; dress: Record<string, { file: string; w: number; h: number; wall: boolean }> }
 
 /** The pieces of a set of back walls (see render/kit.ts BACK_PIECES for their files and sizes). */
 export type BackPiece = 'hull' | 'green' | 'brace' | 'deep' | 'service' | 'truss' | 'open_6x4' | 'open_8x5' | 'open_11x6' | 'obs' | 'ports' | 'recess' | 'cooling' | 'shaft';
@@ -344,17 +358,20 @@ const WARD: Look = {
   walls: [0.4, 0.14, 0.16, 0.1, 0.2], lattice: 0.32,
   bays: { obs: 0.2, ports: 0.12, port: 0.14, open: 0.26, deep: 0.1, cooling: 0.06, shaft: 0.12 }, bayRate: 1.1,
   strip: [1.0, 0.34, 0.28], caged: [1.0, 0.84, 0.56], cagedShare: 0.55,
-  farLight: [1.0, 0.55, 0.42], sky: [0.7, 0.38, 0.34], ambient: [0.56, 0.44, 0.44],
+  farLight: [0.82, 0.68, 0.6], sky: [0.2, 0.17, 0.17], ambient: [0.56, 0.44, 0.44],
   far: 'far', scenes: ['transfer-span', 'tank-farm', 'pipe-mains'], backWash: '#b8503e', backAmt: 0.7, backTone: '#ffe2d4',
-  fog: [0xe07a5c, 0xe8c4a0], fogAlpha: 1.1,
+  fog: [0xe07a5c, 0xe8c4a0], fogAlpha: 0.55,
   motes: { colors: [0xff8a5a, 0xffc890, 0xd8b0a4], rate: 34, vx: [-12, 12], vy: [-30, 6], grav: -24, life: 3.6, size: 0.55, alpha: 0.6 },
   air: {
     mist: { color: 0xe8c6a8, alpha: 0.24, share: 0.5, height: 1.8 },
-    shafts: { color: 0xff8466, alpha: 0.6, share: 0.4, dust: 5 },
+    shafts: { color: 0xff8466, alpha: 0.22, share: 0.4, dust: 5 },
   },
   gates: { dir: 'assets/places/decks/kit', sideDoorShare: 0.5 },
   ground: { file: 'assets/places/ward/terrain.png', deep: '#08101e' },
-  back: { dir: 'assets/places/ward/back', have: [] },
+  back: { dir: 'assets/places/ward/back', have: ['hull', 'green', 'brace', 'deep', 'service', 'truss', 'open_6x4', 'open_8x5', 'open_11x6', 'obs', 'ports', 'recess', 'cooling', 'shaft'] },
+  // the creative lead's returned kit (tools/art/cut_ward_kit.py): the view, the fittings, the gate and the dressing
+  view: { far: 'assets/places/ward/view/far.webp', mid: 'assets/places/ward/view/mid.webp', near: 'assets/places/ward/view/near.webp', front: 'assets/places/ward/view/front.webp' },
+  pieces: { dir: 'assets/places/ward', ...(wardKit as Omit<LookPieces, 'dir'>) },
 };
 
 /** The Vermilion Ward's gate hall (src/data/rooms-ward.json): on false its levels end in the ordinary exit rooms. */
@@ -365,7 +382,7 @@ export const WARD_HALL = {
    * the back of the room: null until it is painted. With it, the props and lamps the level would set in the hall are
    * left out and `lights` (cells from the room's top-left: x, y, radius, colour) light the painted lanterns instead.
    */
-  art: null as string | null,
+  art: 'assets/places/ward/gate-hall.webp' as string | null,
   lights: [[4.5, 5, 6, [1.0, 0.84, 0.56]], [25.5, 5, 6, [1.0, 0.84, 0.56]], [16, 3, 7, [1.0, 0.3, 0.26]], [15.5, 11, 6, [1.0, 0.36, 0.3]]] as [number, number, number, [number, number, number]][],
 };
 

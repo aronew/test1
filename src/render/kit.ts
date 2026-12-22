@@ -129,6 +129,11 @@ export const BACK_PIECES: Record<BackPiece, { file: string; mask?: true; skin?: 
   recess: { file: 'recess' }, cooling: { file: 'bay-machine' }, shaft: { file: 'bay-shaft' },
 };
 export const backKey = (id: string, piece: string) => `back_${id}_${piece}`;
+/** A station look's own piece at 128 px a cell, as loaded (render/lookkit.ts), and its set dressing. */
+export const pieceSrc = (id: string, name: string) => `lk_${id}_${name}`;
+export const dressKey = (id: string, name: string) => `lk_${id}_dress_${name}`;
+/** The door files a station look's own pieces carry in doors/. */
+export const LOOK_DOOR_FILES = ['door-open', 'leaf-left', 'leaf-right', 'opening-mask'];
 
 /**
  * Where a look's back walls get a piece: `own` is its own art's key when that piece has come back, else null, and
@@ -210,6 +215,14 @@ export function preloadKit(scene: Phaser.Scene) {
     if (w?.kit) for (const file of placeKitFiles(w.kit)) scene.load.image(placeKey(b.look.id, file), `${w.kit.dir}/${file}.png`);
     const g = b.look.gates;
     if (g && !w?.kit?.walls) for (const file of gateKitFiles()) scene.load.image(placeKey(b.look.id, file), `${g.dir}/${file}.png`);
+  }
+  for (const b of BIOMES) {
+    // a station look's own pieces (render/lookkit.ts)
+    const p = b.look.pieces, id = b.look.id;
+    if (!p) continue;
+    for (const [name, d] of Object.entries(p.pieces)) scene.load.image(pieceSrc(id, name), `${p.dir}/${d.file}.png`);
+    for (const [name, d] of Object.entries(p.dress)) scene.load.image(dressKey(id, name), `${p.dir}/${d.file}.png`);
+    for (const f of LOOK_DOOR_FILES) scene.load.image(placeKey(id, 'doors/' + f), `${p.dir}/doors/${f}.png`);
   }
   if (WARD_HALL.art) scene.load.image(HALL_KEY, WARD_HALL.art);
   for (const r of Object.values(RUNS)) scene.load.image(r.key, DIR + r.file);
@@ -463,7 +476,7 @@ export function openingFrame(scene: Phaser.Scene, key: string): HTMLCanvasElemen
 }
 
 /** Keeps only the parts of a sprite that stand on its bottom edge: a burst frame without the chips still in the air. */
-function grounded(src: Drawable): HTMLCanvasElement {
+export function grounded(src: Drawable): HTMLCanvasElement {
   const w = src.width, h = src.height;
   const [c, ctx] = canvasOf(w, h);
   ctx.drawImage(src, 0, 0);

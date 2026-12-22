@@ -602,61 +602,7 @@ export function wildSprites(scene: Phaser.Scene, look: Look): (key: string) => s
     }
     cp(`${id}_bones`, 'breakables/bones');
     cp(`${id}_rubble`, 'breakables/loose-stones');
-    // the door, opening: its two leaves slid apart behind the open frame and cut to the doorway, in DOOR_FRAMES steps
-    if (kit.door) {
-      const frame = kitImage(scene, placeKey(id, 'doors/door-open')), leaves = [kitImage(scene, placeKey(id, 'doors/leaf-left')), kitImage(scene, placeKey(id, 'doors/leaf-right'))];
-      const mask = maskCut(scene, placeKey(id, 'doors/opening-mask')), W = frame.width, H = frame.height;
-      const work = makeCanvas(W, H), wc = ctxOf(work), slide = W * 0.34;
-      for (let k = 0; k < DOOR_FRAMES; k++) {
-        const key = `${id}_door${k}`;
-        if (scene.textures.exists(key)) continue;
-        const u = k / (DOOR_FRAMES - 1), e = u * u * (3 - 2 * u);
-        wc.clearRect(0, 0, W, H);
-        wc.globalCompositeOperation = 'source-over';
-        wc.drawImage(leaves[0], -e * slide, 0);
-        wc.drawImage(leaves[1], e * slide, 0);
-        wc.globalCompositeOperation = 'destination-in';
-        wc.drawImage(mask, 0, 0);
-        wc.globalCompositeOperation = 'source-over';
-        wc.drawImage(frame, 0, 0);
-        const c = makeCanvas(Math.round(W * F), Math.round(H * F)), ctx = ctxOf(c);
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(work, 0, 0, c.width, c.height);
-        scene.textures.addCanvas(key, c);
-      }
-      // what shows through the open doorway instead of the wall: the way on, hazed, lit by the place's own far light,
-      // dim at the top and brightening to a glow low in the middle where the light comes from
-      if (!scene.textures.exists(`${id}_doorlit`)) {
-        const fl = look.farLight, m = Math.max(fl[0], fl[1], fl[2], 0.01);
-        const c = (s: number, a: number) => `rgba(${[0, 1, 2].map(i => Math.round(255 * Math.min(1, fl[i] / m) * s)).join(',')},${a})`;
-        wc.clearRect(0, 0, W, H);
-        wc.globalCompositeOperation = 'source-over';
-        const g = wc.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, c(0.2, 1)); g.addColorStop(0.5, c(0.45, 1)); g.addColorStop(1, c(0.9, 1));
-        wc.fillStyle = g;
-        wc.fillRect(0, 0, W, H);
-        const r = new Rng(id.length * 77 + 5);
-        for (let i = 0; i < 28; i++) {
-          const x = r.range(0, W), y = r.range(H * 0.1, H), rr = r.range(W * 0.12, W * 0.34);
-          const rg = wc.createRadialGradient(x, y, 0, x, y, rr);
-          rg.addColorStop(0, `rgba(255,255,255,${r.range(0.06, 0.18)})`);
-          rg.addColorStop(1, 'rgba(255,255,255,0)');
-          wc.fillStyle = rg;
-          wc.fillRect(x - rr, y - rr, rr * 2, rr * 2);
-        }
-        const core = wc.createRadialGradient(W / 2, H * 0.8, 0, W / 2, H * 0.8, W * 0.6);
-        core.addColorStop(0, 'rgba(255,255,255,0.4)'); core.addColorStop(0.35, c(1, 0.6)); core.addColorStop(1, c(1, 0));
-        wc.fillStyle = core;
-        wc.fillRect(0, 0, W, H);
-        wc.globalCompositeOperation = 'destination-in';
-        wc.drawImage(mask, 0, 0);
-        wc.globalCompositeOperation = 'source-over';
-        const out = makeCanvas(Math.round(W * F), Math.round(H * F)), oc = ctxOf(out);
-        oc.imageSmoothingQuality = 'high';
-        oc.drawImage(work, 0, 0, out.width, out.height);
-        scene.textures.addCanvas(`${id}_doorlit`, out);
-      }
-    }
+    if (kit.door) bakeDoor(scene, look);
     // the gate's two blades and its housings, the breakable wall in each of its states, and the pieces it breaks into
     if (kit.walls) gateSprites(scene, id);
   }
@@ -739,4 +685,66 @@ export function wildSprites(scene: Phaser.Scene, look: Look): (key: string) => s
     const name = key.slice(2);
     return scene.textures.exists(`${id}_${name}`) ? `${id}_${name}` : scene.textures.exists('n_' + name) ? 'n_' + name : key;
   };
+}
+
+/**
+ * A door of a place's own (doors/ in its kit, loaded under the look's id: the open frame, the two leaves and the
+ * doorway's mask, each the frame's size): `<id>_door0` (shut) to `<id>_door6` (open), its leaves sliding apart behind
+ * the frame, and `<id>_doorlit`, the way on seen through it. For a place's kit and a station look's own pieces alike.
+ */
+export function bakeDoor(scene: Phaser.Scene, look: Look) {
+  const id = look.id, F = U / TILE;
+
+  const frame = kitImage(scene, placeKey(id, 'doors/door-open')), leaves = [kitImage(scene, placeKey(id, 'doors/leaf-left')), kitImage(scene, placeKey(id, 'doors/leaf-right'))];
+  const mask = maskCut(scene, placeKey(id, 'doors/opening-mask')), W = frame.width, H = frame.height;
+  const work = makeCanvas(W, H), wc = ctxOf(work), slide = W * 0.34;
+  for (let k = 0; k < DOOR_FRAMES; k++) {
+    const key = `${id}_door${k}`;
+    if (scene.textures.exists(key)) continue;
+    const u = k / (DOOR_FRAMES - 1), e = u * u * (3 - 2 * u);
+    wc.clearRect(0, 0, W, H);
+    wc.globalCompositeOperation = 'source-over';
+    wc.drawImage(leaves[0], -e * slide, 0);
+    wc.drawImage(leaves[1], e * slide, 0);
+    wc.globalCompositeOperation = 'destination-in';
+    wc.drawImage(mask, 0, 0);
+    wc.globalCompositeOperation = 'source-over';
+    wc.drawImage(frame, 0, 0);
+    const c = makeCanvas(Math.round(W * F), Math.round(H * F)), ctx = ctxOf(c);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(work, 0, 0, c.width, c.height);
+    scene.textures.addCanvas(key, c);
+  }
+  // what shows through the open doorway instead of the wall: the way on, hazed, lit by the place's own far light,
+  // dim at the top and brightening to a glow low in the middle where the light comes from
+  if (!scene.textures.exists(`${id}_doorlit`)) {
+    const fl = look.farLight, m = Math.max(fl[0], fl[1], fl[2], 0.01);
+    const c = (s: number, a: number) => `rgba(${[0, 1, 2].map(i => Math.round(255 * Math.min(1, fl[i] / m) * s)).join(',')},${a})`;
+    wc.clearRect(0, 0, W, H);
+    wc.globalCompositeOperation = 'source-over';
+    const g = wc.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, c(0.2, 1)); g.addColorStop(0.5, c(0.45, 1)); g.addColorStop(1, c(0.9, 1));
+    wc.fillStyle = g;
+    wc.fillRect(0, 0, W, H);
+    const r = new Rng(id.length * 77 + 5);
+    for (let i = 0; i < 28; i++) {
+      const x = r.range(0, W), y = r.range(H * 0.1, H), rr = r.range(W * 0.12, W * 0.34);
+      const rg = wc.createRadialGradient(x, y, 0, x, y, rr);
+      rg.addColorStop(0, `rgba(255,255,255,${r.range(0.06, 0.18)})`);
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      wc.fillStyle = rg;
+      wc.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+    const core = wc.createRadialGradient(W / 2, H * 0.8, 0, W / 2, H * 0.8, W * 0.6);
+    core.addColorStop(0, 'rgba(255,255,255,0.4)'); core.addColorStop(0.35, c(1, 0.6)); core.addColorStop(1, c(1, 0));
+    wc.fillStyle = core;
+    wc.fillRect(0, 0, W, H);
+    wc.globalCompositeOperation = 'destination-in';
+    wc.drawImage(mask, 0, 0);
+    wc.globalCompositeOperation = 'source-over';
+    const out = makeCanvas(Math.round(W * F), Math.round(H * F)), oc = ctxOf(out);
+    oc.imageSmoothingQuality = 'high';
+    oc.drawImage(work, 0, 0, out.width, out.height);
+    scene.textures.addCanvas(`${id}_doorlit`, out);
+  }
 }

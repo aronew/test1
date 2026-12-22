@@ -5,12 +5,12 @@
 import * as Phaser from 'phaser';
 import { CELL, DEPTH, T } from '../config';
 import { Level } from '../level/Level';
-import type { BackPiece } from '../level/districts';
+import { WARD_HALL, type BackPiece } from '../level/districts';
 import { hash2 } from '../core/util';
 import { Ctx, ctxOf, makeCanvas } from './paint';
 import { WildPainter } from './wild';
 import {
-  CORNER_SIZE, DRESS, backArt, backKey, lookSkins, recessKey, Drawable, washedTexture, FILL_CSS, groundKey, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, patchKey, placeKey, terrainKey, TILE, TRAVERSAL, U, WINDOWS,
+  CORNER_SIZE, DRESS, pieceSrc, backArt, backKey, lookSkins, recessKey, Drawable, washedTexture, FILL_CSS, groundKey, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, patchKey, placeKey, terrainKey, TILE, TRAVERSAL, U, WINDOWS,
   cornerKey, kitImage, maskCut, openingFrame, phaseSource, recessFrame, windowGlass,
 } from './kit';
 
@@ -437,10 +437,20 @@ export class Chunks {
   private paintCatwalks(ctx: Ctx, X0: number, Y0: number, washed: boolean) {
     const L = this.level, C = CELL, scene = this.scene, look = L.look;
     const deckH = TRAVERSAL.catwalkH * K;
-    const piece = (key: string) => kitImage(scene, washed ? washedTexture(scene, key, look.wash, look.washAmt, look.tone) : key);
+    // a look's own deck pieces, as painted (catwalkLeft and so on), else the station's
+    const own = (name: string) => (look.pieces?.pieces[name] && scene.textures.exists(pieceSrc(look.id, name)) ? pieceSrc(look.id, name) : null);
+    const piece = (key: string) => {
+      const name = Object.entries(TRAVERSAL).find(([, v]) => v === key)?.[0];
+      const mine = name ? own(name) : null;
+      return kitImage(scene, mine ?? (washed ? washedTexture(scene, key, look.wash, look.washAmt, look.tone) : key));
+    };
+    const middleB = own('catwalkMiddleB');
+    // a hall with its backdrop painted has its catwalks and stairs in the painting
+    const painted = WARD_HALL.art ? L.halls() : [];
+    const inHall = (x: number, y: number) => painted.some(h => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h);
     for (let y = Y0; y < Y0 + CH; y++) {
       for (let x = X0 - 1; x <= X0 + CH; x++) {
-        if (L.at(x, y) !== T.OneWay) continue;
+        if (L.at(x, y) !== T.OneWay || inHall(x, y)) continue;
         const le = L.at(x - 1, y) !== T.OneWay, re = L.at(x + 1, y) !== T.OneWay;
         const wl = le && L.wall(x - 1, y), wr = re && L.wall(x + 1, y);
         const px = x * C, py = y * C;
@@ -449,7 +459,8 @@ export class Chunks {
           // a deck one cell long: the left half of one end piece and the right half of the other
           ctx.drawImage(piece(TRAVERSAL.catwalkLeft), 0, 0, TILE / 2, TRAVERSAL.catwalkH, px, py, C / 2, deckH);
           ctx.drawImage(piece(TRAVERSAL.catwalkRight), TILE / 2, 0, TILE / 2, TRAVERSAL.catwalkH, px + C / 2, py, C / 2, deckH);
-        } else ctx.drawImage(piece(freeL ? TRAVERSAL.catwalkLeft : freeR ? TRAVERSAL.catwalkRight : TRAVERSAL.catwalkMiddle), px, py, C, deckH);
+        } else if (!freeL && !freeR && middleB && hash2(x, y, 23) < 0.3) ctx.drawImage(kitImage(scene, middleB), px, py, C, deckH);
+        else ctx.drawImage(piece(freeL ? TRAVERSAL.catwalkLeft : freeR ? TRAVERSAL.catwalkRight : TRAVERSAL.catwalkMiddle), px, py, C, deckH);
       }
     }
   }
@@ -562,12 +573,15 @@ export class Chunks {
 
     // ladders: one kit cell each, the rails run on from cell to cell. A ladder carries on behind the catwalk it climbs
     // to (the deck is painted in front), and where it comes up level with a floor or a deck its rails stand a little proud
-    const ladder = kitImage(scene, TRAVERSAL.ladder);
-    const [plain0, plain1] = TRAVERSAL.ladderPlain, stubH = TRAVERSAL.ladderStub * K;
+    // (a look's own ladder carries its own rails; the station's is washed with the walls when they are washed piece by piece)
+    const ownLadder = L.look.pieces?.pieces.ladder && scene.textures.exists(pieceSrc(L.look.id, 'ladder')) ? L.look.pieces.pieces.ladder : null;
+    const ladder = kitImage(scene, ownLadder ? pieceSrc(L.look.id, 'ladder') : art.station(TRAVERSAL.ladder));
+    const [plain0, plain1] = ownLadder?.plain ?? TRAVERSAL.ladderPlain, stubH = (ownLadder?.stub ?? TRAVERSAL.ladderStub) * K;
+    const rails = ownLadder?.rails ?? TRAVERSAL.ladderRails;
     const railTops = (x: number, bottom: number) => {
       ctx.drawImage(ladder, 0, plain0, TILE, plain1 - plain0, x * C, bottom - stubH, C, stubH);
       ctx.fillStyle = '#070d10';
-      for (const [r0, r1] of TRAVERSAL.ladderRails) ctx.fillRect(x * C + r0 * K, bottom - stubH, (r1 - r0) * K, 1.3);
+      for (const [r0, r1] of rails) ctx.fillRect(x * C + r0 * K, bottom - stubH, (r1 - r0) * K, 1.3);
     };
     const deckOrFloor = (x: number, y: number) => L.wall(x, y) || L.at(x, y) === T.OneWay;
     for (let y = Y0 - 1; y <= Y0 + CH + 2; y++) {

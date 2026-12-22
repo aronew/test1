@@ -1,0 +1,237 @@
+{
+ "pieces": {
+  "lamp0": {
+   "file": "kit/lamp0",
+   "w": 164,
+   "h": 28,
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  "lamp1": {
+   "file": "kit/lamp1",
+   "w": 300,
+   "h": 196,
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  "lamp1b": {
+   "file": "kit/lamp1b",
+   "w": 298,
+   "h": 200,
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  "lantern": {
+   "file": "kit/lantern",
+   "w": 76,
+   "h": 324,
+   "ox": 0.5,
+   "oy": 0.0,
+   "light": 1.953125
+  },
+  "candles": {
+   "file": "kit/candles",
+   "w": 114,
+   "h": 112,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "lamp2": {
+   "file": "kit/lamp2",
+   "w": 104,
+   "h": 84,
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  "banner2": {
+   "file": "kit/banner2",
+   "w": 404,
+   "h": 122,
+   "ox": 0.5,
+   "oy": 0.0
+  },
+  "banner0": {
+   "file": "kit/banner0",
+   "w": 100,
+   "h": 302,
+   "ox": 0.5,
+   "oy": 0.0
+  },
+  "banner1": {
+   "file": "kit/banner1",
+   "w": 84,
+   "h": 202,
+   "ox": 0.5,
+   "oy": 0.0
+  },
+  "crate": {
+   "file": "kit/crate",
+   "w": 114,
+   "h": 102,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "crate_burst": {
+   "file": "kit/crate_burst",
+   "w": 114,
+   "h": 102,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "barrel": {
+   "file": "kit/barrel",
+   "w": 94,
+   "h": 112,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "barrel_burst": {
+   "file": "kit/barrel_burst",
+   "w": 94,
+   "h": 112,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "urn": {
+   "file": "kit/urn",
+   "w": 84,
+   "h": 102,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "urn_burst": {
+   "file": "kit/urn_burst",
+   "w": 84,
+   "h": 102,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "bones": {
+   "file": "kit/bones",
+   "w": 144,
+   "h": 42,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "rubble": {
+   "file": "kit/rubble",
+   "w": 144,
+   "h": 52,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "catwalkLeft": {
+   "file": "kit/catwalkLeft",
+   "w": 128,
+   "h": 80,
+   "ox": 0,
+   "oy": 0
+  },
+  "catwalkMiddle": {
+   "file": "kit/catwalkMiddle",
+   "w": 128,
+   "h": 80,
+   "ox": 0,
+   "oy": 0
+  },
+  "catwalkMiddleB": {
+   "file": "kit/catwalkMiddleB",
+   "w": 128,
+   "h": 80,
+   "ox": 0,
+   "oy": 0
+  },
+  "catwalkRight": {
+   "file": "kit/catwalkRight",
+   "w": 128,
+   "h": 80,
+   "ox": 0,
+   "oy": 0
+  },
+  "spikes": {
+   "file": "kit/spikes",
+   "w": 128,
+   "h": 128,
+   "ox": 0.5,
+   "oy": 1.0
+  },
+  "ladder": {
+   "file": "kit/ladder",
+   "w": 128,
+   "h": 128,
+   "ox": 0,
+   "oy": 0,
+   "rails": [
+    [
+     2,
+     24
+    ],
+    [
+     104,
+     126
+    ]
+   ],
+   "plain": [
+    44,
+    84
+   ],
+   "stub": 40
+  }
+ },
+ "dress": {
+  "fan": {
+   "file": "dress/fan",
+   "w": 408,
+   "h": 408,
+   "wall": true
+  },
+  "pipes": {
+   "file": "dress/pipes",
+   "w": 224,
+   "h": 442,
+   "wall": false
+  },
+  "machine": {
+   "file": "dress/machine",
+   "w": 364,
+   "h": 302,
+   "wall": false
+  },
+  "vent": {
+   "file": "dress/vent",
+   "w": 204,
+   "h": 322,
+   "wall": false
+  },
+  "steam": {
+   "file": "dress/steam",
+   "w": 444,
+   "h": 152,
+   "wall": false
+  },
+  "railing": {
+   "file": "dress/railing",
+   "w": 404,
+   "h": 112,
+   "wall": false
+  },
+  "stairs": {
+   "file": "dress/stairs",
+   "w": 384,
+   "h": 302,
+   "wall": false
+  },
+  "crates": {
+   "file": "dress/crates",
+   "w": 304,
+   "h": 222,
+   "wall": false
+  },
+  "cabinet": {
+   "file": "dress/cabinet",
+   "w": 114,
+   "h": 302,
+   "wall": false
+  }
+ }
+}

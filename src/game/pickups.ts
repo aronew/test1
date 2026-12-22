@@ -8,6 +8,8 @@ import { STAT, STATS, Stat, statShown } from './stats';
 import { GEAR, TIER_MULT, gearName, lootIds } from './gear';
 import { KNACKS } from './perks';
 import { ARRIVAL } from './arrival';
+import type { Look } from '../level/districts';
+import { bakeLookPieces, dressKey, ownPiece } from '../render/lookkit';
 import { save } from './save';
 import { boon, forSale, gearOpen, knackOpen } from './unlocks';
 import { Card, clock } from '../ui/hud';
@@ -71,6 +73,12 @@ interface Deco { img: Phaser.GameObjects.Image; x: number; y: number }
 
 /** The prop sprites hold U art pixels per cell. */
 const PS = CELL / U;
+/**
+ * A look's own set dressing (Look.pieces.dress) along the floors of its rooms: on average one piece to `every` cells of
+ * floor, kept `clear` cells from doors, chests and the like, never in the gate hall (it has its painting). `wallUp` is
+ * how high (cells, to its middle) a piece set into the wall hangs. on: false leaves the rooms undressed.
+ */
+export const LOOK_DRESS = { on: true, every: 10, clear: 2.5, wallUp: 3.2, weights: { machine: 3, pipes: 3, crates: 3, cabinet: 2, railing: 2, stairs: 1, vent: 2, steam: 2, fan: 2 } as Record<string, number> };
 /** What flies off each thing that breaks: chips, dust. */
 const BREAK_TINT: Record<string, [number, number]> = { crate: [0x66704e, 0x7d8468], barrel: [0x4a7f7c, 0x5f8280], urn: [0xc9a45a, 0xb89a60] };
 /** The same outside the station, where they are timber and clay. */
@@ -226,19 +234,28 @@ export class Pickups {
     // a place that is not the station has fittings of its own, already in its colours
     const own = look.wild ? wildSprites(scene, look) : null;
     const relic = look.wild?.relic;
-    const placeDoor = own && look.wild?.kit?.door && scene.textures.exists(`${look.id}_door0`) ? `${look.id}_door` : null;
+    // a station look with pieces of its own (render/lookkit.ts) has them brought to size here; each stands in for the station's
+    bakeLookPieces(scene, look);
+    const mine = (key: string) => ownPiece(scene, look, key);
+    const placeDoor = ((own && look.wild?.kit?.door) || look.pieces) && scene.textures.exists(`${look.id}_door0`) ? `${look.id}_door` : null;
     // a station look with a gate kit of its own bakes it here; a place's kit was baked with its other fittings
     if (!own && look.gates && scene.textures.exists(placeKey(look.id, `gate/${GATE_SIZES[0]}-cells/upper-blade`))) gateSprites(scene, look.id);
     const pw = this.placeId = (own ? look.wild?.kit?.walls : look.gates) && scene.textures.exists(`${look.id}_gateU${GATE_SIZES[0]}`) ? look.id : null;
     const ftex = this.ftex = relic ? (key: string) => washedTexture(scene, key, relic, 0.8) : (key: string) => key;
     this.chips = own ? WILD_BREAK_TINT : BREAK_TINT;
-    const wtex = this.wtex = own ?? ((key: string) => washedTexture(scene, key, look.wash, look.washAmt, look.tone));
-    const lampTex = (key: string, c: RGB) => own ? own(key) : look.id === 'decks' ? key : washedTexture(scene, key, css(rgbInt(c)), 0.92);
+    const wtex = this.wtex = own ?? ((key: string) => mine(key) ?? washedTexture(scene, key, look.wash, look.washAmt, look.tone));
+    const lampTex = (key: string, c: RGB) => own ? own(key) : mine(key) ?? (look.id === 'decks' ? key : washedTexture(scene, key, css(rgbInt(c)), 0.92));
     this.lampTint = [rgbInt(look.strip), rgbInt(look.caged)];
     for (const p of L.props) {
       if (p.kind === 'torch') {
-        this.deco.push({ img: prop(lampTex(p.variant ? 'p_lamp1' : 'p_lamp0', p.variant ? look.caged : look.strip), p.x, p.y, DEPTH.backProps, 0.5, p.variant && !own ? ANCHOR.cagedLampY : 0.5), x: p.x, y: p.y });
+        // a look's own lamps may come in more than one kind: the warm one is chosen by where it hangs
+        const alt = ['p_lamp1', 'p_lamp1b', 'p_lamp2'].filter(k => mine(k)), warm = alt.length ? alt[Math.floor(hash2(Math.round(p.x * 4), Math.round(p.y * 4), 51) * alt.length)] : 'p_lamp1';
+        this.deco.push({ img: prop(lampTex(p.variant ? warm : 'p_lamp0', p.variant ? look.caged : look.strip), p.x, p.y, DEPTH.backProps, 0.5, p.variant && !own && !mine('p_lamp1') ? ANCHOR.cagedLampY : 0.5), x: p.x, y: p.y });
         this.addLamp(p.x, p.y, 1, true, p.variant === 1);
+      } else if (p.kind === 'chain' && mine('p_lantern') && look.pieces?.pieces.lantern?.light) {
+        // a look's own hanging lantern comes on its own rigid rod: no chain
+        this.deco.push({ img: prop(mine('p_lantern')!, p.x, p.y, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y });
+        this.addLamp(p.x, p.y + look.pieces.pieces.lantern.light, 0.5, false, true);
       } else if (p.kind === 'chain') {
         const len = p.len ?? 2;
         for (let i = 0; i < len; i++) this.deco.push({ img: prop(wtex('p_chain'), p.x, p.y + i, DEPTH.backProps, 0.5, 0), x: p.x, y: p.y + i });
@@ -257,6 +274,8 @@ export class Pickups {
       }
     }
     for (const s of L.spikes) this.deco.push({ img: prop(wtex('p_spikes'), s.x + 0.5, s.y + 1, DEPTH.frontProps), x: s.x + 0.5, y: s.y + 1 });
+
+    if (look.pieces && LOOK_DRESS.on) this.dressRooms(look, (k, x, y, d, ox, oy) => img(k, x, y, d, ox, oy));
 
     // ---- fixtures
     for (const m of L.markers) {
@@ -1311,6 +1330,48 @@ export class Pickups {
     w.fx.sparks(hx, hy, 0, -1, 9, 0xffd9a0, 0.7);
     w.fx.light(hx, hy, 240, 0xffb060, 0.7, 0.2);
     if (d < 14) w.sfx.play('clang', 0.2 * (1 - d / 14), rnd(1.3, 1.5));
+  }
+
+  /** Stands a look's own set dressing along its rooms' floors (LOOK_DRESS). */
+  private dressRooms(look: Look, img: (key: string, x: number, y: number, depth: number, ox: number, oy: number) => Phaser.GameObjects.Image) {
+    const L = this.w.level, dress = look.pieces!.dress, D = LOOK_DRESS, scene = this.w.scene;
+    const names = Object.keys(dress).filter(n => scene.textures.exists(dressKey(look.id, n)) && (D.weights[n] ?? 1) > 0);
+    if (!names.length) return;
+    const total = names.reduce((a, n) => a + (D.weights[n] ?? 1), 0);
+    const halls = new Set(L.halls().map(h => h.uid));
+    const busy = [...L.markers.map(m => ({ x: m.x + 0.5, y: m.y + 1 })), ...L.props.filter(p => p.kind !== 'torch' && p.kind !== 'banner' && p.kind !== 'chain').map(p => ({ x: p.x, y: p.y }))];
+    const free = (x0: number, x1: number, y: number) => !busy.some(b => Math.abs(b.y - y) < 3 && b.x > x0 - D.clear && b.x < x1 + D.clear);
+    const air = (x0: number, x1: number, y0: number, y1: number) => {
+      for (let y = Math.floor(y0); y <= Math.floor(y1); y++) for (let x = Math.floor(x0); x <= Math.floor(x1 - 0.01); x++) if (!L.standable(x, y) && L.solid(x, y)) return false;
+      return true;
+    };
+    for (let y = 1; y < L.h - 1; y++) {
+      let x = 0;
+      while (x < L.w) {
+        const floor = (cx: number) => L.standable(cx, y) && L.solid(cx, y + 1) && !L.solid(cx, y);
+        if (!floor(x)) { x++; continue; }
+        let end = x;
+        while (end < L.w && floor(end)) end++;
+        const room = L.roomOf(x, y);
+        if (room && !halls.has(room.uid) && end - x >= 4) {
+          for (let c = x + 1; c < end - 1; c++) {
+            if (hash2(c, y, 707) > 1 / D.every) continue;
+            let r = hash2(c, y, 709) * total, name = names[0];
+            for (const n of names) { r -= D.weights[n] ?? 1; if (r <= 0) { name = n; break; } }
+            const d = dress[name], wc = d.w / 128, hc = d.h / 128;
+            const x0 = c, x1 = c + wc, foot = y + 1;
+            if (x1 > end || !free(x0, x1, foot)) continue;
+            const wall = d.wall, cy = foot - D.wallUp;
+            if (!(wall ? air(x0, x1, cy - hc / 2, cy + hc / 2) : air(x0, x1, foot - hc, foot - 0.01))) continue;
+            const im = img(dressKey(look.id, name), (x0 + x1) / 2, wall ? cy : foot, DEPTH.backProps - 0.6, 0.5, wall ? 0.5 : 1).setScale(CELL / 128).setFlipX(hash2(c, y, 711) < 0.5 && name !== 'stairs');
+            this.deco.push({ img: im, x: (x0 + x1) / 2, y: foot });
+            busy.push({ x: (x0 + x1) / 2, y: foot });
+            c += Math.ceil(wc) + 3;
+          }
+        }
+        x = end;
+      }
+    }
   }
 
   /** Per-frame animation and lights (the simulation may step zero or several times a frame). */
