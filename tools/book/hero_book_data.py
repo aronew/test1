@@ -723,10 +723,10 @@ CARDS += [
 ]
 
 # ---- The off-hand, the whole of him ------------------------------------------------------------
-GUNARM = "He holds the Emberlock (attached W4: the HUGE, oversized hand cannon, 180 px long, nearly as long as he is tall, always exactly that size, never shrunk to fit) in his FAR paw only: the far arm locked straight out from the shoulder along the aim, the gun's grip at the end of the arm and its barrels reaching far out beyond, the near paw clenched at his side. Its weight shows: his shoulders set, his stance braced, but the aim never wavers"
+GUNARM = "He holds the Emberlock (attached W4: the big hand cannon, 110 px long, a little over half his height, always exactly that size, never bigger, never shrunk) in his FAR paw only: the far arm locked straight out from the shoulder along the aim, the gun's grip at the end of the arm and its barrels reaching out beyond, the near paw clenched at his side. Its weight shows: his shoulders set, his stance braced, but the aim never wavers"
 CARDS += [
     card("H29", "armed", "gunner", "cat_gun_stand", "Gun, standing: the shot, level, up and down",
-         "The whole of him, feet planted, firing the oversized Emberlock: a huge kick that rocks his whole body back, then the shot aimed 45 degrees up and down (the game uses the nearest of the three). Between shots it rests on his shoulder. Replaces H26 when he stands.",
+         "The whole of him, feet planted, firing the heavy Emberlock: a big kick that rocks his whole body back, then the shot aimed 45 degrees up and down (the game uses the nearest of the three). Between shots it rests on his shoulder. Replaces H26 when he stands.",
          SIXTEEN, [H1, H2, "A", "Your approved W4"], frames(
              "TASK: the Cat firing his gun standing, three-quarter side view facing right, the whole of him. " + GUNARM + ". The gun is heavy and the shot is violent: the kick throws the gun up, rocks his shoulders and head back, and pushes his weight onto the back foot for a moment, the robe and tail jolting; then he brings it back down with control. His feet stay planted. Frames 1 to 8: the level shot. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
              [
@@ -869,17 +869,17 @@ CARDS += [
                  "Empty.",
                  "Empty.",
              ]), game="Each scaled to 0.41, like him", model=True),
-    card("W4", "weapons", "weapon", "cat_emberlock", "The Emberlock, rebuilt: big and mean",
-         "The gun redrawn as a badass, OVERSIZED hand cannon: nearly as long as he is tall, absurdly heavy, and he swings it one-handed anyway. It is the first thing you see on screen. The whole-body gun cards (H29 to H32) attach it.",
+    card("W4", "weapons", "weapon", "cat_emberlock", "The Emberlock, rebuilt: heavy and mean",
+         "The gun redrawn as a badass hand cannon: a little over half his height, chunky and heavy, held one-handed. Big enough to read from across the room, small enough to stay a gun. Sized in the game first. The whole-body gun cards (H29 to H32) attach it.",
          EIGHT, ["A", H1], views(
-             "TASK: the Cat's gun, the Emberlock, rebuilt, one view per cell. It is a HUGE, OVERSIZED hand cannon, exaggerated on purpose like the signature weapon of an action-game hero: 180 px long from the back of the grip to the muzzle (90 percent of his height: nearly as long as he is tall), 66 px tall at the drum, the barrels as thick as his thigh, the muzzle as wide as his head is tall from the nose to the chin. It is far too big for him, and that is the point. A chunky, top-heavy, brutal silhouette that reads instantly even at a small size: a heavy revolving drum with six chambers lit white from inside; two stacked square-cut barrels with a slotted muzzle brake at the front; white-lit heat vents along the top of the barrels; a raised rail and sight on top; a big hammer at the back; a thick angled grip wrapped in dark cloth with a brass pommel; worn dark gunmetal (#3A3D44, shadow #24262B) with brass rivets (#B08A4A) and scratches. It looks dangerous, heavy and well used: a cannon with a grip, never a toy, never a normal-sized pistol. Cells 1, 2 and 4 are drawn at this same size, the gun alone in the cell.",
+             "TASK: the Cat's gun, the Emberlock, rebuilt, one view per cell. It is a big, heavy hand cannon, a signature weapon: 110 px long from the back of the grip to the muzzle (55 percent of his height: from his ear tips to his waist), 40 px tall at the drum, the barrels as thick as his forearm. Exactly that size, never bigger. A chunky, top-heavy, brutal silhouette that reads instantly even at a small size: a heavy revolving drum with six chambers lit white from inside; two stacked square-cut barrels with a slotted muzzle brake at the front; white-lit heat vents along the top of the barrels; a raised rail and sight on top; a big hammer at the back; a thick angled grip wrapped in dark cloth with a brass pommel; worn dark gunmetal (#3A3D44, shadow #24262B) with brass rivets (#B08A4A) and scratches. It looks dangerous, heavy and well used: a cannon with a grip, never a toy, never a small pistol, and never as long as he is tall. Cells 1, 2 and 4 are drawn at this same size, the gun alone in the cell.",
              [
                  "The Emberlock, side view, pointing right, the grip down and to the left. Put a small pure red #FF0000 dot (8 px) where his paw holds the grip and a pure blue #0000FF dot (8 px) 6 px in front of the muzzle.",
                  "The Slaglock: the same gun, its barrels and drum cracked and lit white from inside like cooling metal, the dots as in cell 1.",
-                 "SIZE CHECK: the Cat standing in his stance (as in image A, at his usual 200 px, his feet at the left of the cell so the gun fits) holding the Emberlock out at arm's length to the right in his far paw, level, his near paw clenched at his side: the gun is nearly as long as he is tall and almost as tall at the drum as his head, the first thing you see, and he holds it steady anyway.",
+                 "SIZE CHECK: the Cat standing in his stance (as in image A, at his usual 200 px, his feet at the left of the cell so the gun fits) holding the Emberlock out at arm's length to the right in his far paw, level, his near paw clenched at his side: the gun is a little over half as long as he is tall (from his ear tips to his waist), heavy in his paw, and he holds it steady.",
                  "The Emberlock seen three-quarters from the front, pointing toward the viewer and to the right, so its bulk and the drum read.",
                  "Empty.", "Empty.", "Empty.", "Empty.",
-             ]), game="Scaled to 0.41, like him: about 74 px long in the game, against his 82 px"),
+             ]), game="Scaled to 0.41, like him: about 45 px long in the game, against his 82 px (the size tried in the game)"),
 ]
 
 # ---- Effects -----------------------------------------------------------------------------

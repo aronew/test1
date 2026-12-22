@@ -44,6 +44,14 @@ export const CAT_HERO = {
   waistSeam: 3,
   /** Aim steeper than this (radians from level) shows the bow, gun or sigil aimed 45 degrees up or down. */
   aimSteep: 0.39,
+  /** Armed, show the whole of him from the armed sheets (H29 to H37). Off: the old way, his upper body (H24 to H28)
+   *  laid over his legs' frame. */
+  armedWhole: true,
+  /** A gun shot on the run or in the air has no kick drawn: the whole of him rocks back this far (radians) and this
+   *  many world px, easing out over `gunKickT` s. */
+  gunKickRot: 0.16,
+  gunKickPx: 3,
+  gunKickT: 0.14,
   /** The drawn slash trails (X1): their size against the drawing (1: the arc the sword's tip draws) and how long a
    *  trail lasts (s); the heavy strokes last a third longer. */
   trailScale: 1.25,
@@ -68,8 +76,8 @@ export const CAT_SHOULDER = 130 * 0.41;
 export type CatAnim = keyof typeof meta.sheets;
 /** Where the sword goes in a strike frame: its grip relative to his feet and its angle (world px, facing right). */
 export interface Blade { k: 'bar' | 'smear'; gx?: number; gy?: number; ang?: number; front?: boolean }
-interface Sheet { file: string; fw: number; fh: number; frames: number; feetX: number; feetY: number; ticks: number[]; blade?: (Blade | null)[]; upper?: boolean; waistUp?: number }
-const SHEETS = meta.sheets as Record<CatAnim, Sheet>;
+interface Sheet { file: string; fw: number; fh: number; frames: number; feetX: number; feetY: number; ticks: number[]; blade?: (Blade | null)[]; upper?: boolean; waistUp?: number; whole?: boolean; aim?: ([number, number] | null)[] }
+const SHEETS = meta.sheets as unknown as Record<CatAnim, Sheet>;
 const texKey = (a: CatAnim) => `cat_${a}`;
 const STORE_KEY = 'emberwake-hero-cat';
 
@@ -103,6 +111,10 @@ export function catWanted(): boolean {
 export function setCatWanted(on: boolean) {
   try { localStorage.setItem(STORE_KEY, on ? 'cat' : 'puppet'); } catch { /* not kept */ }
 }
+
+/** The aim dot of an armed sheet's frame (the muzzle, the arrow's tip, the shield's face): world px from his feet,
+ *  facing right, or null. */
+export const catAim = (anim: CatAnim, frame: number) => SHEETS[anim].aim?.[frame] ?? null;
 
 /** Ticks a stretch of a sheet lasts, frames `a` to `b` (0-based, inclusive). */
 export function clipTicks(anim: CatAnim, a: number, b: number) {

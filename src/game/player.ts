@@ -5,7 +5,7 @@ import { CELL, DEPTH, FIGHTER_LIGHT, LOADOUT, RangedKind } from '../config';
 import { approach, clamp, clamp01, damp, lerp, rnd } from '../core/util';
 import { Body, boxBlocked, makeBody, stepBody } from './body';
 import { HERO_SPEC, Rig, Pose, PartName, blendPose, copyPose } from '../render/rig';
-import { CAT_FX, CAT_GEAR, CAT_GEAR_SCALE, CAT_HERO, CAT_SHOULDER, CAT_TRAILS, CatSprite, catGearKey, catLoaded, catWanted, clipTicks, type CatAnim } from '../render/cat';
+import { CAT_FX, CAT_GEAR, CAT_GEAR_SCALE, CAT_HERO, CAT_SHOULDER, CAT_TRAILS, CatSprite, catAim, catGearKey, catLoaded, catWanted, clipTicks, type CatAnim } from '../render/cat';
 import * as poses from './poses';
 import { KNACKS, RIPOSTE_SECS } from './perks';
 import { GEAR, TIER_MULT } from './gear';
@@ -35,6 +35,9 @@ const H_STAND = 1.7, H_ROLL = 0.86, W_BODY = 0.62;
 const CATCH_REACH = 1.0, MANTLE_REACH = 1.6;
 // Off-hand shots leave the way the hero faces. A foe ahead, inside this range (cells) and this angle either side of level,
 // bends the shot toward it; LEAD is how much of the foe's own movement the shot allows for.
+/** With the drawn gun, how far from his middle (cells, along the aim) a shot starts: close, so a foe at his elbow
+ *  is still hit, on the line through the drawn muzzle. */
+const GUN_FROM = 0.5;
 const ASSIST_RANGE = 15, ASSIST_CONE = 0.78, ASSIST_LEAD = 0.8;
 
 interface Swing {
@@ -230,6 +233,11 @@ export class Player {
   private atkAir = false;
   private catWas: State = 'normal';
   private catJoin = 0;
+  /** Armed: which frame of the walk or run his legs are on (0 to 16), and whether he was moving on the ground. */
+  private armStep = 0;
+  private armMoving = false;
+  /** He is pushing left or right (a slide from the gun's kick is not a step). */
+  private stepping = false;
   /** Where the puppet was last drawn (px). */
   rx = 0;
   ry = 0;
@@ -704,7 +712,14 @@ export class Player {
       if (this.shootBuf > 0 && this.rangedCd <= 0 && this.ammo > 0) {
         this.shootBuf = 0;
         this.aimShowT = 0.6;
-        w.shots.spawn('bullet', mx, my, aim.vx, aim.vy, 38 * odmg, 1, mod);
+        // with the drawn gun, the shot leaves along the line through its muzzle, still from close to his body
+        const mz = this.gunMuzzle(this.aimDir(aim.tilt));
+        let bx = mx, by = my;
+        if (mz) {
+          const along = (mz.x / CELL - sx) * ax + (mz.y / CELL - sy) * ay - GUN_FROM;
+          bx = mz.x / CELL - ax * along; by = mz.y / CELL - ay * along;
+        }
+        w.shots.spawn('bullet', bx, by, aim.vx, aim.vy, 38 * odmg, 1, mod);
         this.offWent(aim.tilt);
         this.ammo--;
         this.rangedCd = 0.26;
@@ -712,7 +727,7 @@ export class Player {
         // recoil: a shove on the ground, a real push in the air
         b.vx -= ax * (b.onGround ? 6 : 8.5);
         if (!b.onGround) b.vy = Math.min(b.vy, b.vy * 0.4) - ay * 9;
-        const px = mx * CELL, py = my * CELL;
+        const px = mz ? mz.x : mx * CELL, py = mz ? mz.y : my * CELL;
         fx.glow(px + ax * 20, py + ay * 20, 1.5, 0xffc880, 0.12, 1);
         fx.glow(px, py, 0.8, 0xffffff, 0.08, 1);
         fx.trail('spark', px + ax * 44, py + ay * 44, Math.atan2(ay, ax), 2.4, 2.2, 0xffe0b0, 0.09, 1);
@@ -1166,6 +1181,7 @@ export class Player {
       }
     }
 
+    this.stepping = w.input.axisX !== 0;
     this.fireRanged(w, dt);
 
     // landing and footsteps
@@ -1458,10 +1474,13 @@ export class Player {
         g.play('idle_break', 0, 15, false, dt);
       } else g.play('idle', 0, 15, true, dt);
     }
-    const up = this.renderCatUpper(dt);
-    g.place(px, py, f, { visible, flash, waist: up ? this.catUp!.sheet.waistUp : undefined });
-    if (up) this.catUp!.place(px, py, f, { visible, flash });
-    this.catUp!.img.setVisible(up && visible);
+    const whole = T.armedWhole && this.renderCatArmed(dt, speedK);
+    const up = !whole && this.renderCatUpper(dt);
+    g.place(px, py, f, { visible: visible && !whole, flash, waist: up ? this.catUp!.sheet.waistUp : undefined });
+    // a gun shot on the move rocks the whole of him back (standing, the kick is drawn)
+    const kick = whole && this.ranged === 'gun' && (!ground || this.armMoving) ? Math.max(0, 1 - this.offT / T.gunKickT) : 0;
+    if (whole || up) this.catUp!.place(px - f * T.gunKickPx * kick, py, f, { visible, flash, rot: -f * T.gunKickRot * kick });
+    this.catUp!.img.setVisible((whole || up) && visible);
     this.eye.setVisible(false);
     this.placeCatBlade(px, py, f, visible);
     // the sword forms out of ember-light as a strike starts, and fades back into it when he is done
@@ -1535,6 +1554,100 @@ export class Player {
     if (this.guardDownT < lowerT) { u.scrub('shield', 14, 15, this.guardDownT / lowerT); return true; }
     if (showing) { u.hold('shield', 4); return true; }
     return false;
+  }
+
+  /**
+   * Armed, the whole of him (H29 to H37): the sheet picked by where he is (standing, on the move, in the air) and
+   * where he aims, his legs in step with the walk or run the leg sprite plays underneath. Returns false when he is
+   * not showing the weapon, and the leg sprite's frame shows him unarmed. Each move plays as renderCatUpper's did.
+   */
+  private renderCatArmed(dt: number, speedK: number): boolean {
+    const u = this.catUp!, k = this.ranged, b = this.body, g = this.cat!;
+    if (!k || k === 'cast' || this.state !== 'normal' || this.dead) return false;
+    const ground = b.onGround, moving = ground && speedK > 0.06 && this.stepping;
+    this.armMoving = moving;
+    if (g.anim === 'run' || g.anim === 'walk') this.armStep = g.frame;
+    else if (moving) this.armStep = (this.armStep + Math.abs(b.vx) * CELL * dt / CAT_HERO.runCyclePx * 16) % 16;
+    const step = Math.floor(this.armStep) % 16, half = step >> 1, quarter = step >> 2;
+    const dirNow = this.aimDir(this.aimTilt), d = this.offDir, sec = (a: CatAnim, i: number, j: number) => clipTicks(a, i, j) / 60;
+    // rising, at the top, falling, falling fast
+    const air = b.vy < -3 ? 0 : b.vy < 3 ? 1 : b.vy < 10 ? 2 : 3;
+    const showing = this.aimShowT > 0.3 && this.offT > 1;
+
+    if (k === 'gun') {
+      if (this.aimShowT <= 0) return false;
+      const dd = this.offT < 1 ? d : dirNow, row = dd === 0 ? 0 : dd < 0 ? 1 : 2;
+      if (!ground) { u.hold('gun_air', row * 4 + air); return true; }
+      if (moving) { u.hold(row === 0 ? 'gun_run' : 'gun_run_ud', row === 0 ? step : (row === 1 ? 0 : 8) + half); return true; }
+      if (showing) { u.hold('gun_stand', 7); return true; }
+      // the shot and its kick, the aim held while the gun is up, then up onto his shoulder
+      const [s0, s1, aimed] = row === 0 ? [2, 5, 1] : row === 1 ? [9, 11, 8] : [13, 15, 12];
+      const shotT = sec('gun_stand', s0, s1), lowT = sec('gun_stand', 6, 7);
+      if (this.offT < shotT) u.scrub('gun_stand', s0, s1, this.offT / shotT);
+      else if (this.aimShowT > lowT) u.hold('gun_stand', this.offT < 1 ? s1 : aimed);
+      else u.scrub('gun_stand', 6, 7, 1 - this.aimShowT / lowT);
+      return true;
+    }
+
+    if (k === 'bow') {
+      if (this.drawing) {
+        const full = this.drawT >= 0.62, drawK = this.drawT / 0.62;
+        if (!ground) { u.hold('bow_walk_ud_air', dirNow === 0 ? (b.vy < 0 ? 8 : 9) : dirNow < 0 ? 11 : 13); return true; }
+        if (!full) { u.scrub(moving ? 'bow_walk' : 'bow_stand', 0, 3, drawK); return true; }
+        if (moving) u.hold(dirNow === 0 ? 'bow_walk' : 'bow_walk_ud_air', dirNow === 0 ? 4 + half : (dirNow < 0 ? 0 : 4) + quarter);
+        else if (dirNow === 0) u.play('bow_stand', 4, 7, true, dt);
+        else u.hold('bow_stand', dirNow < 0 ? 10 : 13);
+        return true;
+      }
+      // the loose and the recoil, from the moment the arrow goes
+      if (!ground) {
+        if (this.offT < 3 / 60) { u.hold('bow_walk_ud_air', d === 0 ? 10 : d < 0 ? 12 : 14); return true; }
+        if (this.offT < 7 / 60) { u.hold('bow_walk_ud_air', 15); return true; }
+        return false;
+      }
+      const [anim, a, z]: [CatAnim, number, number] = d !== 0 ? ['bow_stand', d < 0 ? 11 : 14, d < 0 ? 12 : 15]
+        : moving ? ['bow_walk', 12, 15] : ['bow_stand', 8, 9];
+      if (this.offT < sec(anim, a, z)) { u.scrub(anim, a, z, this.offT / sec(anim, a, z)); return true; }
+      if (showing) { if (moving) u.hold('bow_walk', 4 + half); else u.hold('bow_stand', 3); return true; }
+      return false;
+    }
+
+    // the shield
+    const parryT = sec('shield_stand', 8, 13), raiseT = sec('shield_stand', 0, 3), lowerT = sec('shield_stand', 14, 15);
+    if (this.guarding) {
+      if (!ground) {
+        const pT = sec('shield_walk_air', 13, 14);
+        if (this.offT < pT) u.scrub('shield_walk_air', 13, 14, this.offT / pT);
+        else u.hold('shield_walk_air', air < 3 ? 10 + air : 15);
+        return true;
+      }
+      if (moving) {
+        const pT = sec('shield_walk_air', 8, 9);
+        if (this.offT < pT) u.scrub('shield_walk_air', 8, 9, this.offT / pT);
+        else u.hold('shield_walk_air', half);
+        return true;
+      }
+      if (this.offT < parryT) u.scrub('shield_stand', 8, 13, this.offT / parryT);
+      else if (this.guardT < raiseT) u.scrub('shield_stand', 0, 3, this.guardT / raiseT);
+      else u.play('shield_stand', 4, 7, true, dt);
+      return true;
+    }
+    if (!ground || moving) return false;
+    if (this.guardDownT < lowerT) { u.scrub('shield_stand', 14, 15, this.guardDownT / lowerT); return true; }
+    if (showing) { u.hold('shield_stand', 4); return true; }
+    return false;
+  }
+
+  /** Where the drawn gun's muzzle is (world px) as he fires it aimed `dir`, from the armed sheets, or null. */
+  private gunMuzzle(dir: number): { x: number; y: number } | null {
+    if (!(this.cat && this.catOn && CAT_HERO.armedWhole)) return null;
+    const b = this.body, row = dir === 0 ? 0 : dir < 0 ? 1 : 2, step = Math.floor(this.armStep) % 16;
+    const air = b.vy < -3 ? 0 : b.vy < 3 ? 1 : b.vy < 10 ? 2 : 3;
+    const [anim, fr]: [CatAnim, number] = !b.onGround ? ['gun_air', row * 4 + air]
+      : this.armMoving ? (row === 0 ? ['gun_run', step] : ['gun_run_ud', (row === 1 ? 0 : 8) + (step >> 1)])
+      : ['gun_stand', [1, 8, 12][row]];
+    const a = catAim(anim, fr);
+    return a ? { x: b.x * CELL + this.facing * a[0], y: b.y * CELL + a[1] } : null;
   }
 
   /** Puts the puppet's sword on the line of the stand-in blade drawn in the Cat's frame, or hides it. */

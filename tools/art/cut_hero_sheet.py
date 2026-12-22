@@ -23,6 +23,11 @@ cut the same way (their feet point lies below the frame) and marked "upper":
 the game lays them over his legs' frame, cut off at the waist, which each
 one's "waistUp" gives in world px above his feet (see UPPER_SCALE).
 
+The whole of him armed (H29 to H37) replaces those: gun_stand, gun_run, gun_run_ud, gun_air, bow_stand,
+bow_walk, bow_walk_ud_air, shield_stand, shield_walk_air. The gun cards stand him at x = 190 (ARMED_FEET), so the
+long gun fits. Each frame carries a magenta dot in front of the muzzle, the arrow's tip or the shield's face: the tool
+records it per frame as "aim" (world px from his feet, facing right) and paints it out.
+
 In the strike sheets he holds the book's stand-in blade, a flat bar of pure
 green. In each frame the tool finds it: where its grip end is, which way it
 points, and whether his body hides part of it (then the game draws the sword
@@ -55,7 +60,11 @@ CARD = {"idle": "H3", "idle_break": "H4", "walk": "H5", "run": "H6", "run_turn":
         "air": "H9", "land_hard": "H10", "roll": "H11", "ladder": "H12", "ladder_ends": "H13",
         "hurt": "H14", "death": "H15", "flask": "H16", "sword1": "H17", "sword2": "H18", "sword3": "H19",
         "air_sword12": "H20", "air_sword3": "H21", "slam": "H22", "sword_runs": "H23",
-        "bow": "H24", "bow_aim": "H25", "gun": "H26", "rift": "H27", "shield": "H28"}
+        "bow": "H24", "bow_aim": "H25", "gun": "H26", "rift": "H27", "shield": "H28",
+        "gun_stand": "H29", "gun_run": "H30", "gun_run_ud": "H31", "gun_air": "H32", "bow_stand": "H33",
+        "bow_walk": "H34", "bow_walk_ud_air": "H35", "shield_stand": "H36", "shield_walk_air": "H37"}
+ARMED = {"H29", "H30", "H31", "H32", "H33", "H34", "H35", "H36", "H37"}
+ARMED_FEET = {"H29": (190, 430), "H30": (190, 430), "H31": (190, 430), "H32": (190, 430)}
 UPPER = {"H24", "H25", "H26", "H28"}   # drawn from the waist up, to lay over his legs' frame
 # The upper-body sheets came out drawing him smaller than the rest of the book (his ring 11 px across against 14,
 # eyes to ear tips 46 px against 60), with a dark outline inked along the cut at his waist. The tool paints that
@@ -132,6 +141,23 @@ def blade_of(cell):
     return cell, {"k": "bar", "grip": grip, "tip": tip, "seen": len(core)}
 
 
+def aim_dot(cell):
+    """Finds the magenta aim dot in a cell and paints it out. Returns its centre, or None."""
+    d = cell.load()
+    core = [(x, y) for y in range(CELL) for x in range(CELL)
+            if d[x, y][3] > 128 and d[x, y][0] > 200 and d[x, y][2] > 200 and d[x, y][1] < 90]
+    if not core:
+        return None
+    cx = sum(x for x, _ in core) / len(core)
+    cy = sum(y for _, y in core) / len(core)
+    for y in range(max(0, int(cy) - 9), min(CELL, int(cy) + 10)):
+        for x in range(max(0, int(cx) - 9), min(CELL, int(cx) + 10)):
+            r, g, b, a = d[x, y]
+            if a and r > g + 50 and b > g + 50:
+                d[x, y] = (0, 0, 0, 0)
+    return cx, cy
+
+
 def fix_upper(cell, card_id):
     """Paints out the outline inked along an upper-body sheet's cut, and scales the drawing up to his size."""
     d = cell.load()
@@ -166,6 +192,8 @@ def cut(path, name):
         raise SystemExit("%s: %d cells, but card %s has %d frames" % (path, len(cells), CARD[name], len(ticks)))
     if CARD[name] in UPPER:
         cells = [fix_upper(c, CARD[name]) for c in cells]
+    feet = ARMED_FEET.get(CARD[name], FEET)
+    aims = [aim_dot(c) for c in cells] if CARD[name] in ARMED else None
     blades = None
     if CARD[name] in BLADED:
         found = [blade_of(c) for c in cells]
@@ -187,7 +215,10 @@ def cut(path, name):
     os.makedirs(OUT, exist_ok=True)
     atlas.save(os.path.join(OUT, name + ".webp"), quality=92, method=6)
     out = {"file": name + ".webp", "card": CARD[name], "fw": fw, "fh": fh, "frames": len(cells),
-           "feetX": round((FEET[0] - x0) * k, 2), "feetY": round((FEET[1] - y0) * k, 2), "ticks": ticks}
+           "feetX": round((feet[0] - x0) * k, 2), "feetY": round((feet[1] - y0) * k, 2), "ticks": ticks}
+    if aims is not None:
+        out["whole"] = True
+        out["aim"] = [None if a is None else [round((a[0] - feet[0]) * GAME, 1), round((a[1] - feet[1]) * GAME, 1)] for a in aims]
     if CARD[name] in UPPER:
         out["upper"] = True
         cut_y = UPPER_CUTS.get(CARD[name], (UPPER_CUT, True))[0]
