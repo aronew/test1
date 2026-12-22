@@ -51,6 +51,7 @@ TEXT = {
     "styleLock": [
         "MATCH THE CONCEPT",
         "- Attached concept C is canon for the district's shapes, palette, line weight and finish: these pieces must look cut out of it.",
+        "- Attached image G is the district's ground, already made: the dark steel deck the hero runs on. Everything here must sit with it: the same steel, line weight and wear, a little warmer and lighter than the ground so the ground stays the darkest thing in front.",
         "- 128 px is one cell of the game's grid: a doorway is 3 cells (384 px) tall, the hero 1.6 cells (205 px). Keep every piece at that scale, as the task gives it.",
         "- Draw by hand in the inked, cel-shaded style; never soft painted shading or grime, never pixel art.",
     ],
@@ -59,7 +60,7 @@ TEXT = {
 }
 
 
-def card(id, group, file, title, about, canvas, game, text, attach=("C", "A"), pilot=False, whole=False):
+def card(id, group, file, title, about, canvas, game, text, attach=("C", "G", "A"), pilot=False, whole=False):
     return {"id": id, "group": group, "who": "ward", "file": file, "title": title, "about": about,
             "canvas": canvas, "game": game, "attach": list(attach), "outline": LINE, "text": text,
             "ticks": None, "model": False, "pilot": pilot, "still": True, "whole": whole}

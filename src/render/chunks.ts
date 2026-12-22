@@ -9,7 +9,7 @@ import { hash2 } from '../core/util';
 import { Ctx, ctxOf, makeCanvas } from './paint';
 import { WildPainter } from './wild';
 import {
-  CORNER_SIZE, DRESS, Drawable, FILL_CSS, groundKey, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, patchKey, placeKey, terrainKey, TILE, TRAVERSAL, U, WINDOWS,
+  CORNER_SIZE, DRESS, Drawable, washedTexture, FILL_CSS, groundKey, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, patchKey, placeKey, terrainKey, TILE, TRAVERSAL, U, WINDOWS,
   cornerKey, kitImage, maskCut, openingFrame, phaseSource, recessFrame, windowGlass,
 } from './kit';
 
@@ -52,6 +52,9 @@ export class Chunks {
   private small = makeCanvas(CH + 2, CH + 2);
   /** Where a freshly painted layer is repainted in the district's colours. */
   private scratch: HTMLCanvasElement | null = null;
+  /** A station look's own ground tiles (Look.ground), drawn unwashed in place of the station's. */
+  private ground: Drawable | null = null;
+  private groundFill = DARK;
   private dark = DARK_INT;
   /** Set in a place that is not the station: it paints the chunks instead of the kit. */
   private wild: WildPainter | null = null;
@@ -85,6 +88,11 @@ export class Chunks {
     if (look.washAmt > 0 || look.tone.toLowerCase() !== '#ffffff') {
       this.scratch = makeCanvas(TEX, TEX);
       this.dark = washedColor(DARK_INT, look.wash, look.washAmt, look.tone);
+    }
+    if (look.ground && !look.wild) {
+      this.ground = kitImage(scene, terrainKey(look.id));
+      this.groundFill = look.ground.deep;
+      this.dark = parseInt(look.ground.deep.slice(1), 16);
     }
     this.cw = Math.ceil(level.w / CH);
     this.chh = Math.ceil(level.h / CH);
@@ -289,7 +297,7 @@ export class Chunks {
     if (anyWall || anyPlat) {
       c.front = this.makeLayer(c, DEPTH.frontWall);
       this.paintFront(c.front.ctx, X0, Y0);
-      this.wash(c.front);
+      if (!this.ground) this.wash(c.front);
     }
     const list = this.decals.get(cy * this.cw + cx);
     if (list) for (const d of list) this.drawDecal(c, d);
@@ -351,16 +359,19 @@ export class Chunks {
     const shapes = new Int8Array(SW * SW);
     for (let y = 0; y < SW; y++) for (let x = 0; x < SW; x++) shapes[y * SW + x] = this.shape(X0 - M + x, Y0 - M + y);
     const sh = (x: number, y: number) => shapes[(y - Y0 + M) * SW + (x - X0 + M)];
-    ctx.fillStyle = DARK;
+    ctx.fillStyle = this.groundFill;
+    const tiles = this.ground ?? this.phases;
     for (let y = Y0; y < Y0 + CH; y++) {
       for (let x = X0; x < X0 + CH; x++) {
         const idx = sh(x, y);
         if (idx < 0) continue;
         if (idx === SHAPE.fill) { ctx.fillRect(x * C, y * C, C, C); continue; }
         const [sx, sy] = phaseSource(idx, x, y);
-        ctx.drawImage(this.phases, sx, sy, TILE, TILE, x * C, y * C, C, C);
+        ctx.drawImage(tiles, sx, sy, TILE, TILE, x * C, y * C, C, C);
       }
     }
+    // a look's own ground carries its own trims: only the catwalks go over it, in the look's colours
+    if (this.ground) { this.paintCatwalks(ctx, X0, Y0, true); ctx.restore(); return; }
 
     // 2. longer cuts of the original art over straight edges, clipped to the tiles. Starts are tied to world
     //    coordinates so neighbouring chunks agree.
@@ -413,9 +424,16 @@ export class Chunks {
       }
     }
 
-    // 4. catwalks: the kit's deck pieces, capped where an end hangs free, flush where an end meets a wall
+    // 4. catwalks
+    this.paintCatwalks(ctx, X0, Y0, false);
+    ctx.restore();
+  }
+
+  /** The kit's deck pieces, capped where an end hangs free, flush where an end meets a wall; washed is for a layer left unwashed. */
+  private paintCatwalks(ctx: Ctx, X0: number, Y0: number, washed: boolean) {
+    const L = this.level, C = CELL, scene = this.scene, look = L.look;
     const deckH = TRAVERSAL.catwalkH * K;
-    const piece = (key: string) => kitImage(scene, key);
+    const piece = (key: string) => kitImage(scene, washed ? washedTexture(scene, key, look.wash, look.washAmt, look.tone) : key);
     for (let y = Y0; y < Y0 + CH; y++) {
       for (let x = X0 - 1; x <= X0 + CH; x++) {
         if (L.at(x, y) !== T.OneWay) continue;
@@ -430,7 +448,6 @@ export class Chunks {
         } else ctx.drawImage(piece(freeL ? TRAVERSAL.catwalkLeft : freeR ? TRAVERSAL.catwalkRight : TRAVERSAL.catwalkMiddle), px, py, C, deckH);
       }
     }
-    ctx.restore();
   }
 
   private paintBack(ctx: Ctx, X0: number, Y0: number) {

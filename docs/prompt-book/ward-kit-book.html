@@ -242,6 +242,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
           <tr><td>Steam on the floors</td><td>In the game now as drifting mist; the steam banks (DR1, VW3) give it shape</td></tr>
         </tbody>
       </table></div>
+      <p class="note"><strong>Delivered, 22 December:</strong> the ground, your Vermilion deck tileset, is in the game: the ward's floors, walls and ceilings are drawn from it. Every card attaches it as G, so the rest sits with it. What is left is everything else you see: the view, the back walls, the gate, the lights, the dressing, the catwalks and the breakables.</p>
       <p class="note">The concept's hanging cables are left out, as with the rest of the game: lanterns hang from rigid rods. Its signs keep their red and their cat emblems, but never letters.</p>
     </section>
 
@@ -290,7 +291,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
         <p>They set the district's colour more than anything else: the sky behind every opening and the wall behind every room. Then the shrine gate (SG1), then the rest in any order. Each piece can arrive on its own: whatever has not come back stays painted from the station's art.</p>
       </div>
       <ol class="steps">
-        <li><div><strong>Attach the concept C and the Cat A</strong>, from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
+        <li><div><strong>Attach the concept C, the ground G and the Cat A</strong>, from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
         <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules, unless you untick the box at the top.</div></li>
         <li><div><strong>Check the result</strong> against <a href="#checks">the checklist</a>; for a view layer, lay two copies side by side to see that it repeats. If it falls short, use the fixes in <a href="#fixes">If SOL falls short</a>.</div></li>
         <li><div><strong>Save it under the card's file name and hand it to me.</strong> I cut it and put it in the game.</div></li>
@@ -301,7 +302,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
     <section id="pack">
       <span class="eyebrow">Start</span>
       <h2>Images to attach</h2>
-      <p>Your concept and the Cat, in <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</p>
+      <p>Your concept, your ground tileset and the Cat, in <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</p>
       <div class="refs pack" id="pack-list"></div>
     </section>
 
@@ -378,6 +379,12 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "Your concept for the district: canon for its shapes, palette, line and finish. Every card."
  ],
  [
+  "G",
+  "ref/ward-tileset-preview.png",
+  "The ground",
+  "Your Vermilion deck tileset, already in the game: the steel every other piece must sit with. Every card."
+ ],
+ [
   "A",
   "hero-attach/A-cat-wine-robe.webp",
   "The Cat",
@@ -386,6 +393,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
 ];
   var NAMES = {
  "C": "C: the creative lead's concept for this district (canon for its shapes, palette, line and finish)",
+ "G": "G: the district's ground tileset, already made (the steel to match)",
  "A": "A: the hero, a black cat in a wine-red robe (for scale and style only; never draw him)"
 };
   var WHO = {
@@ -412,6 +420,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "Seen through every window and opening; it repeats side to side",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -438,6 +447,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "Slides past slowly over the far layer; it repeats side to side",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -464,6 +474,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "Slides past faster, just behind the rooms; it repeats side to side",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -490,6 +501,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "Over the playfield in the open: only its top and bottom edges show",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -516,6 +528,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "Fills the back of every room, tiled both ways",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -542,6 +555,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "The way out of every level, 2 × 3 cells (256 × 384 px)",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -576,6 +590,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "On the walls, under ceilings and on floors; the game adds each one's light",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -610,6 +625,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "Behind the play, standing on floors or set into walls",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -644,6 +660,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "Laid by the game one cell at a time: 128 px wide each",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -678,6 +695,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "game": "About one cell each, standing on floors; the burst frame shows as it breaks",
   "attach": [
    "C",
+   "G",
    "A"
   ],
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
@@ -763,6 +781,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
  "styleLock": [
   "MATCH THE CONCEPT",
   "- Attached concept C is canon for the district's shapes, palette, line weight and finish: these pieces must look cut out of it.",
+  "- Attached image G is the district's ground, already made: the dark steel deck the hero runs on. Everything here must sit with it: the same steel, line weight and wear, a little warmer and lighter than the ground so the ground stays the darkest thing in front.",
   "- 128 px is one cell of the game's grid: a doorway is 3 cells (384 px) tall, the hero 1.6 cells (205 px). Keep every piece at that scale, as the task gives it.",
   "- Draw by hand in the inked, cel-shaded style; never soft painted shading or grime, never pixel art."
  ],

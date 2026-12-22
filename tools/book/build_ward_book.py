@@ -27,12 +27,15 @@ TITLE = "The Vermilion Ward"
 PACK = [
     ["C", "ref/area-red-shrine-concept.jpg", "The concept",
      "Your concept for the district: canon for its shapes, palette, line and finish. Every card."],
+    ["G", "ref/ward-tileset-preview.png", "The ground",
+     "Your Vermilion deck tileset, already in the game: the steel every other piece must sit with. Every card."],
     ["A", "hero-attach/A-cat-wine-robe.webp", "The Cat",
      "The hero, for scale and style only: he is 1.6 cells (205 px) tall at the kit's scale. Every card."],
 ]
 
 NAMES = {
     "C": "C: the creative lead's concept for this district (canon for its shapes, palette, line and finish)",
+    "G": "G: the district's ground tileset, already made (the steel to match)",
     "A": "A: the hero, a black cat in a wine-red robe (for scale and style only; never draw him)",
 }
 
@@ -221,6 +224,7 @@ __NAV__
           <tr><td>Steam on the floors</td><td>In the game now as drifting mist; the steam banks (DR1, VW3) give it shape</td></tr>
         </tbody>
       </table></div>
+      <p class="note"><strong>Delivered, 22 December:</strong> the ground, your Vermilion deck tileset, is in the game: the ward's floors, walls and ceilings are drawn from it. Every card attaches it as G, so the rest sits with it. What is left is everything else you see: the view, the back walls, the gate, the lights, the dressing, the catwalks and the breakables.</p>
       <p class="note">The concept's hanging cables are left out, as with the rest of the game: lanterns hang from rigid rods. Its signs keep their red and their cat emblems, but never letters.</p>
     </section>
 
@@ -260,7 +264,7 @@ __TABLE__
         <p>They set the district's colour more than anything else: the sky behind every opening and the wall behind every room. Then the shrine gate (SG1), then the rest in any order. Each piece can arrive on its own: whatever has not come back stays painted from the station's art.</p>
       </div>
       <ol class="steps">
-        <li><div><strong>Attach the concept C and the Cat A</strong>, from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
+        <li><div><strong>Attach the concept C, the ground G and the Cat A</strong>, from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
         <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules, unless you untick the box at the top.</div></li>
         <li><div><strong>Check the result</strong> against <a href="#checks">the checklist</a>; for a view layer, lay two copies side by side to see that it repeats. If it falls short, use the fixes in <a href="#fixes">If SOL falls short</a>.</div></li>
         <li><div><strong>Save it under the card's file name and hand it to me.</strong> I cut it and put it in the game.</div></li>
@@ -271,7 +275,7 @@ __TABLE__
     <section id="pack">
       <span class="eyebrow">Start</span>
       <h2>Images to attach</h2>
-      <p>Your concept and the Cat, in <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</p>
+      <p>Your concept, your ground tileset and the Cat, in <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</p>
       <div class="refs pack" id="pack-list"></div>
     </section>
 

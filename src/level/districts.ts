@@ -149,6 +149,12 @@ export interface Look {
    * the station's pressure gate and bulkhead.
    */
   gates?: { dir: string; sideDoorShare: number };
+  /**
+   * A station look's own ground: a 47-shape tileset in the 16 x 12 phase atlas (the station's own layout), drawn as it
+   * is painted in place of the station's tiles, with none of the station's trims or corner pieces over it and no wash;
+   * `deep` is the flat colour at the heart of its tiles. Leave it out to keep the station's ground, washed.
+   */
+  ground?: { file: string; deep: string };
 }
 
 /**
@@ -333,6 +339,7 @@ const WARD: Look = {
     shafts: { color: 0xff8466, alpha: 0.6, share: 0.4, dust: 5 },
   },
   gates: { dir: 'assets/places/decks/kit', sideDoorShare: 0.5 },
+  ground: { file: 'assets/places/ward/terrain.png', deep: '#08101e' },
 };
 
 /** One generator style and one look per depth. After the last the run loops, with harder foes. */

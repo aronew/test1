@@ -147,6 +147,7 @@ export function preloadKit(scene: Phaser.Scene) {
   for (const b of BIOMES) {
     const w = b.look.wild;
     if (w?.terrain) scene.load.image(terrainKey(b.look.id), w.terrain);
+    if (b.look.ground) scene.load.image(terrainKey(b.look.id), b.look.ground.file);
     (w?.patches ?? []).forEach((file, i) => scene.load.image(patchKey(b.look.id, i), file));
     for (const file of [...(w?.tufts ?? []), ...(w?.plates ?? []).map(p => p.file)]) scene.load.image(groundKey(file), file);
     if (w?.kit) for (const file of placeKitFiles(w.kit)) scene.load.image(placeKey(b.look.id, file), `${w.kit.dir}/${file}.png`);
