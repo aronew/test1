@@ -27,10 +27,15 @@ TITLE = "The Vermilion Ward"
 PACK = [
     ["C", "ref/area-red-shrine-concept.jpg", "The concept",
      "Your concept for the district: canon for its shapes, palette, line and finish. Every card."],
-    ["L", "ward-attach/L-gate-hall-layout.png", "The gate hall's layout",
-     "The gate hall exactly as the game builds it, at 64 px to a cell: floor, catwalk, steps, the door's box and the lanterns. GH1 only."],
     ["G", "ref/ward-tileset-preview.png", "The ground",
      "Your Vermilion deck tileset, already in the game: the steel every other piece must sit with. Every card."],
+    ["S", "ward-attach/S-wall-service.png", "Guide: the service wall", "Where the windows are set into BW5. BW5 only."],
+    ["O1", "ward-attach/O1-opening-6x4.png", "Guide: the small opening", "The station's opening at this size: frame, hole, wall. OP1 only."],
+    ["O2", "ward-attach/O2-opening-8x5.png", "Guide: the middle opening", "OP2 only."],
+    ["O3", "ward-attach/O3-opening-11x6.png", "Guide: the large opening", "OP3 only."],
+    ["N1", "ward-attach/N1-window-long.png", "Guide: the long window", "Frame and glass. WN1 only."],
+    ["N2", "ward-attach/N2-window-ports.png", "Guide: the three ports", "Frames and glass. WN2 only."],
+    ["R", "ward-attach/R-recess-frame.png", "Guide: the recess frame", "The 48-px band. RC1 only."],
     ["A", "hero-attach/A-cat-wine-robe.webp", "The Cat",
      "The hero, for scale and style only: he is 1.6 cells (205 px) tall at the kit's scale. Every card."],
 ]
@@ -38,15 +43,21 @@ PACK = [
 NAMES = {
     "C": "C: the creative lead's concept for this district (canon for its shapes, palette, line and finish)",
     "G": "G: the district's ground tileset, already made (the steel to match)",
-    "L": "L: the layout guide of the gate hall (where the floor, catwalk, steps, door and lanterns are; a guide only, never drawn)",
+    "S": "S: the guide to the service wall (where its windows are set; a guide only, never drawn)",
+    "O1": "O1: the guide to the small opening (frame, hole and wall; a guide only, never drawn)",
+    "O2": "O2: the guide to the middle opening (a guide only, never drawn)",
+    "O3": "O3: the guide to the large opening (a guide only, never drawn)",
+    "N1": "N1: the guide to the long window (frame and glass; a guide only, never drawn)",
+    "N2": "N2: the guide to the three ports (a guide only, never drawn)",
+    "R": "R: the guide to the recess frame (a guide only, never drawn)",
     "A": "A: the hero, a black cat in a wine-red robe (for scale and style only; never draw him)",
 }
 
 GROUPS = [
-    ("hall", "Prompts · First", "The gate hall",
-     "Your mockup itself: the last room of every level in the ward is built to its shape, and this one picture is its whole background. Tried in the game with the mockup standing in for it: the catwalk, the stairs and the floor line up."),
     ("view", "Prompts · The view", "The red city",
      "What is seen through the windows and openings: four layers that slide past at different speeds, so the city has depth. Each repeats side to side."),
+    ("back", "Prompts · The back walls", "The back walls",
+     "The backdrop as tiles, the way the station's is built: five walls that repeat both ways, a see-through lattice, framed openings onto the city in three sizes, two windows, a recess frame and what stands in the recesses. Each is the station's own piece at its exact size, painted to a guide made from it, so it drops straight in; the game builds every room's back from them."),
     ("rooms", "Prompts · The rooms", "The rooms",
      "The back wall, the shrine gate that is the way out, the lanterns and neon, the big set dressing, the catwalks the hero stands on, and the things he breaks."),
 ]
@@ -221,9 +232,9 @@ __NAV__
       <div class="table-wrap"><table>
         <thead><tr><th>From the concept</th><th>In the game</th></tr></thead>
         <tbody>
-          <tr><td>The whole scene</td><td>The gate hall (GH1): the last room of every level, built to the mockup's shape, the mockup repainted clean as its background</td></tr>
           <tr><td>The red city and sky</td><td>The view (VW1 to VW4), seen through windows and open bays</td></tr>
-          <tr><td>Gunmetal plates, vents, pipes</td><td>The back of a room (RB1), the fan and machines (DR1)</td></tr>
+          <tr><td>Gunmetal plates, vents, pipes</td><td>The back walls (BW1 to BW6), the recess bays (BY1, BY2), the fan and machines (DR1)</td></tr>
+          <tr><td>The big red openings onto the city</td><td>The openings (OP1 to OP3) and windows (WN1, WN2), with the view (VW1 to VW4) behind them</td></tr>
           <tr><td>The brass and stone shrine gate</td><td>The way out of every level (SG1), and its sealed form for a locked way</td></tr>
           <tr><td>Paper lanterns, red neon</td><td>The wall, hanging and floor lights (LT1); the game adds their glow</td></tr>
           <tr><td>Catwalks with red railings</td><td>The platforms, ladder and spikes (PT1), railings and stairs as dressing (DR1)</td></tr>
@@ -266,11 +277,11 @@ __TABLE__
       <span class="eyebrow">Start</span>
       <h2>How to use this book</h2>
       <div class="pilot">
-        <strong>Start with the gate hall, GH1, then the far layer and the back of a room, VW1 and RB1.</strong>
-        <p>GH1 is your mockup itself, repainted without the fight in it, as the background of the hall every level ends in. VW1 and RB1 then carry it through the rest of the ward: the sky behind every opening and the wall behind every room. Then the rest in any order. Each piece can arrive on its own: whatever has not come back stays painted from the station's art.</p>
+        <strong>Start with the far layer VW1, the plate wall BW1 and the large opening OP3.</strong>
+        <p>Those three make most of the mockup's look: the red sky and city, the warm plate wall, and the big framed opening onto the city. Then the rest in any order. Each piece can arrive on its own: whatever has not come back stays the station's piece, washed red, so the ward never breaks while the set comes in.</p>
       </div>
       <ol class="steps">
-        <li><div><strong>Attach the concept C, the ground G and the Cat A</strong> (and for GH1 the layout L, in <code>ward-attach/</code>), from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
+        <li><div><strong>Attach the concept C, the ground G and the Cat A</strong> (and the card's guide, S, O1 to O3, N1, N2 or R, from <code>ward-attach/</code>), from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
         <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules, unless you untick the box at the top.</div></li>
         <li><div><strong>Check the result</strong> against <a href="#checks">the checklist</a>; for a view layer, lay two copies side by side to see that it repeats. If it falls short, use the fixes in <a href="#fixes">If SOL falls short</a>.</div></li>
         <li><div><strong>Save it under the card's file name and hand it to me.</strong> I cut it and put it in the game.</div></li>
@@ -301,7 +312,8 @@ __GROUPS__
           <li>Each piece in its own cell, on its line, clear of the edges.</li>
         </ul></div>
         <div class="kv"><h3>The view and the wall</h3><ul class="checks">
-          <li>Every view layer repeats side to side without a seam; the back of a room both ways.</li>
+          <li>Every view layer repeats side to side without a seam; every back wall and the lattice both ways.</li>
+          <li>The openings, windows and recess frame sit on their guides: the frame on the dark grey, nothing painted in the white.</li>
           <li>The far layer and the room back are opaque; the other layers have clear backgrounds.</li>
           <li>The front layer's middle (y 145 to 910) is empty.</li>
         </ul></div>

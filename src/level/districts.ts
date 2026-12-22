@@ -160,7 +160,16 @@ export interface Look {
    * repeating side to side, the far one opaque) and the layer over the play in the open. Leave it out for the station's.
    */
   view?: { far: string; mid: string; near: string; front?: string };
+  /**
+   * A station look's own back walls: the same pieces as the station's (render/kit.ts BACK_PIECES), painted for the place,
+   * in `dir`. `have` lists the pieces that have come back; every other piece is the station's, washed in the look's
+   * colours one piece at a time, so a set can arrive piece by piece. Leave it out for the station's walls, washed whole.
+   */
+  back?: { dir: string; have: BackPiece[] };
 }
+
+/** The pieces of a set of back walls (see render/kit.ts BACK_PIECES for their files and sizes). */
+export type BackPiece = 'hull' | 'green' | 'brace' | 'deep' | 'service' | 'truss' | 'open_6x4' | 'open_8x5' | 'open_11x6' | 'obs' | 'ports' | 'recess' | 'cooling' | 'shaft';
 
 /**
  * The air of a place, each part of it optional: leave a part out and the place goes without it.
@@ -345,6 +354,7 @@ const WARD: Look = {
   },
   gates: { dir: 'assets/places/decks/kit', sideDoorShare: 0.5 },
   ground: { file: 'assets/places/ward/terrain.png', deep: '#08101e' },
+  back: { dir: 'assets/places/ward/back', have: [] },
 };
 
 /** The Vermilion Ward's gate hall (src/data/rooms-ward.json): on false its levels end in the ordinary exit rooms. */

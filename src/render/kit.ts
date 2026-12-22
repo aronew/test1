@@ -2,7 +2,7 @@
 // mitered corner inserts and a few backdrop pieces. The art lives in public/assets/pt; this file is its index.
 
 import * as Phaser from 'phaser';
-import { BIOMES, PlaceKit, WARD_HALL } from '../level/districts';
+import { BIOMES, PlaceKit, WARD_HALL, type BackPiece, type Look } from '../level/districts';
 
 const DIR = 'assets/pt/';
 /** Native size of one kit tile, in art pixels. */
@@ -114,6 +114,52 @@ export const WALLS: Record<SkinName, { key: string; file: string; cellsW: number
   truss: { key: 'wall_truss', file: DIST_DIR + 'open-lattice.png', cellsW: 16, cellsH: 10 },
 };
 
+/**
+ * A place's own back walls (Look.back): each piece's file in the place's folder, and whether a mask (white where the
+ * wall is cut away) stands beside it as NAME-mask.png. They are the station's pieces at the station's sizes, so they
+ * drop into the same places: the walls 1536 x 896 (the lattice 2048 x 1280), the openings 768 x 512, 1024 x 640 and
+ * 1408 x 768, the long window 1329 x 347, the ports 1329 x 401, the machine bay 502 x 616, the shaft strip 176 x 880,
+ * and the recess frame as eight parts in recess/ (48 px corners, 80 px edges).
+ */
+export const BACK_PIECES: Record<BackPiece, { file: string; mask?: true; skin?: SkinName }> = {
+  hull: { file: 'wall-plain', skin: 'hull' }, green: { file: 'wall-panelled', skin: 'green' }, brace: { file: 'wall-shaft', skin: 'brace' },
+  deep: { file: 'wall-machine', skin: 'deep' }, service: { file: 'wall-service', skin: 'service' }, truss: { file: 'lattice', skin: 'truss' },
+  open_6x4: { file: 'opening-6x4', mask: true }, open_8x5: { file: 'opening-8x5', mask: true }, open_11x6: { file: 'opening-11x6', mask: true },
+  obs: { file: 'window-long', mask: true }, ports: { file: 'window-ports', mask: true },
+  recess: { file: 'recess' }, cooling: { file: 'bay-machine' }, shaft: { file: 'bay-shaft' },
+};
+export const backKey = (id: string, piece: string) => `back_${id}_${piece}`;
+
+/**
+ * Where a look's back walls get a piece: `own` is its own art's key when that piece has come back, else null, and
+ * `station` the station's key, washed in the look's colours when the look has a set of its own (else as it is).
+ */
+export function backArt(scene: Phaser.Scene, look: Look) {
+  const set = look.back, have = new Set(set?.have ?? []);
+  const wash = (key: string) => set ? washedTexture(scene, key, look.wash, look.washAmt, look.tone) : key;
+  return {
+    on: !!set,
+    own: (piece: BackPiece, part = '') => (have.has(piece) ? backKey(look.id, piece + part) : null),
+    station: wash,
+  };
+}
+
+/** The look's wall skins at `pxPerCell`: its own where they have come back, the station's washed where not, or the station's as they are. */
+export function lookSkins(scene: Phaser.Scene, look: Look, pxPerCell: number, station: Record<SkinName, HTMLCanvasElement>): Record<SkinName, HTMLCanvasElement> {
+  if (!look.back) return station;
+  const art = backArt(scene, look), out = {} as Record<SkinName, HTMLCanvasElement>;
+  for (const name of SKINS) {
+    const piece = (Object.keys(BACK_PIECES) as BackPiece[]).find(k => BACK_PIECES[k].skin === name)!;
+    const w = WALLS[name], own = art.own(piece);
+    const [c, ctx] = canvasOf(w.cellsW * pxPerCell, w.cellsH * pxPerCell);
+    const src = kitImage(scene, own ?? art.station(w.key));
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    if (name === 'truss' && !own) grade(c, ctx, src);
+    out[name] = c;
+  }
+  return out;
+}
+
 /** Framed openings onto the far station, in three sizes: a frame with its truss, posts and rail, and a mask of the hole. */
 export const OPENINGS = [
   { w: 6, h: 4, frame: 'open_6x4', mask: 'open_6x4_mask', file: 'opening-768x512' },
@@ -123,7 +169,7 @@ export const OPENINGS = [
 
 /** The recess frame is a 9-slice: 48 px corners, and 80 px edge pieces repeated along the sides. */
 export const RECESS = { corner: 48, edge: 80, inset: 18, cut: 27, parts: ['nw', 'ne', 'sw', 'se', 'north', 'south', 'west', 'east'] };
-const recessKey = (part: string) => 'recess_' + part;
+export const recessKey = (part: string) => 'recess_' + part;
 
 export type WindowKind = 'obs' | 'ports' | 'port';
 export interface WindowArt {
@@ -153,6 +199,12 @@ export function preloadKit(scene: Phaser.Scene) {
     if (w?.terrain) scene.load.image(terrainKey(b.look.id), w.terrain);
     if (b.look.ground) scene.load.image(terrainKey(b.look.id), b.look.ground.file);
     if (b.look.view) for (const [part, file] of Object.entries(b.look.view)) if (file) scene.load.image(viewKey(b.look.id, part), file);
+    for (const piece of b.look.back?.have ?? []) {
+      const dir = b.look.back!.dir, def = BACK_PIECES[piece], id = b.look.id;
+      if (piece === 'recess') { for (const part of RECESS.parts) scene.load.image(backKey(id, 'recess_' + part), `${dir}/recess/${part}.png`); continue; }
+      scene.load.image(backKey(id, piece), `${dir}/${def.file}.png`);
+      if (def.mask) scene.load.image(backKey(id, piece + '_mask'), `${dir}/${def.file}-mask.png`);
+    }
     (w?.patches ?? []).forEach((file, i) => scene.load.image(patchKey(b.look.id, i), file));
     for (const file of [...(w?.tufts ?? []), ...(w?.plates ?? []).map(p => p.file)]) scene.load.image(groundKey(file), file);
     if (w?.kit) for (const file of placeKitFiles(w.kit)) scene.load.image(placeKey(b.look.id, file), `${w.kit.dir}/${file}.png`);
@@ -282,8 +334,8 @@ export function wallSkins(scene: Phaser.Scene, pxPerCell: number): Record<SkinNa
 
 const recesses = new Map<string, HTMLCanvasElement>();
 /** The recess frame assembled for a bay of `w` x `h` cells, at the kit's own scale: corners as they are, edges repeated. */
-export function recessFrame(scene: Phaser.Scene, w: number, h: number): HTMLCanvasElement {
-  const id = w + 'x' + h;
+export function recessFrame(scene: Phaser.Scene, w: number, h: number, keyOf: (part: string) => string = recessKey): HTMLCanvasElement {
+  const id = w + 'x' + h + keyOf('nw');
   let c = recesses.get(id);
   if (c) return c;
   const W = w * TILE, H = h * TILE, C = RECESS.corner, E = RECESS.edge;
@@ -291,7 +343,7 @@ export function recessFrame(scene: Phaser.Scene, w: number, h: number): HTMLCanv
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d')!;
-  const img = (part: string) => kitImage(scene, recessKey(part));
+  const img = (part: string) => kitImage(scene, keyOf(part));
   for (let x = C; x < W - C; x += E) {
     const n = Math.min(E, W - C - x);
     ctx.drawImage(img('north'), 0, 0, n, C, x, 0, n, C);

@@ -6,14 +6,25 @@ sealed brass shrine gate. Until these come back the game paints it with the stat
 src/level/districts.ts). Each card asks for one piece of its own kit, at the station kits' scale: 128 px is one cell
 of the game's grid, and the Cat stands about 1.6 cells (205 px) tall at that scale.
 
-The view and the back of a room are single images; the rest are sheets of pieces, one piece to a 512-px cell.
+The view and the back walls are single images, each one piece of a set laid out by the game like the station's own:
+five walls that repeat both ways, a see-through lattice, framed openings in three sizes, two windows, a recess frame
+and two bays, each at the station piece's exact size and painted to a guide made from it. The rest are sheets of
+pieces, one piece to a 512-px cell.
 """
 
 EIGHT = "2048×1024 px, 4 columns × 2 rows of 512-px cells"
 VIEW = "2048×1024 px, one image"
 BACK = "1536×896 px, one image"
-HALL = "2048×1152 px, one image"
-ROWS = {EIGHT: 2, VIEW: 1, BACK: 1, HALL: 1}
+LATTICE = "2048×1280 px, one image"
+OPEN64 = "768×512 px, one image"
+OPEN85 = "1024×640 px, one image"
+OPEN116 = "1408×768 px, one image"
+WINLONG = "1329×347 px, one image"
+WINPORTS = "1329×401 px, one image"
+RECESS = "384×384 px, one image"
+BAY = "502×616 px, one image"
+SHAFT = "176×880 px, one image"
+ROWS = {EIGHT: 2, VIEW: 1, BACK: 1, LATTICE: 1, OPEN64: 1, OPEN85: 1, OPEN116: 1, WINLONG: 1, WINPORTS: 1, RECESS: 1, BAY: 1, SHAFT: 1}
 
 LINE = "4 px at this canvas size (128 px is one cell of the game's grid)"
 
@@ -79,24 +90,6 @@ SHEET = ("Each piece stands in its own 512-px cell, left to right and top to bot
 
 CARDS = []
 
-# ---- First: the gate hall, the mockup itself ---------------------------------------------------
-CARDS += [
-    card("GH1", "hall", "ward_gate_hall", "The gate hall: your mockup, repainted clean",
-         "The last room of every level in the ward, built to the mockup's shape: this one picture is its whole background, so the hall looks just like your concept.",
-         HALL, "The backdrop of the gate hall, the room with the way out, at 0.75 of this size", [
-             "TASK: the backdrop of the gate hall, one OPAQUE image, 2048×1152 px. Repaint attached concept C as the same scene, as close to it as you can: the same shrine building with the great fan and the red sign, the brass and stone gate, the catwalk with red railings, the crossing steel stairs, the paper lanterns, the banners, the pipes and machines at the sides, the red city through the openings, and the banks of steam. But with NO characters, enemies, weapons, slash or hit effects, sparks or blood anywhere: an empty hall.",
-             "Fit it to attached layout guide L, which is the room exactly as the game builds it, at 64 px to one cell of its grid. L's flat colours, grid lines and marks are a guide only: never draw them.",
-             "- The dark grey cells are covered by the game's ground: the ceiling along the top (y 0 to 128), the floor along the bottom (y 960 to 1152) and the side walls (x 0 to 128 and x 1920 to 2048, down to y 704). Paint the ceiling's beams, the floor's slabs and the side machinery there, but put nothing that matters in them.",
-             "- The floor line is y = 960: the gate, the stairs and everything else stand on it.",
-             "- The red bars are where the hero walks: the catwalk at y = 512 from x = 640 to x = 1792, the landing on the left at y = 640 from x = 128 to x = 448, and the steps between. Paint the catwalk, the landing and the stairs so that their walking surfaces lie exactly along the bars' top edges, with their red railings rising above them, as in C.",
-             "- The gate stands centred on x = 992, under the catwalk, as in C. Its doorway, where the leaves meet, is exactly the green box (x = 928 to 1056, y = 768 to 960: 2 cells wide and 3 tall), the game's door stands in it; the brass surround, the emblems and the neon round it are as grand as in C.",
-             "- The two paper lanterns hang at the yellow dots (x = 288 and x = 1632, y = 320) from short rigid rods, and the red sign is centred on the red dot (x = 1024, y = 192), with cat's-head emblems and a maze pattern, never letters or glyphs.",
-             "- At floor level on both sides (x 0 to 128 and x 1920 to 2048, y 704 to 960) the hall opens into passages: paint them as dark, empty openings leading out.",
-             "- The blue bar is the hero's size for scale (109 px tall): never draw it.",
-             "- This one image keeps the painted light of C: the lanterns, the sign and the neon may glow and warm the surfaces near them, as in C. No cables hang loose.",
-         ], attach=("C", "L", "G", "A"), pilot=True, whole=True),
-]
-
 # ---- The view: the red city, in four layers that slide past at different speeds --------------
 CARDS += [
     card("VW1", "view", "ward_view_far", "The view: the far layer (the sky and the city)",
@@ -125,14 +118,102 @@ CARDS += [
          ], whole=True),
 ]
 
+# ---- The back walls: a set of tiles, like the station's ------------------------------------------
+CARDS += [
+    card("BW1", "back", "ward_wall_plain", "Back wall 1: the plate wall (the commonest)",
+         "The wall behind most rooms: concept C's warm riveted plates around the great fan, made into a tile.",
+         BACK, "Behind about two rooms in five, tiled both ways", [
+             "TASK: one OPAQUE wall image, 1536×896 px, that tiles seamlessly in both directions (its left edge joins its right, its top joins its bottom). It is laid behind the rooms, 12 cells wide and 7 tall, over and over, so: no single thing that stands out and would be seen to repeat, no windows, doors or openings (the game sets those in), low contrast and a little dark, the play happens in front of it.",
+             "The wall of concept C's shrine building made into a repeating wall: large riveted steel plates in its warm colours (#4E3A40, #5E4448, darker seams #2C2430), set in a grid with thick plate frames and rows of rivets, a few plates worn to flat rust patches, a thin dark horizontal beam across it.",
+         ], pilot=True, whole=True),
+    card("BW2", "back", "ward_wall_panelled", "Back wall 2: the lacquered panels",
+         "A finer wall for the shrine's own rooms: red lacquered panels with the maze pattern, brass trims.",
+         BACK, "Behind about one room in seven, tiled both ways", [
+             "TASK: one OPAQUE wall image, 1536×896 px, that tiles seamlessly in both directions (its left edge joins its right, its top joins its bottom). It is laid behind the rooms, 12 cells wide and 7 tall, over and over, so: no single thing that stands out and would be seen to repeat, no windows, doors or openings (the game sets those in), low contrast and a little dark, the play happens in front of it.",
+             "A shrine wall as in concept C round its gate: tall lacquered panels in deep red #7A2A24 and dark #3A2228 between brass #A8823E posts, a band of square maze pattern in shallow relief along the top of each panel, a dark wainscot of steel plates below. Worn, the lacquer chipped to flat dark patches here and there.",
+         ], whole=True),
+    card("BW3", "back", "ward_wall_shaft", "Back wall 3: the shaft",
+         "For the tall rooms: the inside of a lift shaft, girders and braces running up.",
+         BACK, "Behind the tall rooms, tiled both ways", [
+             "TASK: one OPAQUE wall image, 1536×896 px, that tiles seamlessly in both directions (its left edge joins its right, its top joins its bottom). It is laid behind the rooms, 12 cells wide and 7 tall, over and over, so: no single thing that stands out and would be seen to repeat, no windows, doors or openings (the game sets those in), low contrast and a little dark, the play happens in front of it.",
+             "The inside of a tall steel shaft: heavy vertical I-beam girders in gunmetal #2C3040 with warm plate #4E3A40 between them, crossed by diagonal braces and riveted gusset plates, a thin rigid vertical pipe in red #C8382E gone dark running up one side. It must read as going up: strong verticals.",
+         ], whole=True),
+    card("BW4", "back", "ward_wall_machine", "Back wall 4: the machine hall",
+         "The deepest wall, also seen inside recesses: banks of machinery, darker than the rest.",
+         BACK, "Behind one room in ten, and inside every recess, tiled both ways", [
+             "TASK: one OPAQUE wall image, 1536×896 px, that tiles seamlessly in both directions (its left edge joins its right, its top joins its bottom). It is laid behind the rooms, 12 cells wide and 7 tall, over and over, so: no single thing that stands out and would be seen to repeat, no windows, doors or openings (the game sets those in), low contrast and a little dark, the play happens in front of it.",
+             "A wall of machinery seen deep in shadow: tall cabinets with rows of tiny flat red and amber indicator lamps (#C8382E, #E89A3A), rigid pipe runs with flanges, square vent grilles, muted teal-green #3E5048 panels, all darker than the other walls (most of it #1E2232 to #2C3040) because it sits further back.",
+         ], whole=True),
+    card("BW5", "back", "ward_wall_service", "Back wall 5: the service wall (where the windows are set)",
+         "The wall the windows are cut into: a quieter plate wall with a band at window height.",
+         BACK, "Behind one room in five; the windows (WN1, WN2) are set into it", [
+             "TASK: one OPAQUE wall image, 1536×896 px, that tiles seamlessly in both directions (its left edge joins its right, its top joins its bottom). It is laid behind the rooms, 12 cells wide and 7 tall, over and over, so: no single thing that stands out and would be seen to repeat, no windows, doors or openings (the game sets those in), low contrast and a little dark, the play happens in front of it.",
+             "Fit it to the attached guide S, the wall at this exact size: the long window is set into it inside the yellow box (x 103 to 1432, y 245 to 592) and the ports inside the white box (x 103 to 1432, y 225 to 626). Keep that band plain: flat warm plates (#4E3A40) with a thin seam above and below, so a window cut into it looks built in. Above and below the band: riveted plates as in BW1, a run of rigid pipe along the bottom. The guide's lines are a guide only: never draw them.",
+         ], attach=("C", "S", "G", "A"), whole=True),
+    card("BW6", "back", "ward_lattice", "The lattice: the see-through wall",
+         "An open truss of red steel: where it stands, the red city shows between its members.",
+         LATTICE, "Behind the open rooms, tiled both ways; the view shows through it", [
+             "TASK: an open steel lattice, one image on a TRANSPARENT background, 2048×1280 px, that tiles seamlessly in both directions (left joins right, top joins bottom).",
+             "A great open truss of steel members painted red #C8382E gone dark (#8A2A26, shadow #4E1E22), as in the bridges and gantries of concept C: square bays of heavy horizontal and vertical girders about 512 px apart, crossed by diagonal braces, riveted gusset plates at every joint, a few rigid pipes running along the girders. Everything between the members is fully transparent: the city is seen through it. Members about 40 px thick, braces 24 px.",
+         ], whole=True),
+    card("OP1", "back", "ward_opening_small", "Opening, small (6 × 4 cells)",
+         "A framed hole in the back wall onto the red city: red steel frame, posts and a railing.",
+         OPEN64, "A window onto the city, 6 cells wide and 4 tall", [
+             "TASK: the frame of an opening in the back wall, one image on a TRANSPARENT background, 768×512 px.",
+             "Fit it to the attached guide O1, which is the station's own piece at this exact size: the dark grey is where the frame goes, the white is the hole the city shows through (keep it fully transparent), and the pale grey outside is the wall around it (keep it fully transparent too). The guide's flat colours are a guide only: never draw them.",
+             "The frame: heavy red-painted steel #C8382E gone dark (#8A2A26) with riveted corner plates mitered at 45°, as the openings in concept C; a short truss along its top inside edge, two thin posts standing in the hole, and a red railing across its bottom third, so the hero seems to look out over a balcony. No glass.",
+         ], attach=("C", "O1", "G", "A"), whole=True),
+    card("OP2", "back", "ward_opening_mid", "Opening, middle (8 × 5 cells)",
+         "The same framed hole, larger.",
+         OPEN85, "A window onto the city, 8 cells wide and 5 tall", [
+             "TASK: the frame of an opening in the back wall, one image on a TRANSPARENT background, 1024×640 px.",
+             "Fit it to the attached guide O2, which is the station's own piece at this exact size: the dark grey is where the frame goes, the white is the hole the city shows through (keep it fully transparent), and the pale grey outside is the wall around it (keep it fully transparent too). The guide's flat colours are a guide only: never draw them.",
+             "The same frame as OP1 at this size: red steel, mitered riveted corners, a truss along the top inside edge, three thin posts in the hole and a red railing across its bottom third. No glass.",
+         ], attach=("C", "O2", "G", "A"), whole=True),
+    card("OP3", "back", "ward_opening_big", "Opening, large (11 × 6 cells)",
+         "The great opening: the widest look out over the city, as in the concept's middle.",
+         OPEN116, "A window onto the city, 11 cells wide and 6 tall", [
+             "TASK: the frame of an opening in the back wall, one image on a TRANSPARENT background, 1408×768 px.",
+             "Fit it to the attached guide O3, which is the station's own piece at this exact size: the dark grey is where the frame goes, the white is the hole the city shows through (keep it fully transparent), and the pale grey outside is the wall around it (keep it fully transparent too). The guide's flat colours are a guide only: never draw them.",
+             "The same frame as OP1 at this size, grander: red steel, mitered riveted corners, a deeper truss along the top with a cat's-head emblem plate at its middle, four thin posts in the hole and a red railing across its bottom third. No glass.",
+         ], attach=("C", "O3", "G", "A"), whole=True),
+    card("WN1", "back", "ward_window_long", "The long window",
+         "A long glazed window set into the service wall (BW5): a red steel frame in panes.",
+         WINLONG, "Set into the service wall, about 10 cells wide", [
+             "TASK: the frame of a long window, one image on a TRANSPARENT background, 1329×347 px.",
+             "Fit it to the attached guide N1, which is the station's own piece at this exact size: the dark grey is where the frame goes, the white is the glass (keep it fully transparent), and the pale grey outside is the wall around it (keep it fully transparent too). The guide's flat colours are a guide only: never draw them.",
+             "The frame: dark steel #2C3040 with a red #C8382E inner line, divided into tall panes by thin mullions, with a riveted sill along the bottom and a hood along the top. The glass itself is NOT painted: the panes are fully transparent (the game adds the glass).",
+         ], attach=("C", "N1", "G", "A"), whole=True),
+    card("WN2", "back", "ward_window_ports", "The three round ports",
+         "Three round portholes in a row, also set into the service wall.",
+         WINPORTS, "Set into the service wall, about 10 cells wide; one port is also used alone", [
+             "TASK: the frame of three portholes in a row, one image on a TRANSPARENT background, 1329×401 px.",
+             "Fit it to the attached guide N2, which is the station's own piece at this exact size: the dark grey is where the frame goes, the white is the glass (keep it fully transparent), and the pale grey outside is the wall around it (keep it fully transparent too). The guide's flat colours are a guide only: never draw them.",
+             "Three heavy round brass #A8823E port rings, each with eight bolts and a red #C8382E inner ring, set in a riveted dark steel plate band that joins them. The middle port must be complete on its own between x = 440 and x = 887: the game also cuts that one port out and uses it alone. The glass is NOT painted: fully transparent.",
+         ], attach=("C", "N2", "G", "A"), whole=True),
+    card("RC1", "back", "ward_recess", "The recess frame",
+         "The frame round a recess in the back wall, where something deeper shows (the machine hall, BY1 or BY2).",
+         RECESS, "Cut by the game into corners and edges, and stretched round recesses of any size", [
+             "TASK: a square frame, one image on a TRANSPARENT background, 384×384 px.",
+             "Fit it to the attached guide R: the dark grey band (48 px wide all round, its inner corners cut at 45°) is the frame; the white middle and anything outside are fully transparent. The guide's flat colours are a guide only: never draw them.",
+             "The frame: a heavy riveted steel surround in gunmetal #2C3040 with a thin brass #A8823E inner edge and the inner corners mitered, a bolt at each corner. The game cuts it into its four 48-px corners and the 80-px middle of each side and repeats the sides, so: the corners must be complete in their 48 × 48 px, and the middle 80 px of each side (x or y from 152 to 232) must look the same all along, with no bolt or mark in it.",
+         ], attach=("C", "R", "G", "A"), whole=True),
+    card("BY1", "back", "ward_bay_machine", "Bay: the machine in the recess",
+         "What stands inside some recesses: the concept's great fan and a cabinet, deep in the wall.",
+         BAY, "Inside a recess, 4 cells wide and about 5 tall", [
+             "TASK: one image on a TRANSPARENT background, 502×616 px: a machine seen deep inside a recess in the wall.",
+             "The great fan vent of concept C, 300 px across in its square riveted frame, high in the image, above a squat cabinet of tiny flat red indicator lamps, with rigid pipes running down beside them to the bottom edge. Painted darker than the walls (it is further back), filling the image edge to edge so no gap shows round it.",
+         ], whole=True),
+    card("BY2", "back", "ward_bay_shaft", "Bay: the shaft strip",
+         "A narrow strip for tall thin recesses: pipes and a ladder going up into the dark.",
+         SHAFT, "Inside narrow recesses, 1 to 2 cells wide and up to 7 tall", [
+             "TASK: one image on a TRANSPARENT background, 176×880 px: a narrow vertical strip seen deep in a shaft.",
+             "Two rigid vertical pipes with flanges and a steel ladder between them going up, a red lamp halfway, all in deep shadow (#1E2232 to #2C3040), filling the width edge to edge. Its top is cut off by the game wherever the recess ends, so nothing important at the bottom.",
+         ], whole=True),
+]
+
 # ---- The rooms ---------------------------------------------------------------------------------
 CARDS += [
-    card("RB1", "rooms", "ward_room_back", "The back of a room",
-         "The wall behind the rooms: riveted plates, vents and pipes, quiet so the play stands out.",
-         BACK, "Fills the back of every room, tiled both ways", [
-             "TASK: the back wall of the district's rooms, one OPAQUE image that tiles seamlessly in both directions (left joins right, top joins bottom).",
-             "The wall of concept C's shrine building, the plate wall round its great fan, made into a repeating wall: large riveted steel plates in its warm colours (#4E3A40, #5E4448, darker seams #2C2430), set in a grid with thick frames, a few plates of muted teal-green #3E5048, a run of rigid horizontal pipe, two square vent grilles, a small cabinet of tiny red indicator lights (flat #C8382E). Low in contrast and a little dark, with no bright spots: the play happens in front of it. No windows, doors or openings.",
-         ], pilot=True, whole=True),
     card("SG1", "rooms", "ward_shrine_gate", "The shrine gate: the way out",
          "The level's exit door: the sealed brass-and-stone gate of the concept, opened by sliding its two leaves apart.",
          EIGHT, "The way out of every level, 2 × 3 cells (256 × 384 px)", pieces(

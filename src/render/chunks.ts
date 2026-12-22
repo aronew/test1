@@ -5,11 +5,12 @@
 import * as Phaser from 'phaser';
 import { CELL, DEPTH, T } from '../config';
 import { Level } from '../level/Level';
+import type { BackPiece } from '../level/districts';
 import { hash2 } from '../core/util';
 import { Ctx, ctxOf, makeCanvas } from './paint';
 import { WildPainter } from './wild';
 import {
-  CORNER_SIZE, DRESS, Drawable, washedTexture, FILL_CSS, groundKey, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, patchKey, placeKey, terrainKey, TILE, TRAVERSAL, U, WINDOWS,
+  CORNER_SIZE, DRESS, backArt, backKey, lookSkins, recessKey, Drawable, washedTexture, FILL_CSS, groundKey, FILL_INT, washInto, washedColor, MASK_TO_INDEX, OPENINGS, PHASES_KEY, RECESS, RUNS, Run, SHAPE, SKINS, SkinName, patchKey, placeKey, terrainKey, TILE, TRAVERSAL, U, WINDOWS,
   cornerKey, kitImage, maskCut, openingFrame, phaseSource, recessFrame, windowGlass,
 } from './kit';
 
@@ -66,8 +67,10 @@ export class Chunks {
     const probe = ctxOf(makeCanvas(2, 2));
     // sheets are drawn at U px per cell; the pattern is scaled so one cell of sheet covers one cell of world
     const m = new DOMMatrix().scale(1 / RES);
+    // a look with back walls of its own uses them (the station's, washed, where a piece has not come back)
+    const own = lookSkins(scene, level.look, U, skins);
     for (const name of SKINS) {
-      const p = probe.createPattern(skins[name], 'repeat')!;
+      const p = probe.createPattern(own[name], 'repeat')!;
       p.setTransform(m);
       this.skinPat.push(p);
     }
@@ -292,7 +295,8 @@ export class Chunks {
     if (anyOpen) {
       c.back = this.makeLayer(c, DEPTH.backWall);
       this.paintBack(c.back.ctx, X0, Y0);
-      this.wash(c.back);
+      // a look with back walls of its own has them washed piece by piece already
+      if (!this.level.look.back) this.wash(c.back);
     }
     if (anyWall || anyPlat) {
       c.front = this.makeLayer(c, DEPTH.frontWall);
@@ -452,7 +456,7 @@ export class Chunks {
 
   private paintBack(ctx: Ctx, X0: number, Y0: number) {
     if (this.wild) { this.wild.paintBack(ctx, X0, Y0); return; }
-    const L = this.level, C = CELL, scene = this.scene;
+    const L = this.level, C = CELL, scene = this.scene, art = backArt(scene, L.look);
     ctx.save();
     ctx.translate(-X0 * C, -Y0 * C);
     const inb = (x: number, y: number) => x >= 0 && y >= 0 && x < L.w && y < L.h;
@@ -489,13 +493,13 @@ export class Chunks {
       if (b.x + b.w < X0 - 1 || b.x > X0 + CH + 1 || b.y + b.h < Y0 - 1 || b.y > Y0 + CH + 1) continue;
       const x = b.x * C, y = b.y * C, w = b.w * C, hh = b.h * C;
       if (b.kind === 'obs' || b.kind === 'ports' || b.kind === 'port') {
-        const win = WINDOWS[b.kind];
-        cutAndFrame(win.mask, kitImage(scene, win.frame), win.sx, win.w, win.h, x, y, w, hh, true);
+        const win = WINDOWS[b.kind], own = art.own(b.kind === 'port' ? 'ports' : b.kind);
+        cutAndFrame(own ? own + '_mask' : win.mask, kitImage(scene, own ?? art.station(win.frame)), win.sx, win.w, win.h, x, y, w, hh, true);
         continue;
       }
       if (b.kind === 'open') {
-        const o = OPENINGS.find(q => q.w === b.w) ?? OPENINGS[0];
-        cutAndFrame(o.mask, openingFrame(scene, o.frame), 0, o.w * TILE, o.h * TILE, x, y, w, hh, false);
+        const o = OPENINGS.find(q => q.w === b.w) ?? OPENINGS[0], own = art.own(`open_${o.w}x${o.h}` as BackPiece);
+        cutAndFrame(own ? own + '_mask' : o.mask, own ? kitImage(scene, own) : openingFrame(scene, art.station(o.frame)), 0, o.w * TILE, o.h * TILE, x, y, w, hh, false);
         continue;
       }
       // the frame's opening: inset from the bay's edge, with its corners cut at 45 degrees
@@ -513,12 +517,12 @@ export class Chunks {
       ctx.closePath();
       ctx.clip();
       if (b.kind === 'cooling') {
-        ctx.drawImage(kitImage(scene, DRESS.coolingBay.key), x, y, w, hh);
+        ctx.drawImage(kitImage(scene, art.own('cooling') ?? art.station(DRESS.coolingBay.key)), x, y, w, hh);
       } else if (b.kind === 'shaft') {
         const d = DRESS.shaftInfill, sc = w / d.w, srcH = Math.min(d.h, hh / sc);
         ctx.fillStyle = DARK;
         ctx.fillRect(x, y, w, hh);
-        ctx.drawImage(kitImage(scene, d.key), 0, 0, d.w, srcH, x, y, w, srcH * sc);
+        ctx.drawImage(kitImage(scene, art.own('shaft') ?? art.station(d.key)), 0, 0, d.w, srcH, x, y, w, srcH * sc);
       } else {
         ctx.fillStyle = this.skinPat[SKINS.indexOf('deep')];
         ctx.fillRect(x, y, w, hh);
@@ -530,7 +534,7 @@ export class Chunks {
       ctx.fillStyle = sh;
       ctx.fillRect(x, y, w, Math.min(hh, C * 1.2));
       ctx.restore();
-      ctx.drawImage(recessFrame(scene, b.w, b.h), x, y, w, hh);
+      ctx.drawImage(recessFrame(scene, b.w, b.h, art.own('recess') ? part => backKey(L.look.id, 'recess_' + part) : part => art.station(recessKey(part))), x, y, w, hh);
     }
 
     // contact shadow: the wall darkens where the structure stands in front of it
