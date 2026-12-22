@@ -180,7 +180,8 @@ export interface Look {
  *  (cells) the light is; the ladder's `rails`, `plain` and `stub` are as TRAVERSAL's. */
 export interface KitPieceDef { file: string; w: number; h: number; ox: number; oy: number; light?: number; rails?: number[][]; plain?: number[]; stub?: number }
 /** A station look's own fittings, platforms, breakables, door and set dressing (tools/art/cut_ward_kit.py writes them). */
-export interface LookPieces { dir: string; pieces: Record<string, KitPieceDef>; dress: Record<string, { file: string; w: number; h: number; wall: boolean }> }
+/** pack: the small pieces (and the back wall's recess parts) come on one sheet, pack.png with pack.json (tools/art/pack_look.py). */
+export interface LookPieces { dir: string; pack?: boolean; pieces: Record<string, KitPieceDef>; dress: Record<string, { file: string; w: number; h: number; wall: boolean }> }
 
 /** The pieces of a set of back walls (see render/kit.ts BACK_PIECES for their files and sizes). */
 export type BackPiece = 'hull' | 'green' | 'brace' | 'deep' | 'service' | 'truss' | 'open_6x4' | 'open_8x5' | 'open_11x6' | 'obs' | 'ports' | 'recess' | 'cooling' | 'shaft';
@@ -371,7 +372,7 @@ const WARD: Look = {
   back: { dir: 'assets/places/ward/back', have: ['hull', 'green', 'brace', 'deep', 'service', 'truss', 'open_6x4', 'open_8x5', 'open_11x6', 'obs', 'ports', 'recess', 'cooling', 'shaft'] },
   // the creative lead's returned kit (tools/art/cut_ward_kit.py): the view, the fittings, the gate and the dressing
   view: { far: 'assets/places/ward/view/far.webp', mid: 'assets/places/ward/view/mid.webp', near: 'assets/places/ward/view/near.webp', front: 'assets/places/ward/view/front.webp' },
-  pieces: { dir: 'assets/places/ward', ...(wardKit as Omit<LookPieces, 'dir'>) },
+  pieces: { dir: 'assets/places/ward', pack: true, ...(wardKit as Omit<LookPieces, 'dir' | 'pack'>) },
 };
 
 /** The Vermilion Ward's gate hall (src/data/rooms-ward.json): on false its levels end in the ordinary exit rooms. */

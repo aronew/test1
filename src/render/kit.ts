@@ -132,6 +132,30 @@ export const backKey = (id: string, piece: string) => `back_${id}_${piece}`;
 /** A station look's own piece at 128 px a cell, as loaded (render/lookkit.ts), and its set dressing. */
 export const pieceSrc = (id: string, name: string) => `lk_${id}_${name}`;
 export const dressKey = (id: string, name: string) => `lk_${id}_dress_${name}`;
+const packKey = (id: string) => `lk_${id}_pack`;
+/** Cuts each packed look's sheet back into the pieces it would have loaded one by one. */
+function unpackLooks(scene: Phaser.Scene) {
+  for (const b of BIOMES) {
+    const p = b.look.pieces, id = b.look.id;
+    if (!p?.pack || !scene.textures.exists(packKey(id))) continue;
+    const src = scene.textures.get(packKey(id)).getSourceImage() as HTMLImageElement;
+    const map = scene.cache.json.get(packKey(id)) as Record<string, [number, number, number, number]>;
+    const keyOf = new Map<string, string>();
+    for (const [name, d] of Object.entries(p.pieces)) keyOf.set(d.file, pieceSrc(id, name));
+    for (const [name, d] of Object.entries(p.dress)) keyOf.set(d.file, dressKey(id, name));
+    for (const f of LOOK_DOOR_FILES) keyOf.set('doors/' + f, placeKey(id, 'doors/' + f));
+    for (const part of RECESS.parts) keyOf.set('back/recess/' + part, backKey(id, 'recess_' + part));
+    for (const [file, [x, y, w, h]] of Object.entries(map)) {
+      const key = keyOf.get(file);
+      if (!key || scene.textures.exists(key)) continue;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d')!.drawImage(src, x, y, w, h, 0, 0, w, h);
+      scene.textures.addCanvas(key, c);
+    }
+    scene.textures.remove(packKey(id));
+  }
+}
 /** The door files a station look's own pieces carry in doors/. */
 export const LOOK_DOOR_FILES = ['door-open', 'leaf-left', 'leaf-right', 'opening-mask'];
 
@@ -206,6 +230,7 @@ export function preloadKit(scene: Phaser.Scene) {
     if (b.look.view) for (const [part, file] of Object.entries(b.look.view)) if (file) scene.load.image(viewKey(b.look.id, part), file);
     for (const piece of b.look.back?.have ?? []) {
       const dir = b.look.back!.dir, def = BACK_PIECES[piece], id = b.look.id;
+      if (piece === 'recess' && b.look.pieces?.pack) continue;  // on the look's sheet
       if (piece === 'recess') { for (const part of RECESS.parts) scene.load.image(backKey(id, 'recess_' + part), `${dir}/recess/${part}.png`); continue; }
       scene.load.image(backKey(id, piece), `${dir}/${def.file}.png`);
       if (def.mask) scene.load.image(backKey(id, piece + '_mask'), `${dir}/${def.file}-mask.png`);
@@ -220,11 +245,17 @@ export function preloadKit(scene: Phaser.Scene) {
     // a station look's own pieces (render/lookkit.ts)
     const p = b.look.pieces, id = b.look.id;
     if (!p) continue;
+    if (p.pack) {
+      scene.load.image(packKey(id), `${p.dir}/pack.png`);
+      scene.load.json(packKey(id), `${p.dir}/pack.json`);
+      continue;
+    }
     for (const [name, d] of Object.entries(p.pieces)) scene.load.image(pieceSrc(id, name), `${p.dir}/${d.file}.png`);
     for (const [name, d] of Object.entries(p.dress)) scene.load.image(dressKey(id, name), `${p.dir}/${d.file}.png`);
     for (const f of LOOK_DOOR_FILES) scene.load.image(placeKey(id, 'doors/' + f), `${p.dir}/doors/${f}.png`);
   }
   if (WARD_HALL.art) scene.load.image(HALL_KEY, WARD_HALL.art);
+  scene.load.once('complete', () => unpackLooks(scene));
   for (const r of Object.values(RUNS)) scene.load.image(r.key, DIR + r.file);
   for (const c of CORNERS) scene.load.image(cornerKey(c), DIR + 'corners/' + c + '.png');
   for (const d of Object.values(DRESS)) scene.load.image(d.key, DIR + d.file);
