@@ -13,6 +13,7 @@ import { Card, clock } from '../ui/hud';
 import { ANCHOR, DRESS, GATE_SIZES, HATCH_OPEN, HOUSING, U, WALL_DEBRIS, basinBox, doorway, placeKey, washedTexture } from '../render/kit';
 import { DOOR_FRAMES, gateSprites, wildSprites } from '../render/wildart';
 import type { Gate } from '../level/Level';
+import markArt from '../data/mark-art.json';
 import type { RGB } from '../level/districts';
 import type { World } from './world';
 
@@ -80,7 +81,13 @@ const KINDLE = 0xa8d0ff;
  */
 /** A Mark names itself from a distance: its name fades in from `showAt` cells away and is clear by `fullAt`, and it
  *  can be taken from `reach` (the other fixtures: 1.7). */
-export const MARK_TAG = { showAt: 8, fullAt: 4.5, reach: 2.6, lift: 1.85 };
+export const MARK_TAG = { showAt: 8, fullAt: 4.5, reach: 2.6, split: 0.88 };
+
+/** Loads the Mark's cradle and crystal (SOL art, cut by tools/art/cut_mark_cradle.py). */
+export function preloadMarkArt(scene: Phaser.Scene) {
+  scene.load.image('mark_machine', `assets/props/mark/${markArt.machine.file}`);
+  scene.load.image('mark_crystal', `assets/props/mark/${markArt.crystal.file}`);
+}
 
 export const WAYSTONE = { wakeX: 3, wakeY: 2.5, sleepTint: 0x5a6478, sleepAlpha: 0.14, wakeTint: 0x7fb0ff };
 /** The rest stop's figures are painted larger than they stand. */
@@ -380,16 +387,21 @@ export class Pickups {
     return t;
   }
 
-  /** A Mark: a plate that hangs in the air, ringed by a light for each stat it offers. */
-  private addMark(x: number, y: number, offer: Stat[]) {
-    const scene = this.w.scene;
-    const imgs = [scene.add.image(x * CELL, (y - MARK_TAG.lift) * CELL, 'mark').setDepth(DEPTH.emissive - 0.5).setScale(offer.length > 2 ? 0.62 : 0.5)];
-    for (const s of offer) imgs.push(scene.add.image(x * CELL, (y - MARK_TAG.lift) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(STAT[s].color).setScale(0.26).setAlpha(0));
-    // it burns over an iron brazier standing on the floor, so it reads as something there to take
-    imgs.push(scene.add.image(x * CELL, y * CELL, 'mark_brazier').setOrigin(0.5, 1).setDepth(DEPTH.emissive - 0.6).setScale(offer.length > 2 ? 0.72 : 0.62));
-    imgs.push(scene.add.image(x * CELL, (y - 0.95) * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55, 0.3).setAlpha(0.5));
+  /**
+   * A Mark: an ember crystal floating in the arms of its cradle (a machine on the floor), ringed by a light for each
+   * stat it offers. Taken, the crystal goes and the cradle stays, dark. `cradle` false: the crystal alone (a Mark the
+   * slivers knit into, where no machine stood).
+   */
+  private addMark(x: number, y: number, offer: Stat[], cradle = true) {
+    const scene = this.w.scene, k = markArt.scale * (offer.length > 2 ? 1 : MARK_TAG.split), C = markArt.crystal;
+    const cx = x * CELL + C.dx * k / markArt.scale, cy = y * CELL + C.dy * k / markArt.scale;
+    const imgs = [scene.add.image(cx, cy, 'mark_crystal').setDepth(DEPTH.emissive - 0.5).setScale(k)];
+    for (const s of offer) imgs.push(scene.add.image(cx, cy, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(STAT[s].color).setScale(0.22).setAlpha(0));
+    imgs.push(scene.add.image(x * CELL, y * CELL, 'mark_machine').setOrigin(0.5, 1).setDepth(DEPTH.emissive - 0.6).setScale(k).setVisible(cradle));
+    imgs.push(scene.add.image(cx, cy, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setScale(0.5, 0.75).setAlpha(0.5));
     const t = this.thing('mark', x, y, imgs);
     t.offer = offer.slice();
+    t.item = cradle ? 'cradle' : '';
     const font = { fontFamily: 'Cinzel, Georgia, serif', stroke: '#06070b', align: 'center' };
     t.tags = [
       scene.add.text(x * CELL, (y - 2.55) * CELL, offer.length > 2 ? 'A MARK' : 'A SPLIT MARK', { ...font, fontSize: '17px', fontStyle: '700', color: '#ffe2a0', strokeThickness: 4 }),
@@ -653,7 +665,10 @@ export class Pickups {
     if (t.kind === 'mark') {
       this.onMark?.(t.offer, (s, hp) => {
         t.used = true;
-        for (const i of t.imgs) i.destroy();
+        // the crystal is taken; its cradle stays where it stood, dark
+        const machine = t.item === 'cradle' ? t.imgs[t.offer.length + 1] : null;
+        for (const i of t.imgs) if (i !== machine) i.destroy();
+        machine?.setTint(0x6a6a72);
         for (const g of t.tags ?? []) g.destroy();
         t.imgs.length = 0;
         const c = STAT[s].color;
@@ -990,7 +1005,7 @@ export class Pickups {
     if (p.slivers >= MARKS.sliversPerMark) {
       // enough of them knit into a Mark where the last one lay
       p.slivers -= MARKS.sliversPerMark;
-      this.addMark(t.x, t.y, STATS);
+      this.addMark(t.x, t.y, STATS, false);
       fx.glow(px, py - 20, 2.2, 0xfff0d0, 0.5, 0.9);
       fx.light(px, py, 420, 0xfff0d0, 1.1, 0.5);
       w.hud.toast('The slivers knit into a Mark.', 2.6);
@@ -1155,23 +1170,25 @@ export class Pickups {
         if (near) w.lighting.add(t.x * CELL, (t.y - 1.5) * CELL, 220, 0xffc080, 0.26);
       }
       if (t.kind === 'mark' && !t.used && near) {
-        // the plate turns slowly; a light for each stat it offers circles it
-        const cx = t.x * CELL, cy = (t.y - MARK_TAG.lift + Math.sin(t.t * 1.8) * 0.09) * CELL, n = t.offer.length;
-        t.imgs[0].setPosition(cx, cy).setRotation(Math.sin(t.t * 0.9) * 0.1);
+        // the crystal bobs in its cradle's arms; a light for each stat it offers circles it
+        const n = t.offer.length, k = markArt.scale * (n > 2 ? 1 : MARK_TAG.split), C = markArt.crystal;
+        const cx = t.x * CELL + C.dx * k / markArt.scale, cy = t.y * CELL + C.dy * k / markArt.scale + Math.sin(t.t * 1.8) * 3;
+        t.imgs[0].setPosition(cx, cy).setRotation(Math.sin(t.t * 0.9) * 0.05);
         for (let i = 0; i < n; i++) {
           const a = t.t * 1.7 + (i / n) * TAU;
-          t.imgs[i + 1].setPosition(cx + Math.cos(a) * 40, cy + Math.sin(a) * 17).setAlpha(0.8 + 0.2 * Math.sin(a)).setScale(0.24 + 0.07 * Math.sin(a));
-          if (Math.random() < 0.1) fx.ember(cx + Math.cos(a) * 40, cy + Math.sin(a) * 17, 0, -30, 0.7, STAT[t.offer[i]].color, 1.1);
+          t.imgs[i + 1].setPosition(cx + Math.cos(a) * 24, cy + Math.sin(a) * 10).setAlpha(0.8 + 0.2 * Math.sin(a)).setScale(0.2 + 0.06 * Math.sin(a));
+          if (Math.random() < 0.1) fx.ember(cx + Math.cos(a) * 24, cy + Math.sin(a) * 10, 0, -30, 0.7, STAT[t.offer[i]].color, 1.1);
         }
         w.lighting.add(cx, cy, 230, n > 2 ? 0xffe8c8 : STAT[t.offer[Math.floor(t.t * 0.8) % n]].color, 0.3);
-        // the brazier's coals breathe, and flames in its stats' colours lick up toward the Mark
-        const by = (t.y - 0.95) * CELL, now = STAT[t.offer[Math.floor(t.t * 1.3) % n]].color;
-        t.imgs[n + 2].setTint(now).setAlpha(0.45 + 0.15 * Math.sin(t.t * 5.3));
-        for (let e = 0; e < 2; e++) if (Math.random() < 0.6) fx.ember(cx + rnd(-20, 20), by, rnd(-12, 12), -rnd(70, 160), 0.7, STAT[t.offer[Math.floor(Math.random() * n)]].color, 2.1);
-        w.lighting.add(cx, by, 200, now, 0.35);
+        // the crystal's glow breathes through its stats' colours, and sparks of them rise off it
+        const now = STAT[t.offer[Math.floor(t.t * 1.3) % n]].color;
+        t.imgs[n + 2].setPosition(cx, cy).setTint(now).setAlpha(0.4 + 0.15 * Math.sin(t.t * 5.3));
+        if (Math.random() < 0.5) fx.ember(cx + rnd(-8, 8), cy + rnd(-16, 16), rnd(-12, 12), -rnd(40, 110), 0.6, STAT[t.offer[Math.floor(Math.random() * n)]].color, 1.6);
+        w.lighting.add(cx, cy, 200, now, 0.35);
         // its name, clearer the closer he comes
-        const dist = Math.hypot(t.x - b.x, (t.y - b.y) * 1.4), k = Math.min(1, Math.max(0, (MARK_TAG.showAt - dist) / (MARK_TAG.showAt - MARK_TAG.fullAt)));
-        t.tags?.forEach((g, i) => g.setPosition(cx, cy - 40 + i * 16).setAlpha(k * (i ? 0.85 : 1)));
+        const dist = Math.hypot(t.x - b.x, (t.y - b.y) * 1.4), vis = Math.min(1, Math.max(0, (MARK_TAG.showAt - dist) / (MARK_TAG.showAt - MARK_TAG.fullAt)));
+        const top = t.item === 'cradle' ? t.y * CELL - markArt.height * k / markArt.scale - 6 : cy - 30;
+        t.tags?.forEach((g, i) => g.setPosition(cx, top - 16 + i * 16).setAlpha(vis * (i ? 0.85 : 1)));
       } else if (t.kind === 'sliver' && !t.used && near) {
         const cx = t.x * CELL, cy = (t.y - 0.8 + Math.sin(t.t * 2.6) * 0.08) * CELL, c = STAT[STATS[Math.floor(t.t * 1.5) % 3]].color;
         t.imgs[0].setPosition(cx, cy).setRotation(t.t * 1.2);

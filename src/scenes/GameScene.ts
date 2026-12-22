@@ -28,7 +28,7 @@ import { Pools } from '../game/hazards';
 import { Skills } from '../game/skills';
 import { Minimap } from '../ui/minimap';
 import type { Stat } from '../game/stats';
-import { Pickups } from '../game/pickups';
+import { Pickups, preloadMarkArt } from '../game/pickups';
 import { Hud } from '../ui/hud';
 import type { World } from '../game/world';
 
@@ -81,6 +81,7 @@ export class GameScene extends Phaser.Scene {
   preload() {
     preloadKit(this);
     preloadCat(this);
+    preloadMarkArt(this);
     preloadFoes(this);
   }
 

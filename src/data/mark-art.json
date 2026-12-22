@@ -1,0 +1,16 @@
+{
+ "scale": 0.5,
+ "height": 112,
+ "machine": {
+  "file": "machine.webp",
+  "w": 68.0,
+  "h": 112
+ },
+ "crystal": {
+  "file": "crystal.webp",
+  "w": 18.4,
+  "h": 45.9,
+  "dx": -0.6,
+  "dy": -59.1
+ }
+}
