@@ -279,8 +279,8 @@ __TABLE__
       <span class="eyebrow">Start</span>
       <h2>How to use this book</h2>
       <div class="pilot">
-        <strong>Every card is in the game except one: BW7, the quiet plate wall.</strong>
-        <p>BW1's diamond and round badges show again every 12 cells behind the rooms. BW7 is the same wall with nothing that stands out, and takes BW1's place. Attach the concept C, the ground G and BW1 as it came back (B, in <code>ward-attach/</code>).</p>
+        <strong>Every card in this book is in the game.</strong>
+        <p>BW7, the quiet plate wall, has taken BW1's place behind the rooms, so nothing repeats. To redo a piece, make its card again and hand it over: it replaces the one in the game.</p>
       </div>
       <ol class="steps">
         <li><div><strong>Attach the concept C, the ground G and the Cat A</strong> (and the card's guide, S, O1 to O3, N1, N2 or R, from <code>ward-attach/</code>), from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>

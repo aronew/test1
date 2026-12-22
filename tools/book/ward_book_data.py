@@ -72,8 +72,8 @@ TEXT = {
 }
 
 
-# Cards whose art has come back and is in the game (all but BW7, December 2026)
-IN_GAME = {"VW1", "VW2", "VW3", "VW4", "BW1", "BW2", "BW3", "BW4", "BW5", "BW6", "OP1", "OP2", "OP3", "WN1", "WN2",
+# Cards whose art has come back and is in the game (all of them, December 2026)
+IN_GAME = {"BW7", "VW1", "VW2", "VW3", "VW4", "BW1", "BW2", "BW3", "BW4", "BW5", "BW6", "OP1", "OP2", "OP3", "WN1", "WN2",
            "RC1", "BY1", "BY2", "SG1", "LT1", "DR1", "PT1", "BK1"}
 
 
