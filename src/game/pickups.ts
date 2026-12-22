@@ -8,6 +8,7 @@ import { STAT, STATS, Stat, statShown } from './stats';
 import { GEAR, TIER_MULT, gearName, lootIds } from './gear';
 import { KNACKS } from './perks';
 import { ARRIVAL } from './arrival';
+import { WAYPAD, Waypad } from './waypad';
 import type { Look } from '../level/districts';
 import { bakeLookPieces, dressKey, ownPiece } from '../render/lookkit';
 import { save } from './save';
@@ -181,6 +182,8 @@ export class Pickups {
   private deco: Deco[] = [];
   private cullT = 0;
   private teles: Thing[] = [];
+  /** The waystones drawn as pads (WAYPAD.on), by their thing. */
+  private pads = new Map<Thing, Waypad>();
   private spikeHurtT = 0;
   /** A walled-up way. In a place's own art (`key`) it cracks at the first blow and breaks at the next. */
   private secrets: { gate: Gate; img: Phaser.GameObjects.Image; hits?: number; at?: number; key?: string }[] = [];
@@ -297,8 +300,16 @@ export class Pickups {
         this.things.push(this.thing('fountain', x, y, [prop(ftex('p_fountain'), x, y, DEPTH.interact), water]));
       } else if (m.type === 'Teleporter') {
         // the pylon's slot light is a white overlay on the same canvas, tinted and added over it
-        const rune = prop('p_teleRune', x, y, DEPTH.emissive).setBlendMode(Phaser.BlendModes.ADD).setTint(WAYSTONE.sleepTint).setAlpha(WAYSTONE.sleepAlpha);
-        const t = this.thing('tele', x, y, [prop(ftex('p_tele'), x, y, DEPTH.interact), rune]);
+        let t: Thing;
+        if (WAYPAD.on) {
+          // the dais in the floor (game/waypad.ts)
+          const pad = new Waypad(scene, x, y);
+          t = this.thing('tele', x, y, pad.imgs);
+          this.pads.set(t, pad);
+        } else {
+          const rune = prop('p_teleRune', x, y, DEPTH.emissive).setBlendMode(Phaser.BlendModes.ADD).setTint(WAYSTONE.sleepTint).setAlpha(WAYSTONE.sleepAlpha);
+          t = this.thing('tele', x, y, [prop(ftex('p_tele'), x, y, DEPTH.interact), rune]);
+        }
         this.things.push(t);
         this.teles.push(t);
       } else if (m.type === 'ExitDoor' || m.type === 'ExitDoorSealed') {
@@ -978,6 +989,8 @@ export class Pickups {
     const px = from.x * CELL, py = (from.y - 1) * CELL;
     fx.ring(px, py, 160, 0x8fb8ff, 0.4, 0.9);
     fx.glow(px, py, 2.4, 0x6090ff, 0.4, 1);
+    this.pads.get(from)?.flare();
+    this.pads.get(to)?.flare();
     p.teleport(to.x, to.y);
     const tx = to.x * CELL, ty = (to.y - 1) * CELL;
     fx.ring(tx, ty, 180, 0x8fb8ff, 0.5, 0.9);
@@ -992,7 +1005,9 @@ export class Pickups {
   private wake(t: Thing) {
     const w = this.w, fx = w.fx, x = t.x * CELL, y = (t.y - 1.2) * CELL;
     this.woken.add(t);
-    t.imgs[1].setTint(WAYSTONE.wakeTint);
+    const pad = this.pads.get(t);
+    if (pad) pad.wake();
+    else t.imgs[1].setTint(WAYSTONE.wakeTint);
     fx.ring(x, y, 130, 0x8fb8ff, 0.35, 0.8);
     fx.light(x, y, 420, 0x7fa8ff, 1, 0.6);
     for (let i = 0; i < 12; i++) fx.ember(x + rnd(-24, 24), y + rnd(-30, 30), rnd(-40, 40), -rnd(40, 160), 1, 0x9fc0ff, 1.2);
@@ -1472,6 +1487,10 @@ export class Pickups {
         const lit = t.door ? 0.3 + 0.12 * t.door.k : open ? 0.14 : 0.42;
         t.imgs[1].setAlpha(lit * (1 + 0.3 * Math.sin(t.t * 2.4)));
         if (Math.random() < 0.3) fx.ember(t.x * CELL + rnd(-40, 40), (t.y - rnd(0.2, 3)) * CELL, 0, -50, 1.4, t.door?.color ?? 0x8fffe0, 1);
+      } else if (t.kind === 'tele' && this.pads.has(t)) {
+        if (near) this.pads.get(t)!.update(dt, t.t, (x, y, r, c, i) => w.lighting.add(x, y, r, c, i), (x, y) => {
+          const m = fx.ember(x, y, (Math.random() - 0.5) * 12, -rnd(50, 110), rnd(1.2, 2), WAYPAD.color, rnd(0.8, 1.4)); m.drag = 0.4;
+        });
       } else if (t.kind === 'tele' && near && !this.woken.has(t)) {
         t.imgs[1].setAlpha(WAYSTONE.sleepAlpha * (0.8 + 0.2 * Math.sin(t.t * 1.2)));
       } else if (t.kind === 'tele' && near) {

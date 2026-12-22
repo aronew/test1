@@ -1,6 +1,7 @@
 // A generated level: the merged collision grid from the room stitcher plus everything derived from it
 // (room lookup, wall depth, back-wall openings, light and prop placement).
 
+import { WAYPAD } from '../game/waypad';
 import { generate as kitGenerate, placeMobs, Rand, KitLevel, KitRoom, KitTemplate } from './levelkit.gen.js';
 import roomLibrary from '../data/rooms-keep.json';
 import arenaRooms from '../data/rooms-arena.json';
@@ -913,7 +914,9 @@ export class Level {
       } else if (m.type === 'ExitDoor' || m.type === 'ExitDoorSealed') {
         this.lights.push({ x: cx, y: cy - 2, r: 7, color: m.type === 'ExitDoor' ? [0.5, 0.9, 0.8] : [1.0, 0.8, 0.45], intensity: 0.5, flicker: false, kind: 'door' });
       } else if (m.type === 'Teleporter') {
-        this.lights.push({ x: cx, y: cy - 1.6, r: 6, color: [0.35, 0.55, 1.0], intensity: 0.7, flicker: false, kind: 'tele' });
+        // (the pad throws its own light once woken: asleep it only glows a little at the floor)
+        if (WAYPAD.on) this.lights.push({ x: cx, y: cy - 0.5, r: 3.2, color: [0.3, 0.45, 1.0], intensity: 0.3, flicker: false, kind: 'tele' });
+        else this.lights.push({ x: cx, y: cy - 1.6, r: 6, color: [0.35, 0.55, 1.0], intensity: 0.7, flicker: false, kind: 'tele' });
       } else if (m.type === 'HealFountain') {
         this.lights.push({ x: cx, y: cy - 1.4, r: 6.5, color: [0.45, 1.0, 0.7], intensity: 0.8, flicker: false, kind: 'fountain' });
       } else if (m.type === 'Start') {
