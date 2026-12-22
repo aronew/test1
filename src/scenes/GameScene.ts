@@ -15,6 +15,7 @@ import { PostFx } from '../render/postfx';
 import { warmShaders } from '../render/warmup';
 import { Art, registerArt } from '../render/textures';
 import { preloadKit } from '../render/kit';
+import { ARRIVAL, Arrival } from '../game/arrival';
 import { CAT_HERO, preloadCat, setCatWanted } from '../render/cat';
 import { FOE_ART, foeArtOn, preloadFoes, setFoeArt } from '../render/foeart';
 import { Input } from '../game/input';
@@ -49,6 +50,7 @@ export class GameScene extends Phaser.Scene {
   private chunks!: Chunks;
   private bg!: Background;
   private post: PostFx | null = null;
+  private arrival: Arrival | null = null;
   private air: Air | null = null;
   private minimap: Minimap | null = null;
   /** The hidden tuning panel (` shows it), and its values for the place the hero is in. */
@@ -248,6 +250,8 @@ export class GameScene extends Phaser.Scene {
       (this.tunePanel ??= new TunePanel()).setPlace(level.look.id, level.biome.name, have);
     }
 
+    // he comes in out of a ball of light, not through a door (game/arrival.ts)
+    this.arrival = ARRIVAL.on ? new Arrival(this, w) : null;
     w.hud.setDepth(depth, level.biome.name, rest, level.boss, rest && !afterBoss && bossDue(depth));
     w.hud.boss(null);
     this.snapCamera();
@@ -271,6 +275,8 @@ export class GameScene extends Phaser.Scene {
     this.chunks.destroy();
     this.air?.destroy();
     this.air = null;
+    this.arrival?.destroy();
+    this.arrival = null;
   }
 
   /**
@@ -472,6 +478,7 @@ export class GameScene extends Phaser.Scene {
     const animDt = frozen ? 0 : fx.freeze > 0 ? 0 : real * (running ? simScale || 1 : 1);
 
     // ---- presentation
+    if (this.mode === 'play' || this.mode === 'dead') this.arrival?.update(animDt);
     p.render(animDt, alpha, w);
     for (const e of w.enemies) if (!e.dead && e.awake) e.render(animDt, alpha, w);
     if (this.mode === 'title') for (const e of w.enemies) if (!e.dead && Math.abs(e.body.x - p.body.x) < 30) e.wake(w);

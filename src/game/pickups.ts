@@ -7,6 +7,7 @@ import { Rng, TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util'
 import { STAT, STATS, Stat, statShown } from './stats';
 import { GEAR, TIER_MULT, gearName, lootIds } from './gear';
 import { KNACKS } from './perks';
+import { ARRIVAL } from './arrival';
 import { save } from './save';
 import { boon, forSale, gearOpen, knackOpen } from './unlocks';
 import { Card, clock } from '../ui/hud';
@@ -296,6 +297,8 @@ export class Pickups {
         this.things.push(t);
       } else if (m.type === 'Start') {
         // the airlock the hero came in by (in a place with a door of its own, that door, shut behind them)
+        // (with the arrival on, there is none: he comes in out of a ball of light, game/arrival.ts)
+        if (ARRIVAL.on) continue;
         if (placeDoor) this.deco.push({ img: prop(placeDoor + '0', x, y + 0.04, DEPTH.backProps - 0.5), x, y });
         else this.deco.push({ img: img(ftex(DRESS.airlock.key), x, y + 0.04, DEPTH.backProps - 0.5).setScale(0.6), x, y });
       } else if (m.type === 'Merchant' && L.rest) {

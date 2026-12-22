@@ -240,6 +240,10 @@ export class Player {
   private stepping = false;
   /** Where the puppet was last drawn (px). */
   rx = 0;
+  /** The arrival (game/arrival.ts): seconds he still stands where he lands, taking no input; how much of him is there (0 to 1); how tall he is drawn. */
+  arriving = 0;
+  appear = 1;
+  appearSy = 1;
   ry = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -867,6 +871,12 @@ export class Player {
     const b = this.body, inp = w.input, L = w.level, fx = w.fx;
     this.prevX = b.x;
     this.prevY = b.y;
+    if (this.arriving > 0) {
+      this.arriving = Math.max(0, this.arriving - dt);
+      b.vx = 0;
+      this.invuln = Math.max(this.invuln, 0.6);
+      return;
+    }
     this.stateT += dt;
     this.invuln -= dt;
     this.rollCd -= dt;
@@ -1476,7 +1486,9 @@ export class Player {
     }
     const whole = T.armedWhole && this.renderCatArmed(dt, speedK);
     const up = !whole && this.renderCatUpper(dt);
-    g.place(px, py, f, { visible: visible && !whole, flash, waist: up ? this.catUp!.sheet.waistUp : undefined });
+    // coming into the level he is drawn out of the light, tall and thin and settling into himself (game/arrival.ts)
+    const ap = this.appear < 1 ? { alpha: this.appear, sy: this.appearSy, sx: 1 / this.appearSy } : {};
+    g.place(px, py, f, { visible: visible && !whole && this.appear > 0, flash: flash || (this.appear > 0 && this.appear < 0.6), waist: up ? this.catUp!.sheet.waistUp : undefined, ...ap });
     // a gun shot on the move rocks the whole of him back (standing, the kick is drawn)
     const kick = whole && this.ranged === 'gun' && (!ground || this.armMoving) ? Math.max(0, 1 - this.offT / T.gunKickT) : 0;
     if (whole || up) this.catUp!.place(px - f * T.gunKickPx * kick, py, f, { visible, flash, rot: -f * T.gunKickRot * kick });
