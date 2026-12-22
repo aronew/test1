@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Waystone</title>
+<meta name="claude:search" content="A prompt book for one prop of a side-view action-platformer: a waystone, a low round teleport pad set in the floor with a ring of glass in its top, hand-inked and cel-shaded, in three versions (a green-steel space station, a red shrine quarter, weathered stone for wild places), each painted asleep and then lit. Each card holds a copy-ready image prompt with its canvas size, a layout guide, the images to attach, and a Done tick. Like a prop art brief.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+
+/* The Emberwake prompt books.
+   Layout: a working manual. Sticky control bar, a contents rail on wide screens,
+   one reading column of rules and specs, and prompt cards you copy from.
+   Palette: the game's own: station dark, the hero's plum, ghost-light cyan, ember amber. */
+:root {
+  color-scheme: dark;
+  --bg: #120f17;
+  --panel: #1a1622;
+  --panel-2: #241d2d;
+  --line: #3a2f44;
+  --fg: #efe5da;
+  --muted: #b3a5ad;
+  --accent: #8ff5dc;
+  --accent-ink: #120f17;
+  --brass: #ffb65a;
+  --red: #ff8a70;
+  --code: #0c0a10;
+  --font-display: "Marcellus", "Cormorant Garamond", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+    --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+    --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+  --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+  --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { text-wrap: balance; font-weight: 400; margin: 0; }
+h1 { font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: 0.01em; }
+h2 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; }
+h3 { font-family: var(--font-body); font-weight: 600; font-size: 1.08rem; }
+p { margin: 0; max-width: 68ch; }
+code, kbd { font-family: var(--font-mono); font-size: 0.88em; background: var(--panel-2); padding: 0.05em 0.35em; border-radius: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+
+.page { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 40px; padding-block: 28px 80px; }
+@media (min-width: 1100px) { .page { grid-template-columns: 210px minmax(0, 1fr); } }
+.rail { display: none; }
+@media (min-width: 1100px) {
+  .rail { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 96px); align-self: start; }
+  .rail nav { display: grid; gap: 2px; font-size: 0.9rem; }
+  .rail a { color: var(--muted); text-decoration: none; padding: 4px 10px; border-left: 2px solid var(--line); }
+  .rail a:hover { color: var(--fg); border-left-color: var(--accent); }
+  .rail .group { margin-top: 12px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); padding-left: 12px; }
+}
+main { min-width: 0; display: grid; gap: 64px; }
+section { display: grid; gap: 20px; scroll-margin-top: 110px; }
+.lede { font-size: 1.12rem; color: var(--muted); }
+
+.hero { display: grid; gap: 14px; padding-block: 12px 4px; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+
+.controls {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 10px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.controls .inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.controls .title { font-family: var(--font-display); font-size: 1.15rem; margin-right: auto; }
+.field { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.84rem; color: var(--fg); background: transparent; border: 0; padding: 5px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.progress { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+ol.steps li { counter-increment: step; display: grid; grid-template-columns: 2.2rem 1fr; gap: 10px; align-items: start; }
+ol.steps li::before { content: counter(step); font-family: var(--font-display); font-size: 1.3rem; color: var(--accent); line-height: 1.3; text-align: right; }
+ol.steps li > div { min-width: 0; }
+
+.note { border-left: 3px solid var(--brass); padding: 10px 14px; background: var(--panel); border-radius: 0 6px 6px 0; max-width: 72ch; }
+.note.warn { border-left-color: var(--red); }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); font-weight: 500; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td code { white-space: nowrap; }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.swatch { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; font-size: 0.84rem; }
+.swatch i { width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+.swatch b { font-weight: 500; display: block; }
+.swatch span { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); }
+
+.cols { display: grid; gap: 24px; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.figure { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.figure svg { width: 100%; height: auto; display: block; }
+.figure figcaption { font-size: 0.84rem; color: var(--muted); }
+svg .ln { stroke: var(--muted); }
+svg .acc { stroke: var(--accent); }
+svg .accf { fill: var(--accent); }
+svg .redl { stroke: var(--red); }
+svg .txt { fill: var(--fg); font-family: var(--font-mono); font-size: 11px; }
+svg .txt-m { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+
+.refs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: grid; }
+.ref img { aspect-ratio: 16 / 10; object-fit: cover; width: 100%; background: var(--code); }
+.ref div { padding: 10px 12px; display: grid; gap: 2px; font-size: 0.86rem; }
+.ref span { color: var(--muted); font-size: 0.8rem; }
+
+.cards { display: grid; gap: 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.card.is-done { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-ink); background: var(--brass); padding: 1px 8px; border-radius: 999px; }
+.card-head h3 { margin-right: auto; }
+.done { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+.done input { accent-color: var(--accent); width: 16px; height: 16px; }
+.card .about { color: var(--muted); font-size: 0.93rem; }
+dl.spec { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 0.88rem; }
+dl.spec dt { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); padding-top: 3px; }
+dl.spec dd { margin: 0; min-width: 0; }
+@media (max-width: 520px) { dl.spec { grid-template-columns: 1fr; } dl.spec dd { margin-bottom: 6px; } }
+.anims { display: flex; flex-wrap: wrap; gap: 6px; }
+.anim { font-family: var(--font-mono); font-size: 0.76rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--panel-2); white-space: nowrap; }
+.prompt { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
+.prompt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: var(--panel-2); font-size: 0.82rem; color: var(--muted); }
+.prompt-bar strong { color: var(--fg); font-weight: 600; margin-right: auto; }
+.copy { font: inherit; font-size: 0.84rem; font-weight: 600; color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.copy:hover { filter: brightness(1.06); }
+.copy.copied { background: var(--brass); }
+pre { margin: 0; padding: 14px 16px; background: var(--code); font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto; }
+details.full summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); }
+details.full pre { max-height: 360px; border-top: 1px solid var(--line); }
+
+ul.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; max-width: 78ch; }
+ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; border: 2px solid var(--accent); border-radius: 3px; }
+.kv { display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+.shots { display: grid; gap: 16px; }
+.shot { position: relative; margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code); }
+.shot img { display: block; width: 100%; height: auto; }
+.pin { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-mono); font-size: 0.72rem; line-height: 1; font-weight: 500; text-decoration: none; color: #120f17; background: #8ff5dc; border: 2px solid #190e1a; border-radius: 999px; padding: 3px 6px; white-space: nowrap; }
+.pin:hover { background: #fff; }
+.pin.hero { background: #dc4bb3; }
+@media (max-width: 620px) { .pin { font-size: 0.56rem; padding: 2px 3px; border-width: 1px; } }
+.group-head { display: grid; gap: 6px; }
+.status { font-family: var(--font-mono); font-size: 0.74rem; white-space: nowrap; }
+.status.need { color: var(--red); }
+.status.ok { color: var(--accent); }
+.status.code { color: var(--muted); }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); background: var(--panel-2); border-radius: 6px; padding: 4px 10px 4px 4px; text-decoration: none; }
+.thumb img { width: 44px; height: 30px; object-fit: cover; border-radius: 3px; background: #fff; display: block; }
+.thumb b { color: var(--fg); font-weight: 600; }
+.guide { background: var(--panel-2); border-radius: 8px; padding: 10px; display: grid; gap: 6px; max-width: 460px; font-size: 0.8rem; color: var(--muted); }
+.guide img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.pack img { aspect-ratio: 2 / 1; }
+.pilot { border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; background: var(--panel); }
+.pilot strong { color: var(--accent); font-weight: 600; }
+
+/* The designs are portraits: show them whole in the image pack. */
+.pack img { aspect-ratio: 4 / 3; object-fit: contain; background: var(--panel-2); }
+</style>
+</head>
+<body>
+<div class="controls" role="region" aria-label="Prompt options">
+  <div class="inner">
+    <span class="title">The Waystone</span>
+    <label class="field" for="include-rules"><input type="checkbox" id="include-rules" checked> Copy shared rules with each prompt</label>
+    <span class="progress" id="progress">0 of 6 done</span>
+  </div>
+</div>
+
+<div class="page">
+  <aside class="rail" aria-label="Contents">
+    <nav>
+      <span class="group">Start</span>
+      <a href="#bar">The idea</a>
+      <a href="#cards-table">The cards</a>
+      <a href="#game">What the game adds</a>
+      <a href="#workflow">How to use this book</a>
+      <a href="#pack">Images to attach</a>
+      <span class="group">Prompts</span>
+      <a href="#station">The station's pad</a>
+      <a href="#ward">The Ward's pad</a>
+      <a href="#wild">The wild places' pad</a>
+      <span class="group">Finish</span>
+      <a href="#checks">Check every result</a>
+      <a href="#fixes">If SOL falls short</a>
+      <a href="#after">What happens next</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">Emberwake · art production · the waystone</span>
+      <h1>The Waystone</h1>
+      <p class="lede">The waystone is a low pad in the floor now, not a stone pillar. Asleep, a ring in its top barely glows; when the hero comes near, light rises out of it and lights its base. The game draws that light; this book asks SOL for the pad itself, painted twice, asleep and then with its lights on, in three versions: the station's, the Vermilion Ward's and the wild places'. 6 copy-ready prompts for GPT-6 SOL.</p>
+      <div class="meta"><span>6 images</span><span>128 px to a cell</span><span>22 December 2026</span></div>
+    </header>
+
+    <section id="bar">
+      <span class="eyebrow">Start</span>
+      <h2>The idea</h2>
+      <img src="waypad-attach/now-in-game.png" alt="The waystone in the game now: a low iron pad in the floor, and beside it the same pad awake, with a column of pale blue light rising from its ring, rings of light climbing it and its base lit" style="width:100%;border-radius:10px;margin:8px 0 14px">
+      <p>That is the stand-in the game draws for itself: asleep on the left, awake on the right. Your painted pad takes its place; the light stays the game's.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Asleep</th><th>Awake</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td>WP1</td><td>WP2</td><td>The Transfer Decks, and everywhere until the others come</td></tr>
+          <tr><td>WP3</td><td>WP4</td><td>The Vermilion Ward</td></tr>
+          <tr><td>WP5</td><td>WP6</td><td>The Windward Heath, the Glimmer Hollows, the Drowned Fen</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">The awake pictures are edits of the asleep ones, so they line up to the pixel: the game fades from one to the other as the waystone wakes, and takes the light from the difference.</p>
+    </section>
+
+    <section id="cards-table">
+      <span class="eyebrow">Start</span>
+      <h2>The cards</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Card</th><th>What</th><th>Size</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#WP1"><code>WP1</code></a></td><td>The station's pad, asleep</td><td>one image</td><td>To make</td></tr>
+          <tr><td><a href="#WP2"><code>WP2</code></a></td><td>The station's pad, awake</td><td>one image</td><td>To make</td></tr>
+          <tr><td><a href="#WP3"><code>WP3</code></a></td><td>The Ward's pad, asleep</td><td>one image</td><td>To make</td></tr>
+          <tr><td><a href="#WP4"><code>WP4</code></a></td><td>The Ward's pad, awake</td><td>one image</td><td>To make</td></tr>
+          <tr><td><a href="#WP5"><code>WP5</code></a></td><td>The wild places' pad, asleep</td><td>one image</td><td>To make</td></tr>
+          <tr><td><a href="#WP6"><code>WP6</code></a></td><td>The wild places' pad, awake</td><td>one image</td><td>To make</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="game">
+      <span class="eyebrow">Start</span>
+      <h2>What the game adds</h2>
+      <p>Keep these out of the drawings.</p>
+      <div class="cols">
+        <div class="kv"><h3>Light</h3><ul class="checks">
+          <li>The column of light rising out of the ring, the rings of light climbing it and the motes drifting up.</li>
+          <li>The glow on the pad's top, and the light it throws on the floor, the walls and the hero.</li>
+        </ul></div>
+        <div class="kv"><h3>Movement</h3><ul class="checks">
+          <li>The lights coming on as the hero comes near, breathing while it is awake.</li>
+          <li>The flare at both ends when he travels.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <span class="eyebrow">Start</span>
+      <h2>How to use this book</h2>
+      <div class="pilot">
+        <strong>Start with WP1, then WP2 as an edit of it.</strong>
+        <p>The station's pad stands in for all three until the others come, so one pair already changes every waystone in the game.</p>
+      </div>
+      <ol class="steps">
+        <li><div><strong>For an asleep card, attach the guide P, the card's reference (G, C or F) and the Cat A.</strong></div></li>
+        <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules, unless you untick the box at the top.</div></li>
+        <li><div><strong>For the awake card, stay in the same SOL conversation</strong>: attach the asleep picture it made (W) and the guide P, and paste the awake card. It is an edit, so the pad must not move.</div></li>
+        <li><div><strong>Check both</strong> against <a href="#checks">the checklist</a>, then save them under the cards' file names and hand them to me as a pair.</div></li>
+        <li><div><strong>Tick them done.</strong> Ticks are saved in this browser only.</div></li>
+      </ol>
+    </section>
+
+    <section id="pack">
+      <span class="eyebrow">Start</span>
+      <h2>Images to attach</h2>
+      <p>In <code>docs/prompt-book/waypad-attach/</code>, <code>ref/</code> and <code>hero-attach/</code>. W is the picture SOL makes for you from the asleep card.</p>
+      <div class="refs pack" id="pack-list"></div>
+    </section>
+
+    <section id="station" class="group-section">
+      <span class="eyebrow">Prompts · The station</span>
+      <h2>The station's pad</h2>
+      <p>The Transfer Decks' waystone, in the station's oxidised green steel and brass. Make it first: until the others come back it stands in everywhere.</p>
+      <div class="cards" id="cards-station"></div>
+    </section>
+
+    <section id="ward" class="group-section">
+      <span class="eyebrow">Prompts · The Vermilion Ward</span>
+      <h2>The Ward's pad</h2>
+      <p>The red shrine quarter's waystone: grey stone carved with the maze pattern, red lacquer and brass.</p>
+      <div class="cards" id="cards-ward"></div>
+    </section>
+
+    <section id="wild" class="group-section">
+      <span class="eyebrow">Prompts · The wild places</span>
+      <h2>The wild places' pad</h2>
+      <p>An older waystone of weathered stone and green-gone brass, for the Heath, the Hollows and the Fen.</p>
+      <div class="cards" id="cards-wild"></div>
+    </section>
+
+    <section id="checks">
+      <span class="eyebrow">Finish</span>
+      <h2>Check every result</h2>
+      <div class="cols">
+        <div class="kv"><h3>The shape</h3><ul class="checks">
+          <li>A low wide pad on the floor line, about half a cell high: never a pillar.</li>
+          <li>On guide P: its foot 320 px wide, centred, its top a thin flat oval, the ring set into it.</li>
+          <li>Nothing at all above y = 150.</li>
+        </ul></div>
+        <div class="kv"><h3>The look</h3><ul class="checks">
+          <li>Inked and cel-shaded like its reference, not pixel art or soft painting.</li>
+          <li>Its colours from the card; no wine red; no text.</li>
+          <li>A transparent background, no floor or shadow painted under it.</li>
+        </ul></div>
+        <div class="kv"><h3>The pair</h3><ul class="checks">
+          <li>Laid over each other, the asleep and awake pictures match everywhere but the glass.</li>
+          <li>The lit glass is flat ice blue: no glow on the metal, no beam or sparks.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section id="fixes">
+      <span class="eyebrow">Finish</span>
+      <h2>If SOL falls short</h2>
+      <p>Copy a fix into the same SOL conversation, with the image it made.</p>
+      <div class="cards" id="fix-list"></div>
+    </section>
+
+    <section id="after">
+      <span class="eyebrow">Finish</span>
+      <h2>What happens next</h2>
+      <ol class="steps">
+        <li><div><strong>I check each pair</strong> against its cards and these checks.</div></li>
+        <li><div><strong>I cut it into the game</strong>: the asleep pad as the waystone, the light taken from the difference between the two, the column set on the ring where you painted it.</div></li>
+        <li><div><strong>Every waystone takes it on</strong>, in its own district; the game's drawn pad can be switched back at any time.</div></li>
+        <li><div><strong>You play it</strong> and we tune the light.</div></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PACK = [
+ [
+  "P",
+  "waypad-attach/P-pad-guide.png",
+  "Guide: the pad",
+  "Where the pad stands on the canvas: the floor, its foot, its top, the ring; the white stays empty. Every asleep card (WP1, WP3, WP5)."
+ ],
+ [
+  "G",
+  "ref/interactables.png",
+  "The station's fittings",
+  "The locker, plinth and basin: the steel, brass and wear the station's pad matches. WP1."
+ ],
+ [
+  "C",
+  "ref/area-red-shrine-concept.jpg",
+  "The Ward's concept",
+  "The red shrine quarter: its lacquer, brass and stone. WP3."
+ ],
+ [
+  "F",
+  "ref/place-fen.jpg",
+  "A wild place",
+  "The Drowned Fen, for the wild places' colours, line and finish. WP5."
+ ],
+ [
+  "A",
+  "hero-attach/A-cat-wine-robe.webp",
+  "The Cat",
+  "The hero, for scale and style only: he is 1.6 cells (205 px) tall at the pad's scale. Every asleep card."
+ ]
+];
+  var NAMES = {
+ "P": "P: the guide to the pad (where it stands on the canvas; a guide only, never drawn)",
+ "W": "W: the pad asleep, the image to edit (keep every pixel of it but the glass)",
+ "G": "G: the station's own fittings (the steel, brass and wear to match)",
+ "C": "C: the creative lead's concept for the Vermilion Ward (its lacquer, brass and stone)",
+ "F": "F: one of the wild places (its colours, line and finish)",
+ "A": "A: the hero, a black cat in a wine-red robe (for scale and style only; never draw him)"
+};
+  var WHO = {
+ "pad": {
+  "text": [
+   "THE THING: A WAYSTONE PAD",
+   "- What it is: a waystone, a low round dais set into the floor that carries travellers from one to another. It is wide and squat, about a hand high next to the hero (attached image A, for scale only), so he could step up onto it: a heavy base, a slab on top, and a ring of glass set into the slab's top face, with a few small glass slots along its front edge. It is built to last and a little worn.",
+   "- Never: a pillar, pylon, arch, statue or anything tall; a light column, beam, rays, sparks or glow (the game adds every light); characters, creatures; letters, numbers or glyphs of any script (simple shapes only: rings, lines, a maze square); cables, wires or chains; a cast shadow on the ground."
+  ],
+  "place": ""
+ }
+};
+  var CARDS = [
+ {
+  "id": "WP1",
+  "group": "station",
+  "who": "pad",
+  "file": "waypad_station_asleep",
+  "title": "The station's pad, asleep",
+  "about": "The waystone of the station's own decks: oxidised green steel and brass like its lockers and plinths, its glass dark. Make it first: until the others come, it stands in everywhere.",
+  "canvas": "512×256 px, one image",
+  "game": "Every waystone on the Transfer Decks; the game's stand-in until the others come",
+  "attach": [
+   "G",
+   "P",
+   "A"
+  ],
+  "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
+  "text": [
+   "TASK: one waystone pad on a transparent background, at the exact canvas 512×256 px, one image.",
+   "Lay it out exactly as attached guide P (a guide only: never draw its colours or lines): the floor is the red line at y = 232, and the pad stands on it, centred on x = 256 (the yellow line). Its foot is 320 px wide (x 96 to 416); its body rises 36 to 68 px over the floor (the dark grey); its top is a thin, flat oval seen only a little from above (x 100 to 412, y 164 to 192, the lighter grey), and set into that top is a ring of glass about 220 px across (the blue line). Everything above y = 150 (the white) stays empty and transparent: the game's light rises there.",
+   "The station's, matching attached image G (the station's own fittings: the locker, the plinth, the basin): the same oxidised green steel, line weight and wear. A heavy base of dark green-black steel (#25322F, shadow #182321) with a chamfered top edge and two brass feet at its ends (#9D7B36, shadow #6E5626), a slab of oxidised green steel (#465848, lit top edge #6A725E) with a thin brass rim round its top face, big round bolts on its front, a short band of yellow hazard stripes (#937A3C on #25322F) at each end, and five small glass slots in a row along the front (dark, #102020). The top face is green steel (#546859) with the ring of glass set into it (dark teal, #14292A) and a round steel plate in the ring's middle with a simple engraved ring on it. A few flat rust streaks (#8E5A36) and chips on the edges, as on G."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": true,
+  "still": true,
+  "whole": true,
+  "cell": 512,
+  "rows": 1
+ },
+ {
+  "id": "WP2",
+  "group": "station",
+  "who": "pad",
+  "file": "waypad_station_awake",
+  "title": "The station's pad, awake",
+  "about": "The same picture as WP1 with its lights on. Make it as an edit of WP1, so nothing else moves.",
+  "canvas": "512×256 px, one image",
+  "game": "Shown once the hero has woken the waystone; the game fades from WP1 to this",
+  "attach": [
+   "W",
+   "P"
+  ],
+  "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
+  "text": [
+   "TASK: EDIT the attached image W (the pad asleep, WP1). Return the SAME image at the same canvas, 512×256 px, one image: every line, shape, colour and pixel of the pad stays exactly where it is.",
+   "Change only the glass: the ring set into the pad's top and the small slots along its front edge are now lit, as flat bright colour: pale ice blue #86DCFF with a near-white core #E4F8FF along the middle of each line. Inside the ring, a faint flat disc of the same light where the glass lies over the top face. Nothing else changes: no glow, halo or light on the metal, no beam, rays or sparks above it (the game adds all of that), the background stays transparent."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": false,
+  "still": true,
+  "whole": true,
+  "cell": 512,
+  "rows": 1
+ },
+ {
+  "id": "WP3",
+  "group": "ward",
+  "who": "pad",
+  "file": "waypad_ward_asleep",
+  "title": "The Ward's pad, asleep",
+  "about": "The waystone of the Vermilion Ward: the shrine quarter's red lacquer, brass and grey stone.",
+  "canvas": "512×256 px, one image",
+  "game": "Every waystone in the Vermilion Ward",
+  "attach": [
+   "C",
+   "P",
+   "A"
+  ],
+  "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
+  "text": [
+   "TASK: one waystone pad on a transparent background, at the exact canvas 512×256 px, one image.",
+   "Lay it out exactly as attached guide P (a guide only: never draw its colours or lines): the floor is the red line at y = 232, and the pad stands on it, centred on x = 256 (the yellow line). Its foot is 320 px wide (x 96 to 416); its body rises 36 to 68 px over the floor (the dark grey); its top is a thin, flat oval seen only a little from above (x 100 to 412, y 164 to 192, the lighter grey), and set into that top is a ring of glass about 220 px across (the blue line). Everything above y = 150 (the white) stays empty and transparent: the game's light rises there.",
+   "The Ward's, matching attached concept C and its shrine gate: a base of the gate's grey stone (#55444A, shadow #3A2E34) carved with a band of square maze pattern in shallow relief, brass feet and a brass rim round the top face (#A8823E, shadow #7A5A2A), the slab's front in deep red lacquer (#7A2A24, shadow #5A1E1C) between brass posts, five small glass slots along it (dark, #1A1420). The top face is warm dark steel (#4E3A40) with the ring of glass set into it (dark, #201A28) and a round brass plate in its middle with a maze square engraved on it. The lacquer chipped to flat dark patches here and there."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": false,
+  "still": true,
+  "whole": true,
+  "cell": 512,
+  "rows": 1
+ },
+ {
+  "id": "WP4",
+  "group": "ward",
+  "who": "pad",
+  "file": "waypad_ward_awake",
+  "title": "The Ward's pad, awake",
+  "about": "The same picture as WP3 with its lights on. Make it as an edit of WP3, so nothing else moves.",
+  "canvas": "512×256 px, one image",
+  "game": "Shown once the hero has woken the waystone; the game fades from WP3 to this",
+  "attach": [
+   "W",
+   "P"
+  ],
+  "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
+  "text": [
+   "TASK: EDIT the attached image W (the pad asleep, WP3). Return the SAME image at the same canvas, 512×256 px, one image: every line, shape, colour and pixel of the pad stays exactly where it is.",
+   "Change only the glass: the ring set into the pad's top and the small slots along its front edge are now lit, as flat bright colour: pale ice blue #86DCFF with a near-white core #E4F8FF along the middle of each line (the same blue as the station's, so a waystone reads as one everywhere). Inside the ring, a faint flat disc of the same light where the glass lies over the top face. Nothing else changes: no glow, halo or light on the metal, no beam, rays or sparks above it (the game adds all of that), the background stays transparent."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": false,
+  "still": true,
+  "whole": true,
+  "cell": 512,
+  "rows": 1
+ },
+ {
+  "id": "WP5",
+  "group": "wild",
+  "who": "pad",
+  "file": "waypad_wild_asleep",
+  "title": "The wild places' pad, asleep",
+  "about": "An older waystone, left out in the wild: weathered stone and green-gone brass, with a little moss. For the Heath, the Hollows and the Fen.",
+  "canvas": "512×256 px, one image",
+  "game": "Every waystone in the Windward Heath, the Glimmer Hollows and the Drowned Fen",
+  "attach": [
+   "F",
+   "P",
+   "A"
+  ],
+  "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
+  "text": [
+   "TASK: one waystone pad on a transparent background, at the exact canvas 512×256 px, one image.",
+   "Lay it out exactly as attached guide P (a guide only: never draw its colours or lines): the floor is the red line at y = 232, and the pad stands on it, centred on x = 256 (the yellow line). Its foot is 320 px wide (x 96 to 416); its body rises 36 to 68 px over the floor (the dark grey); its top is a thin, flat oval seen only a little from above (x 100 to 412, y 164 to 192, the lighter grey), and set into that top is a ring of glass about 220 px across (the blue line). Everything above y = 150 (the white) stays empty and transparent: the game's light rises there.",
+   "The wild places', matching attached image F (one of the wild places, for its colours, line and finish): the same kind of pad, older and left out of doors. A base of big fitted blocks of weathered grey stone (#5A5A62, shadow #3E3E46) with worn rounded edges and a crack or two, a slab of the same stone with a rim of old brass gone green at the edges (#8A7A3E, verdigris #4E7A6A), five small glass slots along its front (dark, #142030). The top face is worn stone (#6A6A72) with the ring of glass set into it (dark blue-grey, #1A2A3A) and a round brass plate in its middle with a simple engraved ring. A few small flat tufts of moss (#4E6A3A) in the joints along the foot, and nothing growing over the top face or the glass."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": false,
+  "still": true,
+  "whole": true,
+  "cell": 512,
+  "rows": 1
+ },
+ {
+  "id": "WP6",
+  "group": "wild",
+  "who": "pad",
+  "file": "waypad_wild_awake",
+  "title": "The wild places' pad, awake",
+  "about": "The same picture as WP5 with its lights on. Make it as an edit of WP5, so nothing else moves.",
+  "canvas": "512×256 px, one image",
+  "game": "Shown once the hero has woken the waystone; the game fades from WP5 to this",
+  "attach": [
+   "W",
+   "P"
+  ],
+  "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
+  "text": [
+   "TASK: EDIT the attached image W (the pad asleep, WP5). Return the SAME image at the same canvas, 512×256 px, one image: every line, shape, colour and pixel of the pad stays exactly where it is.",
+   "Change only the glass: the ring set into the pad's top and the small slots along its front edge are now lit, as flat bright colour: pale ice blue #86DCFF with a near-white core #E4F8FF along the middle of each line. Inside the ring, a faint flat disc of the same light where the glass lies over the top face. Nothing else changes: no glow, halo or light on the metal, no beam, rays or sparks above it (the game adds all of that), the background stays transparent."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": false,
+  "still": true,
+  "whole": true,
+  "cell": 512,
+  "rows": 1
+ }
+];
+  var FIXES = [
+ [
+  "It came out as pixel art or soft painting",
+  "This came out in the wrong style. Redraw it in the hand-inked, cel-shaded style of the attached references: bold, even dark outlines, flat colour fills with one hard-edged shadow tone, wear as a few flat patches, no soft gradients, airbrushing or painted grime, no pixel grid. Keep the layout and the canvas."
+ ],
+ [
+  "It is too tall, or not where the guide puts it",
+  "Redraw the pad exactly on attached guide P: standing on the floor line at y = 232, centred on x = 256, its foot 320 px wide, its top a thin flat oval between y = 164 and y = 192. It is a low dais about half a cell high, never a pillar. Nothing above y = 150. Keep the style and the canvas."
+ ],
+ [
+  "The awake one moved or changed",
+  "The pad has changed. Return attached image W exactly as it is, every line, shape and colour in the same place, and change only the glass of the ring and the front slots to lit flat ice blue. Nothing else."
+ ],
+ [
+  "Glow, a beam or sparks are painted in",
+  "Remove every glow, halo, beam, ray and spark. Lit glass is flat bright colour, and nothing above the pad is drawn: the game adds all the light. Keep everything else."
+ ],
+ [
+  "The top is seen too much from above",
+  "Flatten the view: the pad is seen from the side, with only a thin flat oval of its top face showing (about 28 px tall, as on guide P). Keep everything else."
+ ],
+ [
+  "There is text on it",
+  "Remove every letter, number and glyph. Use only simple shapes: rings, lines, a maze square. Keep everything else."
+ ],
+ [
+  "It came back on white or a checkerboard",
+  "Remove the background completely. If you cannot make it transparent, use one flat pure blue #0000FF background instead."
+ ]
+];
+  // the shared rules, worded for whoever the book draws
+  var T = {
+ "store": "emberwake-waypad-book",
+ "rules": [
+  "STYLE AND TECHNICAL RULES (they apply to everything in this request)",
+  "Project: \"Emberwake\", an original 2D side-view roguelite action-platformer for the browser, set in a derelict deep-space station and the wild places round it. Its hero is a sturdy black cat in a wine-red robe (attached image A, for scale and style only; never draw him). This image becomes a sprite in the game, so the technical rules matter as much as the look.",
+  "",
+  "Look",
+  "- Hand-inked, cel-shaded 2D game art matching the attached references: bold, even dark outlines, flat colour fills with one hard-edged shadow tone per colour and a small highlight on top edges, simple shapes that read at a small size. Wear is a few flat, hard-edged patches of rust, chips and scuffs, never painted texture or grime. No soft gradients or airbrushing. NOT pixel art: no pixel grid, no blocky pixels, no dithering.",
+  "- A dark outline #120E18 round the pad and its main shapes, one even weight: {outline}.",
+  "- View: a side view, straight on, like a 2D platformer, with the pad's top face seen only a little from above as a thin flat oval (as guide P shows); no other perspective, no vanishing points.",
+  "- Light: even, from the front and a little above. Glass that is lit is flat bright colour with no glow, halo, bloom or light spilling onto the metal: the game adds all light. No cast shadows.",
+  "",
+  "Canvas",
+  "- Exact canvas: {canvas}.",
+  "- Background: fully transparent (alpha) PNG. Never paint a checkerboard, paper texture, floor or white behind the pad. If transparency is impossible, use one flat pure blue #0000FF background with no gradient, noise or shadow.",
+  "- No grid lines, frames, borders, labels, numbers, captions, swatches, logos, signatures or watermarks. No text of any kind."
+ ],
+ "motion": [],
+ "styleLock": [
+  "MATCH THE REFERENCES",
+  "- 128 px is one cell of the game's grid: the hero is 1.6 cells (205 px) tall at this scale, the pad 2.5 cells wide and about half a cell high. Keep it at that size, as guide P gives it.",
+  "- Draw by hand in the inked, cel-shaded style; never soft painted shading or grime, never pixel art."
+ ],
+ "fxLock": [],
+ "sheet": []
+};
+
+  var state = { rules: true, done: {} };
+  try {
+    var saved = JSON.parse(localStorage.getItem(T.store) || "{}");
+    if (typeof saved.rules === "boolean") state.rules = saved.rules;
+    if (saved.done && typeof saved.done === "object") state.done = saved.done;
+  } catch (e) { /* storage unavailable: defaults */ }
+  function save() {
+    try { localStorage.setItem(T.store, JSON.stringify(state)); } catch (e) { /* not saved */ }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shared text, added to each prompt when it is copied
+  // ---------------------------------------------------------------------------
+  function fill(lines, values) {
+    return lines.map(function (l) { return l.replace(/\{(\w+)\}/g, function (m, k) { return k in values ? values[k] : m; }); }).join("\n");
+  }
+  function rules(outline, canvas) { return fill(T.rules, { outline: outline, canvas: canvas }); }
+
+  var MOTION = T.motion.join("\n");
+
+  var STYLE_LOCK = T.styleLock.join("\n");
+
+  var FX_LOCK = T.fxLock.join("\n");
+
+  function animRules(card) {
+    return fill(T.sheet, { cell: card.cell, rows: card.rows, place: WHO[card.who].place, clear: card.cell >= 1024 ? 32 : 16 });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  function shared(card) {
+    var parts = [rules(card.outline, card.canvas)];
+    var who = WHO[card.who];
+    if (who && who.text.length) parts.push(who.text.join("\n"));
+    if (card.who !== "fx" && card.who !== "weapon" && !card.model && !card.still) {
+      parts.push(MOTION);
+      parts.push(animRules(card));
+    }
+    if (card.who === "fx") parts.push(FX_LOCK);
+    else if (card.who !== "weapon") parts.push(STYLE_LOCK);
+    return parts.join("\n\n");
+  }
+  function attachLine(card) {
+    var list = card.attach.map(function (a) {
+      if (NAMES[a]) return NAMES[a];
+      var id = a.replace(/^Your approved /, "");
+      var c = CARDS.filter(function (x) { return x.id === id; })[0];
+      return "your approved sheet " + id + (c ? " (" + c.title + ")" : "");
+    });
+    return "\n\nATTACHED: " + list.join("; ") + ".";
+  }
+  function body(card) {
+    return card.text.join("\n") + attachLine(card);
+  }
+  function fullPrompt(card) {
+    return state.rules ? shared(card) + "\n\n" + body(card) : body(card);
+  }
+
+  function copyText(text, button) {
+    function ok() {
+      var label = button.textContent;
+      button.textContent = "Copied";
+      button.classList.add("copied");
+      setTimeout(function () { button.textContent = label; button.classList.remove("copied"); }, 1400);
+    }
+    function fallback() {
+      var area = el("textarea", { readonly: "readonly", "aria-hidden": "true" });
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { if (document.execCommand("copy")) ok(); } catch (e) { /* select by hand */ }
+      document.body.removeChild(area);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+    else fallback();
+  }
+
+  function progress() {
+    var n = CARDS.filter(function (c) { return state.done[c.id]; }).length;
+    document.getElementById("progress").textContent = n + " of " + CARDS.length + " done";
+  }
+
+  function thumb(letter) {
+    var item = PACK.filter(function (p) { return p[0] === letter; })[0];
+    if (!item) return el("span", { class: "thumb", style: "grid-template-columns:1fr;padding-left:10px", text: letter.replace(/^Your approved /, "Approved ") });
+    return el("a", { class: "thumb", href: "#pack" }, [
+      el("img", { src: item[1], alt: "", loading: "lazy" }),
+      el("span", {}, [el("b", { text: item[0] + " " }), document.createTextNode(item[2])])
+    ]);
+  }
+
+  function renderCard(card) {
+    var check = el("input", { type: "checkbox", id: "done-" + card.id });
+    check.checked = !!state.done[card.id];
+    var head = el("div", { class: "card-head" }, [
+      el("span", { class: "tag", text: card.id + (card.pilot ? " · make first" : "") }),
+      el("h3", { text: card.title }),
+      el("label", { class: "done", for: "done-" + card.id }, [check, document.createTextNode("Done")])
+    ]);
+    var node = el("article", { class: "card" + (check.checked ? " is-done" : ""), id: card.id }, [head, el("p", { class: "about", text: card.about })]);
+    check.addEventListener("change", function () {
+      if (check.checked) state.done[card.id] = true; else delete state.done[card.id];
+      node.classList.toggle("is-done", check.checked);
+      save();
+      progress();
+    });
+    node.appendChild(el("dl", { class: "spec" }, [
+      el("dt", { text: "Save as" }), el("dd", {}, [el("code", { text: card.file + ".png" })]),
+      el("dt", { text: "SOL canvas" }), el("dd", { text: card.canvas }),
+      el("dt", { text: "In game" }), el("dd", { text: card.game })
+    ]));
+    node.appendChild(el("div", { class: "thumbs" }, card.attach.map(thumb)));
+    var pre = el("pre", { text: body(card) });
+    var button = el("button", { class: "copy", type: "button", text: "Copy", "aria-label": "Copy the prompt for " + card.id });
+    button.addEventListener("click", function () { copyText(fullPrompt(card), button); });
+    var prompt = el("div", { class: "prompt" }, [el("div", { class: "prompt-bar" }, [el("strong", { text: "Prompt" }), el("span", { text: "The shared rules are added when you copy" }), button]), pre]);
+    node.appendChild(prompt);
+    return node;
+  }
+
+  CARDS.forEach(function (card) { document.getElementById("cards-" + card.group).appendChild(renderCard(card)); });
+
+  PACK.forEach(function (p) {
+    document.getElementById("pack-list").appendChild(el("div", { class: "ref" }, [
+      el("img", { src: p[1], alt: p[2], loading: "lazy" }),
+      el("div", {}, [el("strong", { text: p[0] + ". " + p[2] }), el("span", { text: p[3] }), el("span", {}, [el("code", { text: p[1] })])])
+    ]));
+  });
+
+  FIXES.forEach(function (f) {
+    var button = el("button", { class: "copy", type: "button", text: "Copy" });
+    button.addEventListener("click", function () { copyText(f[1], button); });
+    document.getElementById("fix-list").appendChild(el("div", { class: "prompt" }, [
+      el("div", { class: "prompt-bar" }, [el("strong", { text: f[0] }), button]),
+      el("pre", { text: f[1] })
+    ]));
+  });
+
+  var rulesBox = document.getElementById("include-rules");
+  rulesBox.checked = state.rules;
+  rulesBox.addEventListener("change", function () { state.rules = rulesBox.checked; save(); });
+  progress();
+})();
+</script>
+</body>
+</html>
