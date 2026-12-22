@@ -139,7 +139,7 @@ kbd {
 .banner h2::after { content: ''; display: block; height: 1px; width: min(420px, 40vw); margin: 16px auto 0; background: linear-gradient(90deg, transparent, var(--ember), transparent); }
 @keyframes banner { 0% { opacity: 0; letter-spacing: 0.1em; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
 
-.hints { position: absolute; right: clamp(16px, 2.2vw, 36px); bottom: calc(clamp(16px, 2.6vh, 34px) + 166px); display: grid; gap: 7px; justify-items: end; font: 400 12px/1 var(--body); color: rgba(233, 226, 210, 0.5); transition: opacity 1.2s; }
+.hints { position: absolute; right: clamp(16px, 2.2vw, 36px); bottom: calc(clamp(16px, 2.6vh, 34px) + 166px); display: grid; gap: 7px; justify-items: end; font: 400 12px/1 var(--body); color: rgba(233, 226, 210, 0.85); text-shadow: 0 1px 4px #000; transition: opacity 1.2s; }
 .hints div { display: flex; gap: 7px; align-items: center; }
 .hints.fade { opacity: 0; }
 
@@ -151,7 +151,10 @@ kbd {
 /* ---- overlays: title, death, pause ----------------------------------------------------------------------------------- */
 .screen { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: auto; opacity: 0; transition: opacity 0.7s ease; }
 .screen.on { opacity: 1; }
-.screen.title { background: radial-gradient(ellipse at 50% 60%, rgba(5, 6, 10, 0.2), rgba(5, 6, 10, 0.86) 75%); }
+/* the station shows round the edges and behind the name; the words stand on a darker band, whatever is lit behind them */
+.screen.title { background: linear-gradient(rgba(5, 6, 10, 0.3), rgba(5, 6, 10, 0.6) 42%, rgba(5, 6, 10, 0.72) 72%, rgba(5, 6, 10, 0.4)); }
+.screen.title .keys, .screen.title .pick, .screen.title .kept, .screen.title .sub { color: rgba(233, 226, 210, 0.86); text-shadow: 0 1px 6px #000; }
+.screen.title .kept span { color: rgba(233, 226, 210, 0.66); }
 .screen.death { background: radial-gradient(ellipse at 50% 50%, rgba(60, 4, 10, 0.5), rgba(5, 6, 10, 0.92) 80%); }
 .screen.pause { background: rgba(5, 6, 10, 0.72); backdrop-filter: blur(5px); }
 .screen.choice { background: rgba(5, 6, 10, 0.74); backdrop-filter: blur(4px); transition-duration: 0.18s; }

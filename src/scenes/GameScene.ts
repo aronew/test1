@@ -4,6 +4,7 @@ import { BIOMES } from '../level/districts';
 import * as Phaser from 'phaser';
 import { BOSS, CELL, DEPTH, LOADOUT, META, REST, RUNS, STEP, VIEW_CELLS_H } from '../config';
 import { save } from '../game/save';
+import { SHAKES, settings } from '../game/settings';
 import { extraFlasks, purseSize } from '../game/unlocks';
 import { clamp, damp, hash2, rnd } from '../core/util';
 import { Level, type LevelKind } from '../level/Level';
@@ -81,7 +82,9 @@ export class GameScene extends Phaser.Scene {
   private frameMs: number[] = [];
   /** A run has been built but not yet given what the save grants every run. */
   private owed = false;
-  private wipeArmed = 0;
+  /** What the pause screen has been asked to do and waits for a second press of, and until when (`clock`): the save wiped, a new run, or one in a district. */
+  private sure: '' | 'wipe' | 'restart' | number = '';
+  private sureTill = 0;
 
   constructor() {
     super('game');
@@ -116,7 +119,11 @@ export class GameScene extends Phaser.Scene {
     this.scale.on('resize', () => this.w.lighting.resize());
 
     window.addEventListener('keydown', e => {
-      if (e.code === 'KeyM') { sfx.setMuted(!sfx.muted); this.refreshPause(); }
+      if (e.code === 'KeyM' && !e.repeat) {
+        sfx.setMuted(!sfx.muted);
+        this.refreshPause();
+        if (this.mode === 'play') this.w.hud.toast(sfx.muted ? 'Sound off' : 'Sound on', 1.2);
+      }
       // H swaps the hero between the Cat's drawn frames and the old puppet (see render/cat.ts)
       if (e.code === CAT_HERO.key && !e.repeat && this.w.player) {
         const on = !this.w.player.catOn;
@@ -142,13 +149,20 @@ export class GameScene extends Phaser.Scene {
       if (this.mode !== 'paused') return;
       if (e.code === 'KeyO' && this.post) { this.post.setPainterly(!this.post.painterly); this.refreshPause(); }
       if (e.code === 'KeyB' && this.post) { this.post.setBloom(!this.post.bloomOn); this.refreshPause(); }
+      if (e.code === 'Minus' || e.code === 'NumpadSubtract') { sfx.turn(-0.1); this.refreshPause(); }
+      if (e.code === 'Equal' || e.code === 'NumpadAdd') { sfx.turn(0.1); this.refreshPause(); }
+      if (e.code === 'KeyV' && !e.repeat) { settings.shakeAt = (settings.shakeAt + 1) % SHAKES.length; settings.save(); this.refreshPause(); }
       // Delete, twice within a few seconds, forgets everything saved
-      if (e.code === 'Delete' && META.enabled) {
-        if (this.clock - this.wipeArmed < 4 && this.wipeArmed > 0) { save.wipe(); this.wipeArmed = 0; this.w.hud.toast('Forgotten. The fire is cold.', 3); }
-        else this.wipeArmed = this.clock;
+      if (e.code === 'Delete' && META.enabled && !e.repeat && this.certain('wipe')) {
+        save.wipe();
+        this.w.hud.toast('Forgotten. The fire is cold.', 3);
         this.refreshPause();
       }
     });
+    // the game does not play on unseen: it pauses when its window or tab is left
+    window.addEventListener('blur', () => this.pause());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
+    window.addEventListener('gamepaddisconnected', () => { if (input.pad) this.pause(); });
     const unlock = () => sfx.unlock();
     window.addEventListener('keydown', unlock);
     window.addEventListener('mousedown', unlock);
@@ -352,8 +366,30 @@ export class GameScene extends Phaser.Scene {
     this.w.hud.fade(true);
   }
 
+  private pause() {
+    if (this.mode !== 'play' || this.w.player.dead) return;
+    this.mode = 'paused';
+    this.sure = '';
+    this.refreshPause();
+    this.w.input.endStep();
+  }
+
   private refreshPause() {
-    if (this.mode === 'paused') this.w.hud.pause(true, !!this.post?.painterly, !!this.post?.bloomOn, this.w.sfx.muted, this.wipeArmed > 0 && this.clock - this.wipeArmed < 4 ? 1 : 0, this.seed, START_PICK.on ? BIOMES.map(b => b.name) : []);
+    if (this.mode !== 'paused') return;
+    const { sfx, input } = this.w;
+    this.w.hud.pause({
+      painterly: !!this.post?.painterly, bloom: !!this.post?.bloomOn, muted: sfx.muted, volume: sfx.volume, shake: settings.shake.name,
+      sure: this.sure, seed: this.seed, districts: START_PICK.on ? BIOMES.map(b => b.name) : [], pad: input.pad,
+    });
+  }
+
+  /** The pause screen's safeguard: true on the second press for the same thing within a few seconds; the first only asks. */
+  private certain(what: 'wipe' | 'restart' | number): boolean {
+    const yes = this.sure === what && this.clock < this.sureTill;
+    this.sure = yes ? '' : what;
+    this.sureTill = this.clock + 4;
+    if (!yes) this.refreshPause();
+    return yes;
   }
 
   // ---- camera ----------------------------------------------------------------------------------------------------------------
@@ -390,9 +426,9 @@ export class GameScene extends Phaser.Scene {
     this.camY = damp(this.camY, ty, b.onGround ? 6 : 9, dt);
     if (this.mode === 'title') this.camY = damp(this.camY, ty - 20 + Math.sin(this.clock * 0.4) * 8, 2, dt);
 
-    const t2 = fx.trauma * fx.trauma, t = this.clock;
-    const ox = (Math.sin(t * 61.3) + Math.sin(t * 37.1 + 1.3)) * 0.5 * t2 * 15 + fx.kickX;
-    const oy = (Math.sin(t * 53.7 + 2.1) + Math.sin(t * 29.9 + 0.4)) * 0.5 * t2 * 15 + fx.kickY;
+    const shake = settings.shake.k, t2 = fx.trauma * fx.trauma * shake, t = this.clock;
+    const ox = (Math.sin(t * 61.3) + Math.sin(t * 37.1 + 1.3)) * 0.5 * t2 * 15 + fx.kickX * shake;
+    const oy = (Math.sin(t * 53.7 + 2.1) + Math.sin(t * 29.9 + 0.4)) * 0.5 * t2 * 15 + fx.kickY * shake;
     const zz = z * (1 + fx.zoomPunch + (this.mode === 'title' ? 0.06 : 0));
     cam.setZoom(zz);
     cam.setRotation(Math.sin(t * 43.3) * t2 * 0.012);
@@ -410,6 +446,7 @@ export class GameScene extends Phaser.Scene {
     w.shots.update(dt);
     w.pools.update(dt);
     w.skills.update(dt);
+    w.hud.prompt('');
     w.pickups.update(dt);
     w.input.endStep();
   }
@@ -420,6 +457,8 @@ export class GameScene extends Phaser.Scene {
     const real = Math.min(0.05, deltaMs / 1000) * SLOW;
     this.clock += real;
     this.modeT += real;
+    inp.poll();
+    w.hud.pad = inp.pad;
     this.frameMs.push(deltaMs);
     if (this.frameMs.length > 120) this.frameMs.shift();
 
@@ -428,7 +467,7 @@ export class GameScene extends Phaser.Scene {
       if (this.pickDepth !== null) { inp.endStep(); this.startAt(this.pickDepth); return; }
       else if (inp.anyKey) { inp.endStep(); this.begin(); }
     } else if (this.mode === 'play') {
-      if (inp.hit('pause')) { this.mode = 'paused'; this.wipeArmed = 0; this.refreshPause(); inp.endStep(); }
+      if (inp.hit('pause')) this.pause();
       else if (p.dead && p.deadT > 1.5) {
         this.mode = 'dead';
         this.modeT = 0;
@@ -438,9 +477,13 @@ export class GameScene extends Phaser.Scene {
         w.hud.death(w.kills, p.shards, w.depthIndex, this.runTime, META.enabled ? p.kindling : 0, purse);
       }
     } else if (this.mode === 'paused') {
-      if (inp.hit('pause')) { this.mode = 'play'; w.hud.pause(false, false, false, false); }
-      else if (inp.hit('restart')) { w.hud.pause(false, false, false, false); this.restart(); return; }
-      else if (this.pickDepth !== null) { w.hud.pause(false, false, false, false); inp.endStep(); this.startAt(this.pickDepth); return; }
+      const pick = this.pickDepth;
+      this.pickDepth = null;
+      // a run is not thrown away by one stray key: a new one is asked for twice
+      if (inp.hit('pause') || inp.hit('back')) { this.mode = 'play'; w.hud.pause(null); }
+      else if (inp.hit('restart') && this.certain('restart')) { w.hud.pause(null); this.restart(); return; }
+      else if (pick !== null && this.certain(pick)) { w.hud.pause(null); inp.endStep(); this.startAt(pick); return; }
+      else if (this.sure !== '' && this.clock >= this.sureTill) { this.sure = ''; this.refreshPause(); }
       inp.endStep();
     } else if (this.mode === 'warp') {
       const m = this.minimap!;
@@ -449,7 +492,7 @@ export class GameScene extends Phaser.Scene {
       if (inp.hit('up')) m.pickMove(0, -1);
       if (inp.hit('down')) m.pickMove(0, 1);
       if (this.modeT > 0.15 && (inp.hit('interact') || inp.hit('jump'))) m.pickConfirm();
-      else if (inp.hit('pause')) m.pickCancel();
+      else if (inp.hit('pause') || inp.hit('back')) m.pickCancel();
       inp.endStep();
     } else if (this.mode === 'choose') {
       if (inp.hit('left')) w.hud.choiceMove(-1);
@@ -457,7 +500,7 @@ export class GameScene extends Phaser.Scene {
       if (inp.hit('up')) w.hud.choiceRow(-1);
       if (inp.hit('down')) w.hud.choiceRow(1);
       if (this.modeT > 0.12 && (inp.hit('interact') || inp.hit('jump'))) w.hud.choicePick();
-      else if (inp.hit('pause')) { this.mode = 'play'; w.hud.clearScreen(); }
+      else if (inp.hit('pause') || inp.hit('back')) { this.mode = 'play'; w.hud.clearScreen(); }
       inp.endStep();
     } else if (this.mode === 'dead') {
       if (inp.hit('restart') || (this.modeT > 1 && (inp.hit('jump') || inp.hit('interact')))) { w.hud.clearScreen(); this.restart(); return; }
@@ -559,6 +602,7 @@ export class GameScene extends Phaser.Scene {
     else if (w.level.boss) w.hud.trial(w.levelT, w.par, 0, 0, 0, false, w.wounds);
     else w.hud.trial(w.levelT, w.par, w.streak, w.bestStreak, w.need, false);
     if (w.boss) w.hud.boss(BOSS.name, w.boss.hp / w.boss.maxHp, (w.boss as Clinker).hot); else w.hud.boss(null);
+    if (!running) w.hud.prompt('');
     w.hud.update(p, foes, real);
     if (this.mode === 'play' || this.mode === 'dead' || this.mode === 'warp') this.minimap?.update(w, this.mode === 'warp' || (w.input.held('map') && this.mode === 'play'));
   }

@@ -21,6 +21,8 @@ interface Shot {
   img: Phaser.GameObjects.Image;
   glow: Phaser.GameObjects.Image | null;
   pierce: number;
+  /** From a machine, not the hero's hand: it lands without stopping the game or shaking the picture. */
+  soft?: boolean;
   grav: number;
   r: number;
   hit: Set<Enemy>;
@@ -38,7 +40,7 @@ export class Shots {
 
   constructor(private w: World) {}
 
-  spawn(kind: ShotKind, x: number, y: number, vx: number, vy: number, dmg: number, power = 1, mod: ShotMod | null = null) {
+  spawn(kind: ShotKind, x: number, y: number, vx: number, vy: number, dmg: number, power = 1, mod: ShotMod | null = null): Shot {
     const scene = this.w.scene;
     const hostile = kind === 'earrow' || kind === 'spit';
     let key = 'arrow', depth = DEPTH.projectiles, add = false, scale = 0.85, tint = 0xffffff, glowTint = 0, glowScale = 0;
@@ -61,7 +63,9 @@ export class Shots {
     const img = scene.add.image(x * CELL, y * CELL, key).setDepth(depth).setScale(scale).setTint(tint).setRotation(Math.atan2(vy, vx));
     if (add) img.setBlendMode(Phaser.BlendModes.ADD);
     const glow = glowScale ? scene.add.image(x * CELL, y * CELL, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(glowTint).setScale(glowScale).setAlpha(0.8) : null;
-    this.list.push({ kind, x, y, vx, vy, life, dmg, hostile, img, glow, pierce, grav, r, hit: new Set(), power, trail: 0, dead: false, mod });
+    const shot: Shot = { kind, x, y, vx, vy, life, dmg, hostile, img, glow, pierce, grav, r, hit: new Set(), power, trail: 0, dead: false, mod };
+    this.list.push(shot);
+    return shot;
   }
 
   /** Destroys hostile shots inside a box (cells). Returns how many were cut down. */
@@ -173,8 +177,10 @@ export class Shots {
               s.hit.add(e);
               if (s.mod?.effect && (res === 'hit')) e.afflict(s.mod.effect, w, s.mod.power ?? 1);
               if (res !== 'miss') {
-                fx.hitstop(s.kind === 'bullet' ? 0.06 : 0.03 + s.power * 0.03);
-                fx.shake(s.kind === 'bullet' ? 0.3 : 0.1 + s.power * 0.12);
+                if (!s.soft) {
+                  fx.hitstop(s.kind === 'bullet' ? 0.06 : 0.03 + s.power * 0.03);
+                  fx.shake(s.kind === 'bullet' ? 0.3 : 0.1 + s.power * 0.12);
+                }
                 if (res === 'blocked' || s.pierce-- <= 0) { this.end(s, false); break; }
               }
             }

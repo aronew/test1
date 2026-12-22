@@ -21,20 +21,27 @@ Then open the address Vite prints. `npm run build` type-checks and writes a stat
 
 ## Controls
 
-| | |
-|---|---|
-| A / D | move |
-| Space | jump, again in the air; a jump that lands just short of a catwalk or ledge pulls up onto it |
-| Shift | roll through danger (a dash in the air) |
-| S + Space | drop through a platform, or slam from the air |
-| W / S | ladders |
-| Left mouse | sword, the way you face (three-stroke combo) |
-| Right mouse | off-hand weapon, the way you face |
-| E | use (pedestals, chests, gates, waystones, the way down) |
-| Q | flask |
-| Esc | pause (O oil-paint filter, B bloom, M mute, R restart) |
+| | Keyboard and mouse | Gamepad (Xbox names) |
+|---|---|---|
+| Move | A / D | left stick or D-pad |
+| Jump, again in the air; a jump that lands just short of a catwalk or ledge pulls up onto it | Space | A |
+| Roll through danger (a dash in the air) | Shift | B |
+| Drop through a platform, or slam from the air | S + Space | down + A |
+| Ladders | W / S | up / down |
+| Sword, the way you face (three-stroke combo) | left mouse | X |
+| Off-hand weapon, the way you face | right mouse | RT |
+| The two skills | Q, E | LB, RB |
+| Flask | F | LT |
+| Open, take, use (pedestals, chests, gates, waystones, the way down) | R | Y |
+| Map | Tab (hold) | View (hold) |
+| Pause | Esc or P | Menu |
 
-Without a mouse: J sword, K off-hand, L roll, F use.
+Without a mouse: J sword, K off-hand, L roll. The arrow keys work as WASD does.
+
+On the pause screen: R a new run, 1 to 5 a new run in that district, Delete forgets all saved progress (each asks for a
+second press), M sound, - and + volume, V screen shake (full, half, off), O oil-paint filter, B bloom. M works in play
+too. Sound and shake are remembered by the browser (`src/game/settings.ts`), apart from the save. The game pauses itself
+when its window or tab is left.
 
 Nothing is aimed with the cursor. The sword strikes the way the hero faces, and a held direction turns the blow.
 Off-hand shots leave the same way and bend toward the nearest foe ahead, up to about 45 degrees above or below level and
@@ -94,7 +101,7 @@ same stat (Grit: 34, 29, 25, 21...), so one stat stacked high hits hardest and t
 
 Points come from **Marks**. Each level holds one Mark that offers all three stats and two **Split Marks** that offer
 two; they lie in fight rooms, the full one in the deepest. Taking one stops the world and shows a card for each stat on
-offer, with what a point would do to the gear in hand and how much life it gives (A/D and E, the number keys, or the
+offer, with what a point would do to the gear in hand and how much life it gives (A/D and R, the number keys, or the
 mouse; Esc leaves the Mark where it is). Loose **slivers** lie in levels, drop from every elite foe and come two at a
 time from a cursed chest; four of them knit into a full Mark.
 
@@ -116,6 +123,7 @@ Each depth is a district: a place of its own, with its own layout:
 | II | The Windward Heath | towers and open ground only, tall | outside, an hour before dark: stone and turf, broken walls, trees, a low sun behind streaked cloud, torches |
 | III | The Glimmer Hollows | tight cells only: small chambers, low passages, many loops | a cave: cold slate, teeth of stone overhead, slab ledges, and light only from crystals and tall mushrooms |
 | IV | The Drowned Fen | long hallways only, wide and flat | a marsh at night: black mud under moss, standing water, reeds, dead trees on arched roots, log walks, rope ladders, jar lanterns, a moon in the mist |
+| V | The Vermilion Ward | mixed, as the Transfer Decks | catwalks under a red sky: lanterns, steam and a sealed gate |
 
 About two thirds of a district's floor area is rooms of its own style; the rest is the service rooms every level
 needs (waystones, shops, vaults, the ways in and out). The boss's Ash Pit is the station burnt grey under its fires,
@@ -157,7 +165,7 @@ Blood, the hero, the foes and the things you pick up keep their own colours ever
 is, and how many fight rooms it gets, is `THEMES` in `tools/levelkit/scripts/themes.js` (`npm run levelkit` after
 changing it).
 
-After the fourth the run loops with harder foes, and after every third level a boss bars the way. A level holds an entrance, fight rooms, a key chest and the locked gate
+After the fifth the run loops with harder foes, and after every third level a boss bars the way. A level holds an entrance, fight rooms, a key chest and the locked gate
 it opens (the sealed exit behind it heals you), ember shrines that sell boons, chests (plain and cursed), a paid door
 with a strongbox behind it, a fountain, trap rooms with spike pits cut into the floor, an elite, a walled-up doorway to break through, waystones to
 travel between, and two ways down.
@@ -396,6 +404,7 @@ To use rooms of your own, write them in the kit's template format (rows of `#` w
 | `src/render/paint.ts`, `rig.ts` | brushwork toolkit, effects, jointed characters |
 | `src/render/lighting.ts`, `postfx.ts`, `background.ts` | baked lamp light and far-station light, bloom, paint filter, grade, parallax |
 | `docs/prompt-book` | the briefs for the station art, how each came back, and second-pass prompts; `places.md`: briefs for the heath, the hollows and the fen |
+| `src/game/settings.ts` | sound and screen shake, as this browser last had them |
 | `src/game/audio.ts` | every sound, synthesised |
 | `tools/` | the level kit, the room-library builder and the bundler |
 

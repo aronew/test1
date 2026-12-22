@@ -54,7 +54,7 @@ export abstract class Enemy {
   protected struck = false;
   private hpBg: Phaser.GameObjects.Image | null = null;
   private hpFill: Phaser.GameObjects.Image | null = null;
-  private hpShow = 0;
+  protected hpShow = 0;
   protected built = false;
   /** Lasting effects: seconds left, stacks and strength of each. */
   private ailT: Record<Effect, number> = { bleed: 0, poison: 0, burn: 0 };
@@ -691,7 +691,11 @@ class Warden extends RigEnemy {
       fx.number(px, (b.y - b.h - 0.3) * CELL, 'BREAK', '#ffd24a', 1.1);
       w.sfx.play('clang', 1.1, 0.7);
       w.sfx.play('hitHeavy', 0.7);
-      if (hit.kind === 'blast') this.hp -= Math.round(hit.dmg * 0.5);
+      if (hit.kind === 'blast') {
+        this.hp -= Math.round(hit.dmg * 0.5);
+        this.hpShow = 3;
+        if (this.hp <= 0) this.die(hit, w);
+      }
     } else {
       this.set('block');
       w.sfx.play('clang', 0.8);

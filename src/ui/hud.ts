@@ -22,13 +22,22 @@ const SKILL_ICON: Record<string, string> = {
   grenade: '<svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="28" r="13" fill="rgba(255,255,255,.12)"/><path d="M22 15v-5c3-5 9-5 13-2"/><path d="M38 6l2-2M40 10h3M36 3V1" stroke-width="1.8"/></g></svg>',
   deploy: '<svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="10" width="18" height="13" rx="3" fill="rgba(255,255,255,.12)"/><path d="M30 16h10M21 23 10 42M21 23l11 19M21 23v19"/></g></svg>',
 };
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-export const roman = (n: number) => ROMAN[Math.min(ROMAN.length - 1, Math.max(0, n))];
+/** The depth's numeral, counted from 0. */
+export const roman = (n: number) => {
+  let left = Math.max(0, Math.floor(n)) + 1, s = '';
+  for (const [v, r] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']] as [number, string][]) {
+    while (left >= v) { s += r; left -= v; }
+  }
+  return s;
+};
 
 /** Seconds as m:ss. */
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** One card of a choice: a title, what it says (HTML), its colour, and, if it cannot be taken, why not. */
 export interface Card { title: string; body: string; css: string; off: string }
+
+/** What the pause screen shows. `sure` is what a second press would do, once a first has asked for it. */
+export interface PauseInfo { painterly: boolean; bloom: boolean; muted: boolean; volume: number; shake: string; sure: '' | 'wipe' | 'restart' | number; seed: number; districts: string[]; pad: boolean }
 
 const el = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 
@@ -334,16 +343,18 @@ export class Hud {
     } else if (this.promptWanted !== L.prompt) {
       L.prompt = this.promptWanted;
       if (this.promptWanted) {
-        this.promptEl.firstElementChild!.textContent = 'R';
+        this.promptEl.firstElementChild!.textContent = this.pad ? 'Y' : 'R';
         (this.promptEl.firstElementChild as HTMLElement).style.display = '';
         this.promptText.textContent = this.promptWanted;
       }
       this.promptEl.classList.toggle('on', !!this.promptWanted);
     }
-    this.promptWanted = '';
   }
 
-  /** Call every frame an interaction is in reach. */
+  /** Whether prompts name the gamepad's button. */
+  pad = false;
+
+  /** What is in reach, or '' for nothing. It stands until the next call: a drawn frame may hold no step of the game. */
   prompt(text: string) { this.promptWanted = text; }
 
   toast(text: string, seconds = 1.8) {
@@ -458,20 +469,28 @@ export class Hud {
     </div>`, 'death');
   }
 
-  /** `wipe` is 0, or 1 once Delete has been pressed and a second press would forget everything. */
-  pause(on: boolean, painterly: boolean, bloom: boolean, muted: boolean, wipe = 0, seed = 0, districts: string[] = []) {
-    if (!on) { this.setScreen(null); return; }
-    this.setScreen(`<div>
+  /** `null` puts the pause screen away. */
+  pause(o: PauseInfo | null) {
+    if (!o) { this.setScreen(null); return; }
+    const sure = typeof o.sure === 'number' ? 'pick' : o.sure;
+    const html = `<div>
       <h1 style="font-size:clamp(40px,6vw,88px)">Paused</h1>
       <div class="keys" style="grid-template-columns:repeat(3,auto)">
-        <div><kbd>Esc</kbd> Resume</div><div><kbd>R</kbd> New run</div><div><kbd>M</kbd> Sound: ${muted ? 'off' : 'on'}</div>
-        <div><kbd>O</kbd> Oil-paint filter: ${painterly ? 'on' : 'off'}</div><div><kbd>B</kbd> Bloom: ${bloom ? 'on' : 'off'}</div><div><kbd>S</kbd>+<kbd>Space</kbd> Drop / slam</div>
+        <div><kbd>Esc</kbd> Resume</div><div><kbd>R</kbd> New run</div><div><kbd>S</kbd>+<kbd>Space</kbd> Drop / slam</div>
+        <div><kbd>M</kbd> Sound: ${o.muted ? 'off' : 'on'}</div><div><kbd>-</kbd><kbd>+</kbd> Volume: ${Math.round(o.volume * 100)}%</div><div><kbd>V</kbd> Screen shake: ${o.shake}</div>
+        <div><kbd>O</kbd> Oil-paint filter: ${o.painterly ? 'on' : 'off'}</div><div><kbd>B</kbd> Bloom: ${o.bloom ? 'on' : 'off'}</div>
       </div>
-      ${META.enabled ? `<p class="wipe${wipe ? ' sure' : ''}"><kbd>Del</kbd> ${wipe ? 'Press again to forget every unlock and all kindling. This cannot be undone.' : 'Forget all saved progress'}</p>` : ''}
-      ${districts.length ? `<p class="pick">New run in a district: ${districts.map((n, i) => `<span><kbd>${i + 1}</kbd> ${n.replace(/^The /, '')}</span>`).join('')}</p>` : ''}
-      ${seed ? `<p class="seed">Run seed ${seed}</p>` : ''}
+      ${sure === 'restart' ? `<p class="wipe sure">Press ${o.pad ? 'Y' : 'R'} again to give up this run and begin a new one.</p>` : ''}
+      ${o.districts.length ? `<p class="pick">New run in a district: ${o.districts.map((n, i) => `<span><kbd>${i + 1}</kbd> ${n.replace(/^The /, '')}</span>`).join('')}</p>` : ''}
+      ${sure === 'pick' ? `<p class="wipe sure">Press ${o.sure as number + 1} again to give up this run and begin in ${o.districts[o.sure as number]}.</p>` : ''}
+      ${META.enabled ? `<p class="wipe${sure === 'wipe' ? ' sure' : ''}"><kbd>Del</kbd> ${sure === 'wipe' ? 'Press again to forget every unlock and all kindling. This cannot be undone.' : 'Forget all saved progress'}</p>` : ''}
+      ${o.pad ? '<p class="seed">Gamepad: A jump, B roll, X sword, RT off-hand, LT flask, LB and RB skills, Y open and take, View map</p>' : ''}
+      ${o.seed ? `<p class="seed">Run seed ${o.seed}</p>` : ''}
       ${this.knackIds.length ? `<ul class="known">${this.knackIds.map(k => `<li><b>${KNACKS[k].name}</b>${KNACKS[k].blurb}</li>`).join('')}</ul>` : ''}
-    </div>`, 'pause');
+    </div>`;
+    // a change made on the pause screen is written into it, rather than fading a second one in over the first
+    if (this.screen?.classList.contains('pause')) this.screen.innerHTML = html;
+    else this.setScreen(html, 'pause');
   }
 
   clearScreen() { this.setScreen(null); this.choiceN = 0; }

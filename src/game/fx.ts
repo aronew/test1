@@ -560,6 +560,8 @@ export class Fx {
     this.kickY *= kd;
     this.zoomPunch *= Math.exp(-9 * dt);
     this.aberration *= Math.exp(-7 * dt);
+    this.lighting.flash *= Math.exp(-7 * dt);
+    if (this.lighting.flash < 0.004) this.lighting.flash = 0;
   }
 
   destroy() {

@@ -1,5 +1,7 @@
 // All sound is synthesised with WebAudio: no samples to load. Each effect is a few shaped noise bursts and tones.
 
+import { settings } from './settings';
+
 type Ctx = AudioContext;
 
 export class Sfx {
@@ -8,8 +10,8 @@ export class Sfx {
   private sfx!: GainNode;
   private noiseBuf!: AudioBuffer;
   private last: Record<string, number> = {};
-  muted = false;
-  volume = 0.8;
+  get muted() { return settings.muted; }
+  get volume() { return settings.volume; }
 
   /** Browsers only allow audio after a gesture; call this from the first key or click. */
   unlock() {
@@ -26,7 +28,7 @@ export class Sfx {
     comp.attack.value = 0.003;
     comp.release.value = 0.16;
     this.master = ctx.createGain();
-    this.master.gain.value = this.volume;
+    this.master.gain.value = this.muted ? 0 : this.volume;
     this.master.connect(comp).connect(ctx.destination);
     this.sfx = ctx.createGain();
     this.sfx.connect(this.master);
@@ -54,8 +56,20 @@ export class Sfx {
   }
 
   setMuted(m: boolean) {
-    this.muted = m;
-    if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.05);
+    settings.muted = m;
+    this.level();
+  }
+
+  /** Louder or quieter, by `d` of the whole; touching it turns the sound back on. */
+  turn(d: number) {
+    settings.volume = Math.min(1, Math.max(0, Math.round((settings.volume + d) * 10) / 10));
+    settings.muted = false;
+    this.level();
+  }
+
+  private level() {
+    settings.save();
+    if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
   }
 
   // ---- building blocks ---------------------------------------------------------------------------------------------------

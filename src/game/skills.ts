@@ -167,7 +167,6 @@ export class Skills {
         if (d > 0.4) e.body.vx = Math.sign(dx) * Math.min(14, 4 + d * 3);
       }
       if (Math.random() < 0.7) { const a = rnd(0, TAU), d = rnd(1.5, S.pullR ?? 6); fx.ember((p.x + Math.cos(a) * d) * CELL, (p.y + Math.sin(a) * d * 0.5) * CELL, -Math.cos(a) * d * 60, -Math.sin(a) * d * 30, 0.3, GEAR[p.id].tint, 1.2); }
-      w.lighting.add(p.x * CELL, p.y * CELL, 220, GEAR[p.id].tint, 0.6);
       if (p.t >= (S.pull ?? 1)) { this.pulls.splice(i, 1); this.blast(p.id, p.x, p.y, p.mul, false, true); }
     }
     // what stands on the floor
@@ -203,7 +202,7 @@ export class Skills {
         const dx = e.body.x - r.x, dy = e.body.y - e.body.h / 2 - my, d = Math.hypot(dx, dy) || 1;
         r.dir = Math.sign(dx) || r.dir;
         r.img.setFlipX(r.dir < 0);
-        w.shots.spawn('bullet', r.x + r.dir * 0.35, my, (dx / d) * 60, (dy / d) * 60, S.dmg * r.mul, 1, null);
+        w.shots.spawn('bullet', r.x + r.dir * 0.35, my, (dx / d) * 60, (dy / d) * 60, S.dmg * r.mul, 1, null).soft = true;
         fx.glow(px + r.dir * 18, my * CELL, 0.6, 0xffd090, 0.08, 1);
         fx.light(px, my * CELL, 220, 0xffc080, 0.8, 0.08);
         w.sfx.play('gun', 0.35, 1.7);
@@ -212,7 +211,6 @@ export class Skills {
       case 'brazier': {
         const top = r.y - 0.75;
         if (Math.random() < 0.6) fx.ember(px + rnd(-8, 8), top * CELL, rnd(-20, 20), -rnd(60, 140), 0.5, tint, 1.3);
-        w.lighting.add(px, top * CELL, 200, 0xff9040, 0.7);
         if (r.tick > 0) break;
         r.tick = S.rate!;
         for (const e of this.near(r.x, top, S.range!)) {
@@ -243,7 +241,6 @@ export class Skills {
       case 'coil': {
         const top = r.y - 0.95;
         if (Math.random() < 0.15) this.bolt(px, top * CELL, px + rnd(-20, 20), (top - rnd(0.2, 0.6)) * CELL, 0.06, 0x9ad8ff);
-        w.lighting.add(px, top * CELL, 160, 0x80c8ff, 0.5);
         if (r.tick > 0) break;
         const e = this.near(r.x, top, S.range!).find(o => this.seen(r.x, top, o));
         if (!e) { r.tick = 0.1; break; }
@@ -259,7 +256,6 @@ export class Skills {
       }
       case 'lantern': {
         const top = r.y - 0.8, R = S.range!;
-        w.lighting.add(px, top * CELL, R * CELL * 1.5, 0xffe4b0, 0.9 + 0.05 * Math.sin(r.t * 6));
         for (const e of this.near(r.x, top, R)) e.exposedT = Math.max(e.exposedT, 0.2);
         if (Math.random() < 0.2) fx.ember(px + rnd(-6, 6), top * CELL, rnd(-10, 10), -rnd(20, 50), 0.8, 0xffe4b0, 1);
         break;
@@ -292,8 +288,16 @@ export class Skills {
   }
 
   render() {
-    const g = this.g;
+    const g = this.g, li = this.w.lighting;
     g.clear();
+    // lights last one frame, so they are laid here and not in update(), which may run no step or several in a frame
+    for (const p of this.pulls) li.add(p.x * CELL, p.y * CELL, 220, GEAR[p.id].tint, 0.6);
+    for (const r of this.rigs) {
+      const px = r.x * CELL;
+      if (r.id === 'brazier') li.add(px, (r.y - 0.75) * CELL, 200, 0xff9040, 0.7);
+      else if (r.id === 'coil') li.add(px, (r.y - 0.95) * CELL, 160, 0x80c8ff, 0.5);
+      else if (r.id === 'lantern') li.add(px, (r.y - 0.8) * CELL, SKILL.lantern.range! * CELL * 1.5, 0xffe4b0, 0.9 + 0.05 * Math.sin(r.t * 6));
+    }
     for (const b of this.bolts) {
       const a = 1 - b.t / b.life;
       g.lineStyle(4, b.col, a * 0.5);

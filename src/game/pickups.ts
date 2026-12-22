@@ -531,7 +531,7 @@ export class Pickups {
     const cx = x * CELL + C.dx * k / markArt.scale, cy = y * CELL + C.dy * k / markArt.scale;
     const imgs = [scene.add.image(cx, cy, 'mark_crystal').setDepth(DEPTH.emissive - 0.5).setScale(k)];
     for (const s of offer) imgs.push(scene.add.image(cx, cy, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(STAT[s].color).setScale(0.22).setAlpha(0));
-    imgs.push(scene.add.image(x * CELL, y * CELL, 'mark_machine').setOrigin(0.5, 1).setDepth(DEPTH.emissive - 0.6).setScale(k).setVisible(cradle));
+    imgs.push(scene.add.image(x * CELL, y * CELL, 'mark_machine').setOrigin(0.5, 1).setDepth(DEPTH.emissive - 0.6).setScale(k).setAlpha(cradle ? 1 : 0));
     imgs.push(scene.add.image(cx, cy, 'glow').setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setScale(0.5, 0.75).setAlpha(0.5));
     const t = this.thing('mark', x, y, imgs);
     t.offer = offer.slice();
@@ -845,10 +845,11 @@ export class Pickups {
       if (p.shards < t.price) { this.deny(`${o.name} costs ${t.price} embers.`); return; }
       const arms = LOADOUT.finds.filter(k => k !== p.off);
       if (o.item === 'arms' && !arms.length) { this.deny('Nothing here you do not already carry.'); return; }
+      if (o.item === 'flask' && p.maxFlasks >= LOADOUT.shopFlaskMax) { this.deny('Your flask can go no deeper.'); return; }
       p.shards -= t.price;
       t.used = true;
       if (o.item === 'arms') this.addPedestal(t.x, t.y - 0.02, pick(arms), true);
-      else if (o.item === 'flask') { p.maxFlasks = Math.min(6, p.maxFlasks + 1); p.flasks = p.maxFlasks; }
+      else if (o.item === 'flask') { p.maxFlasks++; p.flasks = p.maxFlasks; }
       else if (o.item === 'vigor') { p.maxHp += 20; p.heal(20); }
       else p.edge += 0.15;
       w.hud.toast(`${o.name}. ${o.blurb}`, 3);
@@ -955,7 +956,7 @@ export class Pickups {
       // then, in a plain chest, more often than not a blade, bow, shield or slam brand
       const sure = t.item === 'paid' || t.item === 'secret';
       const side = this.beside(t);
-      if (t.item === 'key' || t.item === 'cursed' || t.item === 'speed' || t.item === 'streak') { /* nothing more */ }
+      if (t.item === 'key' || t.item === 'cursed' || t.item === 'speed' || t.item === 'streak' || t.item === 'flawless') { /* nothing more */ }
       else if ((sure || Math.random() < LOADOUT.chestFindChance) && this.dropGear(side, t.y, LOADOUT.finds, sure ? 1 : 0, true)) { /* a find */ }
       else if (Math.random() < LOADOUT.chestGearChance && this.dropLoot(side, t.y)) { /* gear */ }
       else if (p.maxFlasks < 4) { p.maxFlasks++; p.flasks = p.maxFlasks; w.hud.toast('The flask deepens. One more draught.', 2.6); }

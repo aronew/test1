@@ -517,6 +517,20 @@ export class Level {
     }
     // nothing spawns over a spike pit or right at the entrance
     const spikeKey = new Set(this.spikes.map(s => s.x + ',' + (s.y - 1)));
+    // a flier's marker may lie in the masonry over a doorway or a ledge: it hatches in the nearest open air of its room
+    for (const m of this.mobs) {
+      if (m.kind !== 'moth' || !this.solid(m.x, m.y)) continue;
+      const room = this.roomOf(m.x, m.y);
+      let best = Infinity, bx = m.x, by = m.y;
+      for (let dy = -6; dy <= 6; dy++) {
+        for (let dx = -6; dx <= 6; dx++) {
+          const d = dx * dx + dy * dy, x = m.x + dx, y = m.y + dy;
+          if (d < best && !this.solid(x, y) && this.roomOf(x, y) === room) { best = d; bx = x; by = y; }
+        }
+      }
+      m.x = bx;
+      m.y = by;
+    }
     this.mobs = this.mobs.filter(m => m.kind === 'clinker' || (!spikeKey.has(m.x + ',' + m.y) && Math.hypot(m.x - this.start.x, m.y - this.start.y) > 12));
   }
 

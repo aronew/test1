@@ -90,6 +90,8 @@ export const LOADOUT = {
   chestFindChance: 0.25,
   /** Embers the shrine asks for one of the finds on the first level; it rises with depth. */
   findPrice: 90,
+  /** The most flasks the shrine will deepen the hero's stock to. */
+  shopFlaskMax: 6,
   /** A plain chest that holds no gun or sigil holds a blade, bow, shield or slam brand this often. */
   chestGearChance: 0.65,
   /** Share of those that are a slam brand. */
