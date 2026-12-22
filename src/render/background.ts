@@ -5,7 +5,8 @@
 import * as Phaser from 'phaser';
 import { CELL, DEPTH } from '../config';
 import { Level } from '../level/Level';
-import { PARALLAX, washedTexture } from './kit';
+import { HALL_KEY, PARALLAX, viewKey, washedTexture } from './kit';
+import { WARD_HALL } from '../level/districts';
 import { wildBackdrop } from './wildart';
 import { CRISP } from './postfx';
 
@@ -25,6 +26,7 @@ export class Background {
   /** Scales both fog layers (the tuning panel's 'Drifting fog'). */
   fogScale = 1;
   private fogBase: [number, number];
+  private halls: Phaser.GameObjects.Image[] = [];
 
   constructor(private scene: Phaser.Scene, private level: Level) {
     // each level looks out on one of the kits' scenes; the last district sees the well under emergency light
@@ -39,11 +41,17 @@ export class Background {
       const view = wildBackdrop(scene, look);
       view.layers.forEach((l, i) => add(l.key, i, l.k));
       front = view.front;
+    } else if (look.view) {
+      // a look with a view of its own, as painted
+      (['far', 'mid', 'near'] as const).forEach((part, i) => add(viewKey(look.id, part), i, 1));
+      front = look.view.front ? viewKey(look.id, 'front') : null;
     } else {
       const mine = PARALLAX.scenes.filter(s => look.scenes.includes(s.name));
       const sc = (mine.length ? mine : PARALLAX.scenes)[level.seed % (mine.length || PARALLAX.scenes.length)];
       [look.far === 'amber' ? PARALLAX.farAmber : PARALLAX.far, sc.mid, sc.near].forEach((key0, i) => add(washedTexture(scene, key0, look.backWash, look.backAmt, look.backTone), i, 1));
     }
+    // the ward's gate hall: its backdrop, one painted picture over the back of the room
+    if (WARD_HALL.art) for (const h of level.halls()) this.halls.push(scene.add.image(h.x * CELL, h.y * CELL, HALL_KEY).setOrigin(0).setDisplaySize(h.w * CELL, h.h * CELL).setDepth(DEPTH.backWall + 1));
     const fkey = front;
     this.front = fkey ? [0, 1, 2].map(() => scene.add.image(0, 0, fkey).setOrigin(0).setDepth(DEPTH.foreground).setAlpha(0)) : [];
     // the drifting fog: over the far view only, behind the rooms, unless CRISP says over everything (render/postfx.ts)
@@ -87,6 +95,7 @@ export class Background {
   destroy() {
     for (const l of this.layers) l.imgs.forEach(i => i.destroy());
     this.front.forEach(i => i.destroy());
+    this.halls.forEach(i => i.destroy());
     this.fogA.destroy();
     this.fogB.destroy();
   }

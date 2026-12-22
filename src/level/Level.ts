@@ -4,8 +4,9 @@
 import { generate as kitGenerate, placeMobs, Rand, KitLevel, KitRoom, KitTemplate } from './levelkit.gen.js';
 import roomLibrary from '../data/rooms-keep.json';
 import arenaRooms from '../data/rooms-arena.json';
+import wardRooms from '../data/rooms-ward.json';
 import { BOSS, T } from '../config';
-import { biomeOf, BOSS_LOOK, type Biome, type FloraKind, type Look, type Wild } from './districts';
+import { biomeOf, BOSS_LOOK, WARD_HALL, type Biome, type FloraKind, type Look, type Wild } from './districts';
 import { Rng, fbm, hash2 } from '../core/util';
 import { OPENINGS, TILE, WINDOWS, WindowKind } from '../render/kit';
 
@@ -22,6 +23,8 @@ export interface Room {
   id: string | null;
   /** Which room family the architect built: cells, hall, tower, roof, or null for service rooms. */
   arch: string | null;
+  /** The template it was built from (a flipped one ends in ~f). */
+  template: string;
   /** Open-air room: no back wall, the sky shows. */
   outside: boolean;
   /** Behind a walled-up doorway. */
@@ -39,7 +42,7 @@ export interface Marker { type: string; x: number; y: number; room: number }
  */
 export interface Gate { kind: 'lock' | 'secret' | 'paid' | 'speed' | 'streak' | 'flawless' | 'arena'; x: number; y0: number; y1: number; open: boolean }
 
-export { BIOMES, biomeOf } from './districts';
+export { BIOMES, biomeOf, WARD_HALL } from './districts';
 export type { Biome, Look, Theme } from './districts';
 /** What a level is: one of the districts, the rest stop after it, or a boss's arena. */
 export type LevelKind = 'level' | 'rest' | 'boss';
@@ -138,7 +141,9 @@ export class Level {
     this.biome = rest ? { ...biomeOf(depthIndex + 1), name: REST_PLACE.name, line: REST_PLACE.line }
       : this.boss ? { theme: 'arena', size: 'short', name: BOSS.place, line: BOSS.line, look: BOSS_LOOK } : biomeOf(depthIndex);
     this.look = this.biome.look;
-    const templates = (this.boss ? [...roomLibrary, ...arenaRooms] : roomLibrary) as unknown as KitTemplate[];
+    // a district with a hall of its own (the ward's gate hall, painted as one picture) ends every level in it
+    const own = !rest && !this.boss && WARD_HALL.on && this.look.id === 'ward';
+    const templates = (this.boss ? [...roomLibrary, ...arenaRooms] : own ? [...roomLibrary.filter(t => t.type !== 'Exit'), ...wardRooms] : roomLibrary) as unknown as KitTemplate[];
     const L = kitGenerate({ templates, theme: rest ? 'rest' : this.biome.theme, size: this.biome.size, seed });
     // the generator walks every level with the hero's jump; one that fails the walk is not used
     if (!L.ok || !L.check || !L.check.ok) throw new Error('level generation failed for seed ' + seed);
@@ -152,7 +157,7 @@ export class Level {
     }
     this.roomAt = new Int16Array(n).fill(-1);
     L.rooms.forEach((r, i) => {
-      const room: Room = { uid: r.uid, type: r.type, x: r.x, y: r.y, w: r.w, h: r.h, depth: r.depth, parent: r.parent, id: r.id, arch: r.arch, outside: r.outside, hidden: r.hidden, visited: false, cleared: false };
+      const room: Room = { uid: r.uid, type: r.type, x: r.x, y: r.y, w: r.w, h: r.h, depth: r.depth, parent: r.parent, id: r.id, arch: r.arch, template: r.template, outside: r.outside, hidden: r.hidden, visited: false, cleared: false };
       this.rooms.push(room);
       this.roomByUid.set(r.uid, room);
       for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) this.roomAt[y * this.w + x] = i;
@@ -170,6 +175,23 @@ export class Level {
     this.placeMarkers(L.loot, rng);
     this.dressWalls(rng);
     this.placeLightsAndProps(rng);
+    this.dressHalls();
+  }
+
+  /** The rooms built from the ward's gate hall. */
+  halls(): Room[] {
+    return this.rooms.filter(r => r.template === WARD_HALL.id);
+  }
+
+  /** A hall with its painted backdrop carries its own lamps: the level's props and lights in it give way to the painting's. */
+  private dressHalls() {
+    if (!WARD_HALL.art) return;
+    for (const h of this.halls()) {
+      const inside = (p: { x: number; y: number }) => p.x >= h.x && p.x < h.x + h.w && p.y >= h.y && p.y < h.y + h.h;
+      this.props = this.props.filter(p => !inside(p));
+      this.lights = this.lights.filter(l => l.kind === 'door' || !inside(l));
+      for (const [x, y, r, color] of WARD_HALL.lights) this.lights.push({ x: h.x + x, y: h.y + y, r, color, intensity: 0.8, flicker: false, kind: 'hall' });
+    }
   }
 
   // ---- queries --------------------------------------------------------------------------------------------------------

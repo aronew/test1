@@ -155,6 +155,11 @@ export interface Look {
    * `deep` is the flat colour at the heart of its tiles. Leave it out to keep the station's ground, washed.
    */
   ground?: { file: string; deep: string };
+  /**
+   * A station look's own view, in place of the station's washed scenes: the far, middle and near layers (2048 x 1024,
+   * repeating side to side, the far one opaque) and the layer over the play in the open. Leave it out for the station's.
+   */
+  view?: { far: string; mid: string; near: string; front?: string };
 }
 
 /**
@@ -340,6 +345,18 @@ const WARD: Look = {
   },
   gates: { dir: 'assets/places/decks/kit', sideDoorShare: 0.5 },
   ground: { file: 'assets/places/ward/terrain.png', deep: '#08101e' },
+};
+
+/** The Vermilion Ward's gate hall (src/data/rooms-ward.json): on false its levels end in the ordinary exit rooms. */
+export const WARD_HALL = {
+  on: true, id: 'ward-gate-hall',
+  /**
+   * The hall's backdrop, painted as one picture (card GH1 of the ward's book), 2048 x 1152 at 64 px a cell, laid over
+   * the back of the room: null until it is painted. With it, the props and lamps the level would set in the hall are
+   * left out and `lights` (cells from the room's top-left: x, y, radius, colour) light the painted lanterns instead.
+   */
+  art: null as string | null,
+  lights: [[4.5, 5, 6, [1.0, 0.84, 0.56]], [25.5, 5, 6, [1.0, 0.84, 0.56]], [16, 3, 7, [1.0, 0.3, 0.26]], [15.5, 11, 6, [1.0, 0.36, 0.3]]] as [number, number, number, [number, number, number]][],
 };
 
 /** One generator style and one look per depth. After the last the run loops, with harder foes. */

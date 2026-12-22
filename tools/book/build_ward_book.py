@@ -27,6 +27,8 @@ TITLE = "The Vermilion Ward"
 PACK = [
     ["C", "ref/area-red-shrine-concept.jpg", "The concept",
      "Your concept for the district: canon for its shapes, palette, line and finish. Every card."],
+    ["L", "ward-attach/L-gate-hall-layout.png", "The gate hall's layout",
+     "The gate hall exactly as the game builds it, at 64 px to a cell: floor, catwalk, steps, the door's box and the lanterns. GH1 only."],
     ["G", "ref/ward-tileset-preview.png", "The ground",
      "Your Vermilion deck tileset, already in the game: the steel every other piece must sit with. Every card."],
     ["A", "hero-attach/A-cat-wine-robe.webp", "The Cat",
@@ -36,10 +38,13 @@ PACK = [
 NAMES = {
     "C": "C: the creative lead's concept for this district (canon for its shapes, palette, line and finish)",
     "G": "G: the district's ground tileset, already made (the steel to match)",
+    "L": "L: the layout guide of the gate hall (where the floor, catwalk, steps, door and lanterns are; a guide only, never drawn)",
     "A": "A: the hero, a black cat in a wine-red robe (for scale and style only; never draw him)",
 }
 
 GROUPS = [
+    ("hall", "Prompts · First", "The gate hall",
+     "Your mockup itself: the last room of every level in the ward is built to its shape, and this one picture is its whole background. Tried in the game with the mockup standing in for it: the catwalk, the stairs and the floor line up."),
     ("view", "Prompts · The view", "The red city",
      "What is seen through the windows and openings: four layers that slide past at different speeds, so the city has depth. Each repeats side to side."),
     ("rooms", "Prompts · The rooms", "The rooms",
@@ -216,6 +221,7 @@ __NAV__
       <div class="table-wrap"><table>
         <thead><tr><th>From the concept</th><th>In the game</th></tr></thead>
         <tbody>
+          <tr><td>The whole scene</td><td>The gate hall (GH1): the last room of every level, built to the mockup's shape, the mockup repainted clean as its background</td></tr>
           <tr><td>The red city and sky</td><td>The view (VW1 to VW4), seen through windows and open bays</td></tr>
           <tr><td>Gunmetal plates, vents, pipes</td><td>The back of a room (RB1), the fan and machines (DR1)</td></tr>
           <tr><td>The brass and stone shrine gate</td><td>The way out of every level (SG1), and its sealed form for a locked way</td></tr>
@@ -260,11 +266,11 @@ __TABLE__
       <span class="eyebrow">Start</span>
       <h2>How to use this book</h2>
       <div class="pilot">
-        <strong>Start with the far layer and the back of a room, VW1 and RB1.</strong>
-        <p>They set the district's colour more than anything else: the sky behind every opening and the wall behind every room. Then the shrine gate (SG1), then the rest in any order. Each piece can arrive on its own: whatever has not come back stays painted from the station's art.</p>
+        <strong>Start with the gate hall, GH1, then the far layer and the back of a room, VW1 and RB1.</strong>
+        <p>GH1 is your mockup itself, repainted without the fight in it, as the background of the hall every level ends in. VW1 and RB1 then carry it through the rest of the ward: the sky behind every opening and the wall behind every room. Then the rest in any order. Each piece can arrive on its own: whatever has not come back stays painted from the station's art.</p>
       </div>
       <ol class="steps">
-        <li><div><strong>Attach the concept C, the ground G and the Cat A</strong>, from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
+        <li><div><strong>Attach the concept C, the ground G and the Cat A</strong> (and for GH1 the layout L, in <code>ward-attach/</code>), from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
         <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules, unless you untick the box at the top.</div></li>
         <li><div><strong>Check the result</strong> against <a href="#checks">the checklist</a>; for a view layer, lay two copies side by side to see that it repeats. If it falls short, use the fixes in <a href="#fixes">If SOL falls short</a>.</div></li>
         <li><div><strong>Save it under the card's file name and hand it to me.</strong> I cut it and put it in the game.</div></li>

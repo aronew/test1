@@ -2,7 +2,7 @@
 // mitered corner inserts and a few backdrop pieces. The art lives in public/assets/pt; this file is its index.
 
 import * as Phaser from 'phaser';
-import { BIOMES, PlaceKit } from '../level/districts';
+import { BIOMES, PlaceKit, WARD_HALL } from '../level/districts';
 
 const DIR = 'assets/pt/';
 /** Native size of one kit tile, in art pixels. */
@@ -57,6 +57,10 @@ export const DRESS = {
 export const PHASES_KEY = 'pt_phases';
 /** The ground tileset of a place that is not the station, if it has one. */
 export const terrainKey = (id: string) => 'place_' + id + '_terrain';
+/** A station look's own view layer (Look.view): far, mid, near or front. */
+export const viewKey = (id: string, part: string) => 'view_' + id + '_' + part;
+/** The ward's gate hall backdrop. */
+export const HALL_KEY = 'ward_hall_backdrop';
 export const patchKey = (id: string, i: number) => 'place_' + id + '_patch' + i;
 /** The ground kit's tufts and panels, keyed by their file. */
 export const groundKey = (file: string) => 'ground_' + file;
@@ -148,12 +152,14 @@ export function preloadKit(scene: Phaser.Scene) {
     const w = b.look.wild;
     if (w?.terrain) scene.load.image(terrainKey(b.look.id), w.terrain);
     if (b.look.ground) scene.load.image(terrainKey(b.look.id), b.look.ground.file);
+    if (b.look.view) for (const [part, file] of Object.entries(b.look.view)) if (file) scene.load.image(viewKey(b.look.id, part), file);
     (w?.patches ?? []).forEach((file, i) => scene.load.image(patchKey(b.look.id, i), file));
     for (const file of [...(w?.tufts ?? []), ...(w?.plates ?? []).map(p => p.file)]) scene.load.image(groundKey(file), file);
     if (w?.kit) for (const file of placeKitFiles(w.kit)) scene.load.image(placeKey(b.look.id, file), `${w.kit.dir}/${file}.png`);
     const g = b.look.gates;
     if (g && !w?.kit?.walls) for (const file of gateKitFiles()) scene.load.image(placeKey(b.look.id, file), `${g.dir}/${file}.png`);
   }
+  if (WARD_HALL.art) scene.load.image(HALL_KEY, WARD_HALL.art);
   for (const r of Object.values(RUNS)) scene.load.image(r.key, DIR + r.file);
   for (const c of CORNERS) scene.load.image(cornerKey(c), DIR + 'corners/' + c + '.png');
   for (const d of Object.values(DRESS)) scene.load.image(d.key, DIR + d.file);

@@ -12,7 +12,8 @@ The view and the back of a room are single images; the rest are sheets of pieces
 EIGHT = "2048×1024 px, 4 columns × 2 rows of 512-px cells"
 VIEW = "2048×1024 px, one image"
 BACK = "1536×896 px, one image"
-ROWS = {EIGHT: 2, VIEW: 1, BACK: 1}
+HALL = "2048×1152 px, one image"
+ROWS = {EIGHT: 2, VIEW: 1, BACK: 1, HALL: 1}
 
 LINE = "4 px at this canvas size (128 px is one cell of the game's grid)"
 
@@ -78,25 +79,43 @@ SHEET = ("Each piece stands in its own 512-px cell, left to right and top to bot
 
 CARDS = []
 
+# ---- First: the gate hall, the mockup itself ---------------------------------------------------
+CARDS += [
+    card("GH1", "hall", "ward_gate_hall", "The gate hall: your mockup, repainted clean",
+         "The last room of every level in the ward, built to the mockup's shape: this one picture is its whole background, so the hall looks just like your concept.",
+         HALL, "The backdrop of the gate hall, the room with the way out, at 0.75 of this size", [
+             "TASK: the backdrop of the gate hall, one OPAQUE image, 2048×1152 px. Repaint attached concept C as the same scene, as close to it as you can: the same shrine building with the great fan and the red sign, the brass and stone gate, the catwalk with red railings, the crossing steel stairs, the paper lanterns, the banners, the pipes and machines at the sides, the red city through the openings, and the banks of steam. But with NO characters, enemies, weapons, slash or hit effects, sparks or blood anywhere: an empty hall.",
+             "Fit it to attached layout guide L, which is the room exactly as the game builds it, at 64 px to one cell of its grid. L's flat colours, grid lines and marks are a guide only: never draw them.",
+             "- The dark grey cells are covered by the game's ground: the ceiling along the top (y 0 to 128), the floor along the bottom (y 960 to 1152) and the side walls (x 0 to 128 and x 1920 to 2048, down to y 704). Paint the ceiling's beams, the floor's slabs and the side machinery there, but put nothing that matters in them.",
+             "- The floor line is y = 960: the gate, the stairs and everything else stand on it.",
+             "- The red bars are where the hero walks: the catwalk at y = 512 from x = 640 to x = 1792, the landing on the left at y = 640 from x = 128 to x = 448, and the steps between. Paint the catwalk, the landing and the stairs so that their walking surfaces lie exactly along the bars' top edges, with their red railings rising above them, as in C.",
+             "- The gate stands centred on x = 992, under the catwalk, as in C. Its doorway, where the leaves meet, is exactly the green box (x = 928 to 1056, y = 768 to 960: 2 cells wide and 3 tall), the game's door stands in it; the brass surround, the emblems and the neon round it are as grand as in C.",
+             "- The two paper lanterns hang at the yellow dots (x = 288 and x = 1632, y = 320) from short rigid rods, and the red sign is centred on the red dot (x = 1024, y = 192), with cat's-head emblems and a maze pattern, never letters or glyphs.",
+             "- At floor level on both sides (x 0 to 128 and x 1920 to 2048, y 704 to 960) the hall opens into passages: paint them as dark, empty openings leading out.",
+             "- The blue bar is the hero's size for scale (109 px tall): never draw it.",
+             "- This one image keeps the painted light of C: the lanterns, the sign and the neon may glow and warm the surfaces near them, as in C. No cables hang loose.",
+         ], attach=("C", "L", "G", "A"), pilot=True, whole=True),
+]
+
 # ---- The view: the red city, in four layers that slide past at different speeds --------------
 CARDS += [
     card("VW1", "view", "ward_view_far", "The view: the far layer (the sky and the city)",
          "The furthest layer, behind everything: the red sky and the city's far towers. It moves least of all.",
          VIEW, "Seen through every window and opening; it repeats side to side", [
              "TASK: the far layer of the district's view, one OPAQUE image that repeats seamlessly side to side (its left and right edges must join).",
-             "The red sky of concept C: #5A2E3E at the top, through #C44A3C, to a hazy coral #E8705A along a horizon at about y = 700. Long low banks of cloud lit warm from below. Across the lower half, the far city as flat silhouettes in #8E3E44 to #A84A48, paler and hazier with distance: tall square towers with stepped tops and a few spires, a long bridge on arches, a few lit windows as tiny flat #FFB48A squares. Below y = 820, haze the colour of the horizon. Nothing sharp or dark: this is the furthest thing seen.",
+             "Taken from concept C, where its sky and far city show past the buildings: the same red sky, #5A2E3E at the top, through #C44A3C, to a hazy coral #E8705A along a horizon at about y = 700. Long low banks of cloud lit warm from below. Across the lower half, the far city as flat silhouettes in #8E3E44 to #A84A48, paler and hazier with distance: tall square towers with stepped tops and a few spires, a long bridge on arches, a few lit windows as tiny flat #FFB48A squares. Below y = 820, haze the colour of the horizon. Nothing sharp or dark: this is the furthest thing seen.",
          ], pilot=True, whole=True),
     card("VW2", "view", "ward_view_middle", "The view: the middle layer (the near city)",
          "In front of the far layer: the city's nearer towers, bridges and pipe runs, as darker shapes.",
          VIEW, "Slides past slowly over the far layer; it repeats side to side", [
              "TASK: the middle layer of the district's view, one image on a TRANSPARENT background that repeats seamlessly side to side.",
-             "Nearer parts of the red city of concept C as darker red-violet silhouettes (#6A3040 to #7E3A44), with a little flat detail: block towers with ribs and setbacks, two long trussed bridges crossing at different heights, thick pipes running between towers, water tanks on legs, a few lit windows as small flat #FFB48A squares. Their bases fade into a band of haze #C8604E at the bottom. The top third of the image is mostly empty sky (transparent) with only a few tower tops reaching into it.",
+             "Taken from concept C: the city just past its buildings, the same towers, bridges and pipes, as darker red-violet silhouettes (#6A3040 to #7E3A44), with a little flat detail: block towers with ribs and setbacks, two long trussed bridges crossing at different heights, thick pipes running between towers, water tanks on legs, a few lit windows as small flat #FFB48A squares. Their bases fade into a band of haze #C8604E at the bottom. The top third of the image is mostly empty sky (transparent) with only a few tower tops reaching into it.",
          ], whole=True),
     card("VW3", "view", "ward_view_near", "The view: the near layer (the close structures and steam)",
          "The closest layer behind the rooms: steel structures and banks of steam, the darkest of the view.",
          VIEW, "Slides past faster, just behind the rooms; it repeats side to side", [
              "TASK: the near layer of the district's view, one image on a TRANSPARENT background that repeats seamlessly side to side.",
-             "Close station structure as near-black shapes with a thin warm rim on their upper edges (#2A1E2A filled, rim #E06A50): the legs of a great gantry, a trussed catwalk on brackets at about y = 600, a cluster of vertical pipes, a square machine housing with a round vent. Along the bottom, banks of rolling steam as in concept C (#E6C6A0 lit, #B87A62 in shadow), lumpy and cel-shaded with hard-edged shadow shapes, rising to about y = 760. The top half is mostly transparent.",
+             "Taken from concept C: its big dark structures and steam, as near-black shapes with a thin warm rim on their upper edges (#2A1E2A filled, rim #E06A50): the legs of a great gantry, a trussed catwalk on brackets at about y = 600, a cluster of vertical pipes, a square machine housing with a round vent. Along the bottom, banks of rolling steam as in concept C (#E6C6A0 lit, #B87A62 in shadow), lumpy and cel-shaded with hard-edged shadow shapes, rising to about y = 760. The top half is mostly transparent.",
          ], whole=True),
     card("VW4", "view", "ward_view_front", "The view: the front layer (over the play)",
          "Drawn in front of the action where the hero is out in the open: a few dark shapes at the top and bottom edges only.",
@@ -112,7 +131,7 @@ CARDS += [
          "The wall behind the rooms: riveted plates, vents and pipes, quiet so the play stands out.",
          BACK, "Fills the back of every room, tiled both ways", [
              "TASK: the back wall of the district's rooms, one OPAQUE image that tiles seamlessly in both directions (left joins right, top joins bottom).",
-             "A wall of large riveted steel plates in the warm wall colours of concept C (#4E3A40, #5E4448, darker seams #2C2430), set in a grid with thick frames, a few plates of muted teal-green #3E5048, a run of rigid horizontal pipe, two square vent grilles, a small cabinet of tiny red indicator lights (flat #C8382E). Low in contrast and a little dark, with no bright spots: the play happens in front of it. No windows, doors or openings.",
+             "The wall of concept C's shrine building, the plate wall round its great fan, made into a repeating wall: large riveted steel plates in its warm colours (#4E3A40, #5E4448, darker seams #2C2430), set in a grid with thick frames, a few plates of muted teal-green #3E5048, a run of rigid horizontal pipe, two square vent grilles, a small cabinet of tiny red indicator lights (flat #C8382E). Low in contrast and a little dark, with no bright spots: the play happens in front of it. No windows, doors or openings.",
          ], pilot=True, whole=True),
     card("SG1", "rooms", "ward_shrine_gate", "The shrine gate: the way out",
          "The level's exit door: the sealed brass-and-stone gate of the concept, opened by sliding its two leaves apart.",

@@ -195,7 +195,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   <div class="inner">
     <span class="title">The Vermilion Ward</span>
     <label class="field" for="include-rules"><input type="checkbox" id="include-rules" checked> Copy shared rules with each prompt</label>
-    <span class="progress" id="progress">0 of 10 done</span>
+    <span class="progress" id="progress">0 of 11 done</span>
   </div>
 </div>
 
@@ -209,6 +209,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <a href="#workflow">How to use this book</a>
       <a href="#pack">Images to attach</a>
       <span class="group">Prompts</span>
+      <a href="#hall">The gate hall</a>
       <a href="#view">The red city</a>
       <a href="#rooms">The rooms</a>
       <span class="group">Finish</span>
@@ -222,8 +223,8 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
     <header class="hero">
       <span class="eyebrow">Emberwake · art production · the fifth district</span>
       <h1>The Vermilion Ward</h1>
-      <p class="lede">Your concept made into a district: catwalks and red railings under a red city sky, paper lanterns, steam on the floors and a sealed shrine gate. This book asks SOL for its own art kit, piece by piece, at the station kits' scale: the city seen through the openings in four layers, the back wall, the shrine gate as the way out, the lights, the big set dressing, the catwalks and ladders, and the things to break. 10 copy-ready prompts for GPT-6 SOL.</p>
-      <div class="meta"><span>10 sheets</span><span>128 px to a cell</span><span>22 December 2026</span></div>
+      <p class="lede">Your concept made into a district: catwalks and red railings under a red city sky, paper lanterns, steam on the floors and a sealed shrine gate. This book asks SOL for its own art kit, piece by piece, at the station kits' scale: the city seen through the openings in four layers, the back wall, the shrine gate as the way out, the lights, the big set dressing, the catwalks and ladders, and the things to break. 11 copy-ready prompts for GPT-6 SOL.</p>
+      <div class="meta"><span>11 sheets</span><span>128 px to a cell</span><span>22 December 2026</span></div>
     </header>
 
     <section id="bar">
@@ -234,6 +235,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <div class="table-wrap"><table>
         <thead><tr><th>From the concept</th><th>In the game</th></tr></thead>
         <tbody>
+          <tr><td>The whole scene</td><td>The gate hall (GH1): the last room of every level, built to the mockup's shape, the mockup repainted clean as its background</td></tr>
           <tr><td>The red city and sky</td><td>The view (VW1 to VW4), seen through windows and open bays</td></tr>
           <tr><td>Gunmetal plates, vents, pipes</td><td>The back of a room (RB1), the fan and machines (DR1)</td></tr>
           <tr><td>The brass and stone shrine gate</td><td>The way out of every level (SG1), and its sealed form for a locked way</td></tr>
@@ -252,6 +254,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <div class="table-wrap"><table>
         <thead><tr><th>Card</th><th>What</th><th>Size</th><th>Note</th></tr></thead>
         <tbody>
+          <tr><td><a href="#GH1"><code>GH1</code></a></td><td>The gate hall: your mockup, repainted clean</td><td>one image</td><td>First</td></tr>
           <tr><td><a href="#VW1"><code>VW1</code></a></td><td>The view: the far layer (the sky and the city)</td><td>one image</td><td>First</td></tr>
           <tr><td><a href="#VW2"><code>VW2</code></a></td><td>The view: the middle layer (the near city)</td><td>one image</td><td></td></tr>
           <tr><td><a href="#VW3"><code>VW3</code></a></td><td>The view: the near layer (the close structures and steam)</td><td>one image</td><td></td></tr>
@@ -287,11 +290,11 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <span class="eyebrow">Start</span>
       <h2>How to use this book</h2>
       <div class="pilot">
-        <strong>Start with the far layer and the back of a room, VW1 and RB1.</strong>
-        <p>They set the district's colour more than anything else: the sky behind every opening and the wall behind every room. Then the shrine gate (SG1), then the rest in any order. Each piece can arrive on its own: whatever has not come back stays painted from the station's art.</p>
+        <strong>Start with the gate hall, GH1, then the far layer and the back of a room, VW1 and RB1.</strong>
+        <p>GH1 is your mockup itself, repainted without the fight in it, as the background of the hall every level ends in. VW1 and RB1 then carry it through the rest of the ward: the sky behind every opening and the wall behind every room. Then the rest in any order. Each piece can arrive on its own: whatever has not come back stays painted from the station's art.</p>
       </div>
       <ol class="steps">
-        <li><div><strong>Attach the concept C, the ground G and the Cat A</strong>, from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
+        <li><div><strong>Attach the concept C, the ground G and the Cat A</strong> (and for GH1 the layout L, in <code>ward-attach/</code>), from <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</div></li>
         <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules, unless you untick the box at the top.</div></li>
         <li><div><strong>Check the result</strong> against <a href="#checks">the checklist</a>; for a view layer, lay two copies side by side to see that it repeats. If it falls short, use the fixes in <a href="#fixes">If SOL falls short</a>.</div></li>
         <li><div><strong>Save it under the card's file name and hand it to me.</strong> I cut it and put it in the game.</div></li>
@@ -304,6 +307,13 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
       <h2>Images to attach</h2>
       <p>Your concept, your ground tileset and the Cat, in <code>docs/prompt-book/ref/</code> and <code>hero-attach/</code>.</p>
       <div class="refs pack" id="pack-list"></div>
+    </section>
+
+    <section id="hall" class="group-section">
+      <span class="eyebrow">Prompts · First</span>
+      <h2>The gate hall</h2>
+      <p>Your mockup itself: the last room of every level in the ward is built to its shape, and this one picture is its whole background. Tried in the game with the mockup standing in for it: the catwalk, the stairs and the floor line up.</p>
+      <div class="cards" id="cards-hall"></div>
     </section>
 
     <section id="view" class="group-section">
@@ -379,6 +389,12 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "Your concept for the district: canon for its shapes, palette, line and finish. Every card."
  ],
  [
+  "L",
+  "ward-attach/L-gate-hall-layout.png",
+  "The gate hall's layout",
+  "The gate hall exactly as the game builds it, at 64 px to a cell: floor, catwalk, steps, the door's box and the lanterns. GH1 only."
+ ],
+ [
   "G",
   "ref/ward-tileset-preview.png",
   "The ground",
@@ -394,6 +410,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   var NAMES = {
  "C": "C: the creative lead's concept for this district (canon for its shapes, palette, line and finish)",
  "G": "G: the district's ground tileset, already made (the steel to match)",
+ "L": "L: the layout guide of the gate hall (where the floor, catwalk, steps, door and lanterns are; a guide only, never drawn)",
  "A": "A: the hero, a black cat in a wine-red robe (for scale and style only; never draw him)"
 };
   var WHO = {
@@ -409,6 +426,42 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
  }
 };
   var CARDS = [
+ {
+  "id": "GH1",
+  "group": "hall",
+  "who": "ward",
+  "file": "ward_gate_hall",
+  "title": "The gate hall: your mockup, repainted clean",
+  "about": "The last room of every level in the ward, built to the mockup's shape: this one picture is its whole background, so the hall looks just like your concept.",
+  "canvas": "2048×1152 px, one image",
+  "game": "The backdrop of the gate hall, the room with the way out, at 0.75 of this size",
+  "attach": [
+   "C",
+   "L",
+   "G",
+   "A"
+  ],
+  "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
+  "text": [
+   "TASK: the backdrop of the gate hall, one OPAQUE image, 2048×1152 px. Repaint attached concept C as the same scene, as close to it as you can: the same shrine building with the great fan and the red sign, the brass and stone gate, the catwalk with red railings, the crossing steel stairs, the paper lanterns, the banners, the pipes and machines at the sides, the red city through the openings, and the banks of steam. But with NO characters, enemies, weapons, slash or hit effects, sparks or blood anywhere: an empty hall.",
+   "Fit it to attached layout guide L, which is the room exactly as the game builds it, at 64 px to one cell of its grid. L's flat colours, grid lines and marks are a guide only: never draw them.",
+   "- The dark grey cells are covered by the game's ground: the ceiling along the top (y 0 to 128), the floor along the bottom (y 960 to 1152) and the side walls (x 0 to 128 and x 1920 to 2048, down to y 704). Paint the ceiling's beams, the floor's slabs and the side machinery there, but put nothing that matters in them.",
+   "- The floor line is y = 960: the gate, the stairs and everything else stand on it.",
+   "- The red bars are where the hero walks: the catwalk at y = 512 from x = 640 to x = 1792, the landing on the left at y = 640 from x = 128 to x = 448, and the steps between. Paint the catwalk, the landing and the stairs so that their walking surfaces lie exactly along the bars' top edges, with their red railings rising above them, as in C.",
+   "- The gate stands centred on x = 992, under the catwalk, as in C. Its doorway, where the leaves meet, is exactly the green box (x = 928 to 1056, y = 768 to 960: 2 cells wide and 3 tall), the game's door stands in it; the brass surround, the emblems and the neon round it are as grand as in C.",
+   "- The two paper lanterns hang at the yellow dots (x = 288 and x = 1632, y = 320) from short rigid rods, and the red sign is centred on the red dot (x = 1024, y = 192), with cat's-head emblems and a maze pattern, never letters or glyphs.",
+   "- At floor level on both sides (x 0 to 128 and x 1920 to 2048, y 704 to 960) the hall opens into passages: paint them as dark, empty openings leading out.",
+   "- The blue bar is the hero's size for scale (109 px tall): never draw it.",
+   "- This one image keeps the painted light of C: the lanterns, the sign and the neon may glow and warm the surfaces near them, as in C. No cables hang loose."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": true,
+  "still": true,
+  "whole": true,
+  "cell": 512,
+  "rows": 1
+ },
  {
   "id": "VW1",
   "group": "view",
@@ -426,7 +479,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
   "text": [
    "TASK: the far layer of the district's view, one OPAQUE image that repeats seamlessly side to side (its left and right edges must join).",
-   "The red sky of concept C: #5A2E3E at the top, through #C44A3C, to a hazy coral #E8705A along a horizon at about y = 700. Long low banks of cloud lit warm from below. Across the lower half, the far city as flat silhouettes in #8E3E44 to #A84A48, paler and hazier with distance: tall square towers with stepped tops and a few spires, a long bridge on arches, a few lit windows as tiny flat #FFB48A squares. Below y = 820, haze the colour of the horizon. Nothing sharp or dark: this is the furthest thing seen."
+   "Taken from concept C, where its sky and far city show past the buildings: the same red sky, #5A2E3E at the top, through #C44A3C, to a hazy coral #E8705A along a horizon at about y = 700. Long low banks of cloud lit warm from below. Across the lower half, the far city as flat silhouettes in #8E3E44 to #A84A48, paler and hazier with distance: tall square towers with stepped tops and a few spires, a long bridge on arches, a few lit windows as tiny flat #FFB48A squares. Below y = 820, haze the colour of the horizon. Nothing sharp or dark: this is the furthest thing seen."
   ],
   "ticks": null,
   "model": false,
@@ -453,7 +506,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
   "text": [
    "TASK: the middle layer of the district's view, one image on a TRANSPARENT background that repeats seamlessly side to side.",
-   "Nearer parts of the red city of concept C as darker red-violet silhouettes (#6A3040 to #7E3A44), with a little flat detail: block towers with ribs and setbacks, two long trussed bridges crossing at different heights, thick pipes running between towers, water tanks on legs, a few lit windows as small flat #FFB48A squares. Their bases fade into a band of haze #C8604E at the bottom. The top third of the image is mostly empty sky (transparent) with only a few tower tops reaching into it."
+   "Taken from concept C: the city just past its buildings, the same towers, bridges and pipes, as darker red-violet silhouettes (#6A3040 to #7E3A44), with a little flat detail: block towers with ribs and setbacks, two long trussed bridges crossing at different heights, thick pipes running between towers, water tanks on legs, a few lit windows as small flat #FFB48A squares. Their bases fade into a band of haze #C8604E at the bottom. The top third of the image is mostly empty sky (transparent) with only a few tower tops reaching into it."
   ],
   "ticks": null,
   "model": false,
@@ -480,7 +533,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
   "text": [
    "TASK: the near layer of the district's view, one image on a TRANSPARENT background that repeats seamlessly side to side.",
-   "Close station structure as near-black shapes with a thin warm rim on their upper edges (#2A1E2A filled, rim #E06A50): the legs of a great gantry, a trussed catwalk on brackets at about y = 600, a cluster of vertical pipes, a square machine housing with a round vent. Along the bottom, banks of rolling steam as in concept C (#E6C6A0 lit, #B87A62 in shadow), lumpy and cel-shaded with hard-edged shadow shapes, rising to about y = 760. The top half is mostly transparent."
+   "Taken from concept C: its big dark structures and steam, as near-black shapes with a thin warm rim on their upper edges (#2A1E2A filled, rim #E06A50): the legs of a great gantry, a trussed catwalk on brackets at about y = 600, a cluster of vertical pipes, a square machine housing with a round vent. Along the bottom, banks of rolling steam as in concept C (#E6C6A0 lit, #B87A62 in shadow), lumpy and cel-shaded with hard-edged shadow shapes, rising to about y = 760. The top half is mostly transparent."
   ],
   "ticks": null,
   "model": false,
@@ -534,7 +587,7 @@ ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; 
   "outline": "4 px at this canvas size (128 px is one cell of the game's grid)",
   "text": [
    "TASK: the back wall of the district's rooms, one OPAQUE image that tiles seamlessly in both directions (left joins right, top joins bottom).",
-   "A wall of large riveted steel plates in the warm wall colours of concept C (#4E3A40, #5E4448, darker seams #2C2430), set in a grid with thick frames, a few plates of muted teal-green #3E5048, a run of rigid horizontal pipe, two square vent grilles, a small cabinet of tiny red indicator lights (flat #C8382E). Low in contrast and a little dark, with no bright spots: the play happens in front of it. No windows, doors or openings."
+   "The wall of concept C's shrine building, the plate wall round its great fan, made into a repeating wall: large riveted steel plates in its warm colours (#4E3A40, #5E4448, darker seams #2C2430), set in a grid with thick frames, a few plates of muted teal-green #3E5048, a run of rigid horizontal pipe, two square vent grilles, a small cabinet of tiny red indicator lights (flat #C8382E). Low in contrast and a little dark, with no bright spots: the play happens in front of it. No windows, doors or openings."
   ],
   "ticks": null,
   "model": false,
