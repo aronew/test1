@@ -248,6 +248,7 @@ export class Player {
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     this.body = makeBody(x, y, W_BODY, H_STAND);
+    this.body.steps = true;
     this.prevX = x;
     this.prevY = y;
     this.rig = new Rig(scene, HERO_SPEC, DEPTH.hero);
@@ -270,12 +271,17 @@ export class Player {
 
   // ---- helpers ---------------------------------------------------------------------------------------------------------
 
+  /** How far below (or above) his feet he is still drawn after a low step, in cells; and a logic step ago. */
+  private stepLag = 0;
+  private prevLag = 0;
+
   get rolling() { return this.state === 'roll'; }
   get centerY() { return this.body.y - this.body.h / 2; }
 
   teleport(x: number, y: number) {
     this.body.x = this.prevX = x;
     this.body.y = this.prevY = y;
+    this.stepLag = this.prevLag = 0;
     this.body.vx = this.body.vy = 0;
     this.groundY = y;
   }
@@ -894,6 +900,8 @@ export class Player {
     this.guardInv -= dt;
     this.riposteT -= dt;
     this.hasteT -= dt;
+    this.prevLag = this.stepLag;
+    this.stepLag *= Math.exp(-20 * dt);
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.2);
     if (this.rally > 0) {
       this.rallyT -= dt;
@@ -929,11 +937,13 @@ export class Player {
         // ladders
         const cx = Math.floor(b.x);
         if (ay < 0 && L.climbable(cx, Math.floor(b.y - 0.6)) && !aiming) { this.enterLadder(cx); break; }
-        if (ay > 0 && b.onGround && L.climbable(cx, Math.floor(b.y + 0.1)) && this.jumpBuf <= 0) { this.enterLadder(cx); b.y += 0.12; break; }
+        // (what lies under a step he stands on is a floor further down than his feet)
+        const floor = L.stepAt(b.x, b.y)?.floor ?? b.y;
+        if (ay > 0 && b.onGround && L.climbable(cx, Math.floor(floor + 0.1)) && this.jumpBuf <= 0) { this.enterLadder(cx); b.y = floor + 0.12; break; }
 
         if (this.jumpBuf > 0) {
           const onPlank = b.onGround && !this.solidUnderFeet(w);
-          if (ay > 0 && onPlank) { b.dropT = 0.22; b.onGround = false; this.coyote = 0; this.jumpBuf = 0; b.vy = 2; }
+          if (ay > 0 && onPlank) { b.y = floor; b.dropT = 0.22; b.onGround = false; this.coyote = 0; this.jumpBuf = 0; b.vy = 2; }
           else if (ay > 0 && !b.onGround && this.coyote <= 0) { this.jumpBuf = 0; this.setState('slam'); b.vx = 0; b.vy = 0; break; }
           else if (this.coyote > 0) this.jump(w, false);
           else if (this.airJumps > 0) this.jump(w, true);
@@ -1191,6 +1201,9 @@ export class Player {
       }
     }
 
+    // up or down a low step without leaving the ground: his feet are there at once, and the picture of him follows
+    if (wasGround && b.onGround) this.stepLag += this.prevY - b.y;
+
     this.stepping = w.input.axisX !== 0;
     this.fireRanged(w, dt);
 
@@ -1228,7 +1241,7 @@ export class Player {
 
   private solidUnderFeet(w: World) {
     const b = this.body, L = w.level;
-    const x0 = Math.floor(b.x - b.w / 2 + 0.001), x1 = Math.floor(b.x + b.w / 2 - 0.001), cy = Math.floor(b.y + 0.05);
+    const x0 = Math.floor(b.x - b.w / 2 + 0.001), x1 = Math.floor(b.x + b.w / 2 - 0.001), cy = Math.floor((L.stepAt(b.x, b.y)?.floor ?? b.y) + 0.05);
     for (let cx = x0; cx <= x1; cx++) if (L.solid(cx, cy)) return true;
     return false;
   }
@@ -1280,7 +1293,7 @@ export class Player {
   render(dt: number, alpha: number, w: World) {
     const b = this.body, rig = this.rig;
     this.animT += dt;
-    const x = lerp(this.prevX, b.x, alpha) * CELL, y = lerp(this.prevY, b.y, alpha) * CELL;
+    const x = lerp(this.prevX, b.x, alpha) * CELL, y = lerp(this.prevY + this.prevLag, b.y + this.stepLag, alpha) * CELL;
     this.rx = x; this.ry = y;
     const speedK = clamp01(Math.abs(b.vx) / RUN);
     this.runPhase += dt * (4 + 15 * speedK) * (b.onGround ? 1 : 0.4);

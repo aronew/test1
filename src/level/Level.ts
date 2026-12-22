@@ -111,6 +111,8 @@ export class Level {
   rooms: Room[] = [];
   roomByUid = new Map<number, Room>();
   mobs: MobSpawn[] = [];
+  /** Low things the hero walks up onto (waystone pads): the middle, the floor under them, how high, and how far out the top and the slope to it reach. */
+  steps: { x: number; y: number; h: number; flat: number; rim: number }[] = [];
   markers: Marker[] = [];
   lights: LightDef[] = [];
   props: Prop[] = [];
@@ -218,6 +220,20 @@ export class Level {
     if (t === T.OneWay) return true;
     return t === T.Ladder && this.at(x, y - 1) !== T.Ladder && !this.solid(x, y - 1);
   }
+  /**
+   * Where feet at (x, y) stand on a step: its surface there, and the floor beneath it. Null where there is none, or for
+   * feet above it or under its floor.
+   */
+  stepAt(x: number, y: number): { top: number; floor: number } | null {
+    for (const s of this.steps) {
+      const d = Math.abs(x - s.x), cx = Math.floor(x);
+      if (d >= s.rim + 0.4 || y > s.y + 0.02 || y < s.y - s.h - 0.02) continue;
+      // a little way past the rim it is the bare floor, so a quick step or roll off the slope comes down without a hop
+      if (d >= s.rim && !this.solid(cx, s.y) && !this.oneWayTop(cx, s.y)) continue;
+      return { top: s.y - s.h * Math.max(0, Math.min(1, (s.rim - d) / (s.rim - s.flat))), floor: s.y };
+    }
+    return null;
+  }
   ladder(x: number, y: number): boolean {
     return this.at(x, y) === T.Ladder;
   }
@@ -231,6 +247,13 @@ export class Level {
     const t = this.at(x, y);
     if (t !== T.Air) return false;
     return this.solid(x, y + 1) || this.at(x, y + 1) === T.OneWay;
+  }
+  /** Whether a pad on the floor at (x, y) leaves the hero his height over it, all the way across. (A wall beside it does no harm; a lintel would.) */
+  private roomToStep(x: number, y: number): boolean {
+    for (let cx = Math.floor(x - WAYPAD.rim - 0.31); cx <= Math.floor(x + WAYPAD.rim + 0.31); cx++) {
+      if (!this.solid(cx, y - 1) && (this.solid(cx, y - 2) || this.solid(cx, y - 3))) return false;
+    }
+    return true;
   }
   /** Whether a cell is out in the open: under the sky, in a room with nothing behind it, or in a gantry room whose only wall is lattice. */
   openAt(x: number, y: number): boolean {
@@ -929,6 +952,7 @@ export class Level {
         this.lights.push({ x: cx, y: cy - 2, r: 7, color: m.type === 'ExitDoor' ? [0.5, 0.9, 0.8] : [1.0, 0.8, 0.45], intensity: 0.5, flicker: false, kind: 'door' });
       } else if (m.type === 'Teleporter') {
         // (the pad throws its own light once woken: asleep it only glows a little at the floor)
+        if (WAYPAD.on && this.roomToStep(cx, cy)) this.steps.push({ x: cx, y: cy, h: WAYPAD.top, flat: WAYPAD.flat, rim: WAYPAD.rim });
         if (WAYPAD.on) this.lights.push({ x: cx, y: cy - 0.5, r: 3.2, color: [0.3, 0.45, 1.0], intensity: 0.3, flicker: false, kind: 'tele' });
         else this.lights.push({ x: cx, y: cy - 1.6, r: 6, color: [0.35, 0.55, 1.0], intensity: 0.7, flicker: false, kind: 'tele' });
       } else if (m.type === 'HealFountain') {

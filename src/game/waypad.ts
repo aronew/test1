@@ -11,14 +11,15 @@ import { ctxOf, makeCanvas } from '../render/paint';
 
 /**
  * w: the pad's width (cells). top: how high the middle of its ring sits (cells over the floor). color/deep: the light, and
- * its sleeping colour. sleep: how bright the ring is asleep. glow: how far the lit ring and lamps shine out of the dark.
+ * its sleeping colour. flat/rim: how far from the middle the hero stands at full height, and where the slope up to it
+ * begins (cells); see Level.steps. sleep: how bright the ring is asleep. glow: how far the lit ring and lamps shine out of the dark.
  * shade: laid over the lit picture, which stands in its own light and the hero's and would bleach under both. beamH/beamW: the light column (cells). rise: seconds for
  * the column to come up. beamAlpha: its strength once up. baseR/baseI: the light it throws on the floor and walls
  * round its base (px, intensity). pool: the glow lying on its top. motes: motes a second rising through it. rings:
  * rings of light a second rising up it.
  */
 export const WAYPAD = {
-  on: true, w: 2.5, top: 0.43, color: 0x86dcff, deep: 0x3a6cff, sleep: 0.34, glow: 0.16, shade: 0xa9adb8,
+  on: true, w: 2.5, top: 0.43, flat: 1, rim: 1.36, color: 0x86dcff, deep: 0x3a6cff, sleep: 0.34, glow: 0.16, shade: 0xa9adb8,
   beamH: 4.6, beamW: 2.15, rise: 0.75, beamAlpha: 0.7, pool: 0.03, baseR: 240, baseI: 0.26, motes: 9, rings: 1.6,
 };
 

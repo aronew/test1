@@ -992,7 +992,7 @@ export class Pickups {
     fx.glow(px, py, 2.4, 0x6090ff, 0.4, 1);
     this.pads.get(from)?.flare();
     this.pads.get(to)?.flare();
-    p.teleport(to.x, to.y);
+    p.teleport(to.x, w.level.stepAt(to.x, to.y)?.top ?? to.y);
     const tx = to.x * CELL, ty = (to.y - 1) * CELL;
     fx.ring(tx, ty, 180, 0x8fb8ff, 0.5, 0.9);
     fx.glow(tx, ty, 2.8, 0x6090ff, 0.5, 1);

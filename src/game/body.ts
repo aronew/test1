@@ -19,10 +19,12 @@ export interface Body {
   rolling: boolean;
   /** Speed it was falling at when it last landed (cells/s). */
   landSpeed: number;
+  /** Walks up onto low steps (Level.steps). Only the hero does: foes keep to the grid their footing is read from. */
+  steps: boolean;
 }
 
 export const makeBody = (x: number, y: number, w: number, h: number): Body => ({
-  x, y, vx: 0, vy: 0, w, h, onGround: false, wallDir: 0, hitCeil: false, dropT: 0, rolling: false, landSpeed: 0,
+  x, y, vx: 0, vy: 0, w, h, onGround: false, wallDir: 0, hitCeil: false, dropT: 0, rolling: false, landSpeed: 0, steps: false,
 });
 
 const EPS = 1e-4;
@@ -116,6 +118,16 @@ export function stepBody(L: Level, b: Body, dt: number) {
         }
       }
       b.y = ny;
+    }
+    // ---- low steps: up the slope from the floor, down onto the top from above, and down the slope without leaving it
+    if (b.steps && b.vy >= 0 && b.dropT <= 0) {
+      const s = L.stepAt(b.x, b.y);
+      if (s && (b.y >= s.top || grounded || wasGround)) {
+        if (!wasGround && !grounded) b.landSpeed = b.vy;
+        b.y = s.top;
+        b.vy = 0;
+        grounded = true;
+      }
     }
   }
   b.onGround = grounded;
