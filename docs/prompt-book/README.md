@@ -21,6 +21,11 @@ to the game's fight. Its cards are in `tools/book/foe_book_data.py`; build it wi
 Its sheets have come back (all but HK9, the hop) and are in the game: `tools/art/cut_foe_sheets.py` cuts them into
 `public/assets/foes/`, and G in the game swaps between them and the old puppets.
 
+The rest stop's three keepers have a book too, [`npc-design-book.html`](npc-design-book.html): the Temperer, the Old Hand
+and the Stoker stay station people, redrawn in the Cat's style, and this first book asks SOL for four designs of each
+to pick from. Its images are in `npc-attach/`; its cards are in `tools/book/npc_book_data.py`; build it with
+`python3 tools/book/build_npc_book.py`. The model sheets and motion follow, written from the picks.
+
 ## How to use a page
 
 1. Attach two style anchors: the tileset preview and one preview from the window or parallax kit.

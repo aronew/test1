@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The NPCs' Design Book</title>
+<meta name="claude:search" content="A prompt book for designing the friendly keepers of a side-view action-platformer: a heavy smith in a welding helm, a tall hooded old teacher with a lamp pole, and a short stoker with a stove on his back, hand-inked and cel-shaded. Each card holds a copy-ready image prompt for a sheet of four design options side by side, with its canvas size and the images to attach, and a Done tick. Like a character design brief or a concept art request sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+
+/* The Emberwake prompt books.
+   Layout: a working manual. Sticky control bar, a contents rail on wide screens,
+   one reading column of rules and specs, and prompt cards you copy from.
+   Palette: the game's own: station dark, the hero's plum, ghost-light cyan, ember amber. */
+:root {
+  color-scheme: dark;
+  --bg: #120f17;
+  --panel: #1a1622;
+  --panel-2: #241d2d;
+  --line: #3a2f44;
+  --fg: #efe5da;
+  --muted: #b3a5ad;
+  --accent: #8ff5dc;
+  --accent-ink: #120f17;
+  --brass: #ffb65a;
+  --red: #ff8a70;
+  --code: #0c0a10;
+  --font-display: "Marcellus", "Cormorant Garamond", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+    --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+    --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+  --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+  --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { text-wrap: balance; font-weight: 400; margin: 0; }
+h1 { font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: 0.01em; }
+h2 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; }
+h3 { font-family: var(--font-body); font-weight: 600; font-size: 1.08rem; }
+p { margin: 0; max-width: 68ch; }
+code, kbd { font-family: var(--font-mono); font-size: 0.88em; background: var(--panel-2); padding: 0.05em 0.35em; border-radius: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+
+.page { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 40px; padding-block: 28px 80px; }
+@media (min-width: 1100px) { .page { grid-template-columns: 210px minmax(0, 1fr); } }
+.rail { display: none; }
+@media (min-width: 1100px) {
+  .rail { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 96px); align-self: start; }
+  .rail nav { display: grid; gap: 2px; font-size: 0.9rem; }
+  .rail a { color: var(--muted); text-decoration: none; padding: 4px 10px; border-left: 2px solid var(--line); }
+  .rail a:hover { color: var(--fg); border-left-color: var(--accent); }
+  .rail .group { margin-top: 12px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); padding-left: 12px; }
+}
+main { min-width: 0; display: grid; gap: 64px; }
+section { display: grid; gap: 20px; scroll-margin-top: 110px; }
+.lede { font-size: 1.12rem; color: var(--muted); }
+
+.hero { display: grid; gap: 14px; padding-block: 12px 4px; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+
+.controls {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 10px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.controls .inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.controls .title { font-family: var(--font-display); font-size: 1.15rem; margin-right: auto; }
+.field { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.84rem; color: var(--fg); background: transparent; border: 0; padding: 5px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.progress { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+ol.steps li { counter-increment: step; display: grid; grid-template-columns: 2.2rem 1fr; gap: 10px; align-items: start; }
+ol.steps li::before { content: counter(step); font-family: var(--font-display); font-size: 1.3rem; color: var(--accent); line-height: 1.3; text-align: right; }
+ol.steps li > div { min-width: 0; }
+
+.note { border-left: 3px solid var(--brass); padding: 10px 14px; background: var(--panel); border-radius: 0 6px 6px 0; max-width: 72ch; }
+.note.warn { border-left-color: var(--red); }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); font-weight: 500; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td code { white-space: nowrap; }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.swatch { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; font-size: 0.84rem; }
+.swatch i { width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+.swatch b { font-weight: 500; display: block; }
+.swatch span { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); }
+
+.cols { display: grid; gap: 24px; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.figure { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.figure svg { width: 100%; height: auto; display: block; }
+.figure figcaption { font-size: 0.84rem; color: var(--muted); }
+svg .ln { stroke: var(--muted); }
+svg .acc { stroke: var(--accent); }
+svg .accf { fill: var(--accent); }
+svg .redl { stroke: var(--red); }
+svg .txt { fill: var(--fg); font-family: var(--font-mono); font-size: 11px; }
+svg .txt-m { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+
+.refs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: grid; }
+.ref img { aspect-ratio: 16 / 10; object-fit: cover; width: 100%; background: var(--code); }
+.ref div { padding: 10px 12px; display: grid; gap: 2px; font-size: 0.86rem; }
+.ref span { color: var(--muted); font-size: 0.8rem; }
+
+.cards { display: grid; gap: 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.card.is-done { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-ink); background: var(--brass); padding: 1px 8px; border-radius: 999px; }
+.card-head h3 { margin-right: auto; }
+.done { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+.done input { accent-color: var(--accent); width: 16px; height: 16px; }
+.card .about { color: var(--muted); font-size: 0.93rem; }
+dl.spec { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 0.88rem; }
+dl.spec dt { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); padding-top: 3px; }
+dl.spec dd { margin: 0; min-width: 0; }
+@media (max-width: 520px) { dl.spec { grid-template-columns: 1fr; } dl.spec dd { margin-bottom: 6px; } }
+.anims { display: flex; flex-wrap: wrap; gap: 6px; }
+.anim { font-family: var(--font-mono); font-size: 0.76rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--panel-2); white-space: nowrap; }
+.prompt { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
+.prompt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: var(--panel-2); font-size: 0.82rem; color: var(--muted); }
+.prompt-bar strong { color: var(--fg); font-weight: 600; margin-right: auto; }
+.copy { font: inherit; font-size: 0.84rem; font-weight: 600; color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.copy:hover { filter: brightness(1.06); }
+.copy.copied { background: var(--brass); }
+pre { margin: 0; padding: 14px 16px; background: var(--code); font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto; }
+details.full summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); }
+details.full pre { max-height: 360px; border-top: 1px solid var(--line); }
+
+ul.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; max-width: 78ch; }
+ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; border: 2px solid var(--accent); border-radius: 3px; }
+.kv { display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+.shots { display: grid; gap: 16px; }
+.shot { position: relative; margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code); }
+.shot img { display: block; width: 100%; height: auto; }
+.pin { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-mono); font-size: 0.72rem; line-height: 1; font-weight: 500; text-decoration: none; color: #120f17; background: #8ff5dc; border: 2px solid #190e1a; border-radius: 999px; padding: 3px 6px; white-space: nowrap; }
+.pin:hover { background: #fff; }
+.pin.hero { background: #dc4bb3; }
+@media (max-width: 620px) { .pin { font-size: 0.56rem; padding: 2px 3px; border-width: 1px; } }
+.group-head { display: grid; gap: 6px; }
+.status { font-family: var(--font-mono); font-size: 0.74rem; white-space: nowrap; }
+.status.need { color: var(--red); }
+.status.ok { color: var(--accent); }
+.status.code { color: var(--muted); }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); background: var(--panel-2); border-radius: 6px; padding: 4px 10px 4px 4px; text-decoration: none; }
+.thumb img { width: 44px; height: 30px; object-fit: cover; border-radius: 3px; background: #fff; display: block; }
+.thumb b { color: var(--fg); font-weight: 600; }
+.guide { background: var(--panel-2); border-radius: 8px; padding: 10px; display: grid; gap: 6px; max-width: 460px; font-size: 0.8rem; color: var(--muted); }
+.guide img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.pack img { aspect-ratio: 2 / 1; }
+.pilot { border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; background: var(--panel); }
+.pilot strong { color: var(--accent); font-weight: 600; }
+
+/* The designs are portraits: show them whole in the image pack. */
+.pack img { aspect-ratio: 4 / 3; object-fit: contain; background: var(--panel-2); }
+</style>
+</head>
+<body>
+<div class="controls" role="region" aria-label="Prompt options">
+  <div class="inner">
+    <span class="title">The NPCs' Design Book</span>
+    <label class="field" for="include-rules"><input type="checkbox" id="include-rules" checked> Copy shared rules with each prompt</label>
+    <span class="progress" id="progress">0 of 3 done</span>
+  </div>
+</div>
+
+<div class="page">
+  <aside class="rail" aria-label="Contents">
+    <nav>
+      <span class="group">Start</span>
+      <a href="#bar">The direction</a>
+      <a href="#cards-table">The cards</a>
+      <a href="#workflow">How to use this book</a>
+      <a href="#pack">Images to attach</a>
+      <span class="group">Prompts</span>
+      <a href="#designs">Four designs each</a>
+      <span class="group">Finish</span>
+      <a href="#checks">Check every result</a>
+      <a href="#fixes">If SOL falls short</a>
+      <a href="#after">What happens next</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">Emberwake · art production · the rest stop</span>
+      <h1>The NPCs' Designs</h1>
+      <p class="lede">The three who keep the rest stop, the Temperer, the Old Hand and the Stoker, stay station people, as they are now, redrawn in the Cat's clean, hand-inked, cel-shaded style. This first book asks SOL for four takes on each, side by side, so you can pick. 3 copy-ready prompts for GPT-6 SOL.</p>
+      <div class="meta"><span>3 sheets</span><span>4 designs each</span><span>22 December 2026</span></div>
+    </header>
+
+    <section id="bar">
+      <span class="eyebrow">Start</span>
+      <h2>The direction</h2>
+      <p>Your choice, December 2026: station people, as now, in the Cat's style; designs first, then the motion.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Keeper</th><th>What he does</th><th>Size in the game</th><th>Colours</th><th>His light</th></tr></thead>
+        <tbody>
+          <tr><td>The Temperer</td><td>Works on the hero's arms, at his anvil</td><td>104 px: a head taller than the Cat, twice as wide</td><td>Soot-dark work clothes, a tan leather apron, a dark iron helm with brass</td><td>An ice-white visor slit</td></tr>
+          <tr><td>The Old Hand</td><td>Teaches knacks</td><td>120 px to the hood: the tallest</td><td>A dusty indigo coat and hood, a cream scarf, a wooden pole</td><td>Cyan eyes in the hood, a cyan lamp</td></tr>
+          <tr><td>The Stoker</td><td>Takes the kindling the hero brings</td><td>88 px to the hat: about the Cat's height, the stove above</td><td>A grey-brown robe, a brown felt hat, a steel-blue band, a dark iron stove</td><td>Pale blue eyes, a cold blue ghost-fire</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note"><strong>Friends glow cool, foes glow amber.</strong> Every enemy has an amber eye, so the keepers' lights are ice white, cyan and pale blue, and the player tells them apart at a glance. Wine red belongs to the Cat alone, and none of them is teal-green like the walls. The Temperer's anvil becomes a prop of its own, drawn later, so he can work at it.</p>
+    </section>
+
+    <section id="cards-table">
+      <span class="eyebrow">Start</span>
+      <h2>The cards</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Card</th><th>What</th><th>Size</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#TP0"><code>TP0</code></a></td><td>Four designs: the Temperer</td><td>4 designs</td><td>First</td></tr>
+          <tr><td><a href="#OH0"><code>OH0</code></a></td><td>Four designs: the Old Hand</td><td>4 designs</td><td></td></tr>
+          <tr><td><a href="#SK0"><code>SK0</code></a></td><td>Four designs: the Stoker</td><td>4 designs</td><td></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="workflow">
+      <span class="eyebrow">Start</span>
+      <h2>How to use this book</h2>
+      <div class="pilot">
+        <strong>Start with the Temperer, TP0.</strong>
+        <p>He has the most to settle (the helm, the build, the apron), and his sheet shows whether SOL holds the Cat's style for a person. Then the Old Hand (OH0) and the Stoker (SK0).</p>
+      </div>
+      <ol class="steps">
+        <li><div><strong>Attach the four images</strong> every card lists: N, S and H are in <code>docs/prompt-book/npc-attach/</code>, A in <code>hero-attach/</code>.</div></li>
+        <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules, unless you untick the box at the top.</div></li>
+        <li><div><strong>Check the result</strong> against <a href="#checks">the checklist</a>. If the four look alike, copy the code drawing or come out in the wrong style, use the fixes in <a href="#fixes">If SOL falls short</a>.</div></li>
+        <li><div><strong>Send me the sheet and your pick</strong>: one of the four, or which parts of which.</div></li>
+        <li><div><strong>Tick it done.</strong> Ticks are saved in this browser only.</div></li>
+      </ol>
+      <p class="note"><strong>Sheet size.</strong> Each sheet is 2048 × 1024 px, four tall cells of 512 × 1024. In its cell the Temperer stands about 700 px tall, the Old Hand 820 and the Stoker 540 to the hat: each card is drawn at its own scale to fill the cell, and image S shows how they stand beside each other in the game.</p>
+    </section>
+
+    <section id="pack">
+      <span class="eyebrow">Start</span>
+      <h2>Images to attach</h2>
+      <p>Today's three, the Cat, the size guide and your Mark holder. Image N says what each keeper is and carries; the prompts set the look, the colours and the size.</p>
+      <div class="refs pack" id="pack-list"></div>
+    </section>
+
+    <section id="designs" class="group-section">
+      <span class="eyebrow">Prompts · First</span>
+      <h2>Four designs each</h2>
+      <p>One sheet per keeper with four takes side by side. Pick one for each, or say which parts of which you like; the model sheets and the motion are written from your picks.</p>
+      <div class="cards" id="cards-designs"></div>
+    </section>
+
+    <section id="checks">
+      <span class="eyebrow">Finish</span>
+      <h2>Check every result</h2>
+      <div class="cols">
+        <div class="kv"><h3>A real choice</h3><ul class="checks">
+          <li>Four different designs, each following its cell's description.</li>
+          <li>The silhouettes differ even filled solid black.</li>
+          <li>Each is a finished character, not a copy of the code drawing.</li>
+        </ul></div>
+        <div class="kv"><h3>The Cat's style</h3><ul class="checks">
+          <li>Inked and cel-shaded like image A: not pixel art, soft painting or grime.</li>
+          <li>The palette from the card; no wine red, crimson or teal-green.</li>
+          <li>Cool lights only: no amber or orange eyes or visor.</li>
+        </ul></div>
+        <div class="kv"><h3>A friend</h3><ul class="checks">
+          <li>Calm and open, at rest; nothing held as a weapon.</li>
+          <li>Reads apart from the enemies at a glance.</li>
+        </ul></div>
+        <div class="kv"><h3>In its place</h3><ul class="checks">
+          <li>The soles on y = 980, each centred in its cell, the same scale in all four.</li>
+          <li>Transparent, with no anvil, floor, scene or other figure.</li>
+          <li>No glow painted in; the lights are flat colour.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section id="fixes">
+      <span class="eyebrow">Finish</span>
+      <h2>If SOL falls short</h2>
+      <p>Copy a fix into the same SOL conversation, with the sheet it made.</p>
+      <div class="cards" id="fix-list"></div>
+    </section>
+
+    <section id="after">
+      <span class="eyebrow">Finish</span>
+      <h2>What happens next</h2>
+      <ol class="steps">
+        <li><div><strong>You pick</strong> one design for each keeper, or parts of several.</div></li>
+        <li><div><strong>I write the second book from your picks</strong>: a model sheet for each, the Temperer's anvil as a prop of its own, and the motion: a breathing idle loop for each, a turn to greet the hero as he comes close, a talking loop while his menu is open, and the work each does (the Temperer hammering at the anvil, the Old Hand trimming his lamp, the Stoker feeding his stove).</div></li>
+        <li><div><strong>I cut them into the game</strong> in place of the code drawings, which stay behind a switch so they can come back.</div></li>
+        <li><div><strong>You play it</strong> and we tune how they read.</div></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PACK = [
+ [
+  "N",
+  "npc-attach/N-npcs-today.webp",
+  "Today's three",
+  "The Temperer, the Old Hand and the Stoker as the game draws them now, in code. For what each is and carries only, never for the look. Every card."
+ ],
+ [
+  "A",
+  "hero-attach/A-cat-wine-robe.webp",
+  "The Cat",
+  "The hero's design: the style to match, line for line. Every card."
+ ],
+ [
+  "S",
+  "npc-attach/S-size-guide.webp",
+  "The size guide",
+  "The three beside the Cat at their sizes in the game. For size only, not for the drawing. Every card."
+ ],
+ [
+  "H",
+  "npc-attach/H-mark-holder.webp",
+  "The Mark's holder",
+  "Your machine from the same station: the metal, the rivets and the flat patches of wear. Every card."
+ ]
+];
+  var NAMES = {
+ "N": "N: the three keepers as the game draws them today, crudely in code, left to right the Temperer, the Old Hand and the Stoker (for what each is and carries only, never for the look)",
+ "A": "A: the hero, a black cat in a wine-red robe (the style to match exactly)",
+ "S": "S: a size guide showing the hero and the three keepers at their sizes in the game (for size only, not for the drawing)",
+ "H": "H: a machine from the same station (for the metal, the rivets and the wear)"
+};
+  var WHO = {
+ "smith": {
+  "text": [
+   "THE CHARACTER: THE TEMPERER, the rest stop's smith (attached image N, left, shows what he is and carries today, drawn crudely in code: use it for his parts, never for his look)",
+   "- What he is: a broad, heavy-set station smith, a head taller than the hero and twice as wide. A rounded welding helm hides his whole face, with one wide visor slit across it. A thick leather apron from chest to shins over soot-dark work clothes, a heavy belt, big leather gauntlets, heavy boots. He carries a smith's hammer. The anvil he works at is drawn separately later: do not draw an anvil.",
+   "- He is a friend: a keeper of the rest stop, met between fights. Calm, open, at rest, a little worn and kind; never menacing or lurching like the enemies, never armed for a fight.",
+   "- Size: about 700 px tall from the soles to the top of the helm, at this cell size, the same in every cell; no wider than 440 px with the hammer.",
+   "- Colours: the work clothes soot charcoal #3A3D46 (shadow #282A31); the apron tan leather #9A6A3E (shadow #6E4A2A) with stitched edges #5A3C22; the gauntlets and belt dark leather #6E4A2A; buckles and rivets brass #B08A3E; the helm dark iron #4A4E58 (shadow #34373F) with brass trim; the boots near-black #1E1D22; the hammer's head steel #9AA4B8 on a wooden haft #8A6A48.",
+   "- The visor slit is flat ice white #DDF0FF.",
+   "- Light: his lights are cool (ice white, cyan, pale blue), as given below. Never amber or orange eyes or visor: the enemies all have an amber eye, and the player tells friend from foe by it.",
+   "- The glowing parts are painted as flat colour, as this text gives them; the game adds the glow and the light.",
+   "- Never: wine red or crimson (the Cat's colours), teal-green (the walls), amber eyes, pure green, red or blue, a cast shadow, a background."
+  ],
+  "place": ""
+ },
+ "tutor": {
+  "text": [
+   "THE CHARACTER: THE OLD HAND, who teaches the hero knacks (attached image N, middle, shows what he is and carries today, drawn crudely in code: use it for his parts, never for his look)",
+   "- What he is: a tall, thin, old station hand in a long coat that widens to the hem and a deep hood. His face is lost in the hood's shadow but for two small points of light for eyes. He leans on a tall pole held in his near hand, and from a crook at its top hangs a caged lamp. A long scarf or sash crosses his chest. Old, patient, a little stooped, every line of him long.",
+   "- He is a friend: a keeper of the rest stop, met between fights. Calm, open, at rest, a little worn and kind; never menacing or lurching like the enemies, never armed for a fight.",
+   "- Size: about 820 px tall from the soles to the top of the hood, at this cell size, the same in every cell; the pole and the lamp may rise to y = 60, never higher; no wider than 440 px.",
+   "- Colours: the coat dusty indigo #4A5874 (shadow #36405A) with darker seams #2A3246; the hood the same indigo, its inside near-black #07080C; the scarf pale cream #E6DCC2 (shadow #BDB298) with two thin indigo stripes; the pole weathered wood #6C5A44 with iron bands #3A3D46; the lamp's cage dark iron #2A2C33; the hand pale grey-beige #C9B89A.",
+   "- The eyes are two small flat cyan points #9FF5E0; the lamp's glass flat pale cyan #D8FFF4 shading to #58D8C0 at its foot.",
+   "- Light: his lights are cool (ice white, cyan, pale blue), as given below. Never amber or orange eyes or visor: the enemies all have an amber eye, and the player tells friend from foe by it.",
+   "- The glowing parts are painted as flat colour, as this text gives them; the game adds the glow and the light.",
+   "- Never: wine red or crimson (the Cat's colours), teal-green (the walls), amber eyes, pure green, red or blue, a cast shadow, a background."
+  ],
+  "place": ""
+ },
+ "stoker": {
+  "text": [
+   "THE CHARACTER: THE STOKER, who takes the kindling the hero brings (attached image N, right, shows what he is and carries today, drawn crudely in code: use it for his parts, never for his look)",
+   "- What he is: a short, wide, sturdy station stoker, about the hero's height, under a broad-brimmed hat pulled low so his face is in shadow but for two small points of light for eyes. A long, heavy robe with a cloth band at the waist. On his back, strapped on like a pack and rising above his hat, a squat iron stove: a riveted drum with a grille on its side where its fire shows through the slats, and a short chimney. In his hand a long iron poker. Bent a little forward under the stove's weight, steady and good-humoured.",
+   "- He is a friend: a keeper of the rest stop, met between fights. Calm, open, at rest, a little worn and kind; never menacing or lurching like the enemies, never armed for a fight.",
+   "- Size: about 540 px tall from the soles to the top of the hat, at this cell size, the same in every cell; the stove's chimney may rise to about 660 px; no wider than 460 px with the stove and the poker.",
+   "- Colours: the robe warm grey-brown #6E5C4E (shadow #4E4036); the hat a lighter brown felt #8A7664 (shadow #66564A); the waist band steel blue #3A5484; the straps dark leather #4A3A2C; the stove dark iron #3A3D46 (shadow #282A31) with brass rivets #B08A3E; the poker steel #8A92A6 with a pale tip #D8ECFF.",
+   "- The eyes are two small flat pale blue points #CFE6FF; the fire through the grille's slats flat white #F4FBFF shading to pale blue #A8D0FF and #5A86D8 at the bottom (a cold ghost-fire, never orange).",
+   "- Light: his lights are cool (ice white, cyan, pale blue), as given below. Never amber or orange eyes or visor: the enemies all have an amber eye, and the player tells friend from foe by it.",
+   "- The glowing parts are painted as flat colour, as this text gives them; the game adds the glow and the light.",
+   "- Never: wine red or crimson (the Cat's colours), teal-green (the walls), amber eyes, pure green, red or blue, a cast shadow, a background."
+  ],
+  "place": ""
+ }
+};
+  var CARDS = [
+ {
+  "id": "TP0",
+  "group": "designs",
+  "who": "smith",
+  "file": "npc_temperer_designs",
+  "title": "Four designs: the Temperer",
+  "about": "Four takes on the smith, from today's domed helm and long apron to heavier and older versions. Pick one, or parts of several.",
+  "canvas": "2048×1024 px, 4 columns × 1 row of 512 × 1024-px cells",
+  "game": "104 px tall beside the Cat's 82, at the anvil in the workshop",
+  "attach": [
+   "N",
+   "A",
+   "S",
+   "H"
+  ],
+  "outline": "5 px at this canvas size",
+  "text": [
+   "TASK: four designs of the Temperer, one per cell, each standing at rest with the hammer, facing right.",
+   "",
+   "1. Closest to today's: a smooth domed welding helm with one long, narrow visor slit; a long apron from chest to shins; the hammer resting on his shoulder.",
+   "2. Heavier: a squared, riveted welding helm with a thick flip-up visor plate, its slit lower and wider; sleeves rolled to the elbow over huge forearms in long gauntlets; a shorter, split apron with tool loops; the hammer hanging in his hand, its head by his boot.",
+   "3. Older and rounder: a big round belly under the apron, a little stooped; a padded welding hood of leather and canvas falling to the shoulders, with a small round lens for a visor; a heavy coat with patched elbows under the apron; the hammer held in both hands across his front.",
+   "4. Industrial: a welding helm built onto a collar ring, with a hose to a small tank on his back; padded shoulder guards; the apron of riveted leather plates; tongs hanging from his belt; the hammer held up a little, as if about to work."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": true,
+  "still": false,
+  "cell": 512,
+  "rows": 1
+ },
+ {
+  "id": "OH0",
+  "group": "designs",
+  "who": "tutor",
+  "file": "npc_oldhand_designs",
+  "title": "Four designs: the Old Hand",
+  "about": "Four takes on the teacher with the lamp pole, from today's deep hood and long coat to lighter and stranger versions. Pick one, or parts of several.",
+  "canvas": "2048×1024 px, 4 columns × 1 row of 512 × 1024-px cells",
+  "game": "120 px tall to the hood, the lamp higher, a few steps from the Temperer",
+  "attach": [
+   "N",
+   "A",
+   "S",
+   "H"
+  ],
+  "outline": "5 px at this canvas size",
+  "text": [
+   "TASK: four designs of the Old Hand, one per cell, each standing at rest with the lamp pole, facing right.",
+   "",
+   "1. Closest to today's: a deep pointed hood, a long coat widening to the hem, the scarf crossed over his chest and tied at the side; the pole straight, the lamp hanging from a crook at the top.",
+   "2. Wrapped: a long scarf wound round the hood and the neck many times, its tails hanging to his knees; a shorter coat over long trousers and wrapped shins; the pole bent like a shepherd's crook, the lamp swinging from it.",
+   "3. Stooped and very old: bent far forward over the pole, leaning his weight on it with both hands; the hood falling over his brow; a long beard showing below it, pale grey #C9C4B8; the coat's hem frayed into long strips.",
+   "4. Tall and upright, almost priestly: a high, stiff hood with a ridge down its middle; a long coat with a high collar and a row of small brass buttons #B08A3E; the scarf hanging straight down his front like a stole; the lamp held up a little, the pole planted beside him."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 1
+ },
+ {
+  "id": "SK0",
+  "group": "designs",
+  "who": "stoker",
+  "file": "npc_stoker_designs",
+  "title": "Four designs: the Stoker",
+  "about": "Four takes on the stoker with the stove on his back, from today's broad hat and long robe to rounder and stranger versions. Pick one, or parts of several.",
+  "canvas": "2048×1024 px, 4 columns × 1 row of 512 × 1024-px cells",
+  "game": "88 px tall to the hat, the stove above it, just inside the rest stop's door",
+  "attach": [
+   "N",
+   "A",
+   "S",
+   "H"
+  ],
+  "outline": "5 px at this canvas size",
+  "text": [
+   "TASK: four designs of the Stoker, one per cell, each standing at rest with the stove on his back and the poker, facing right.",
+   "",
+   "1. Closest to today's: a broad, round-brimmed hat with a low crown; a long robe to the ankles; a round iron drum stove with a grille of horizontal slats and a short straight chimney; the poker held out a little in front.",
+   "2. Rounder and friendlier: a short, round body; a conical hat with a wide brim; a quilted robe; a pot-bellied stove with a round door window instead of slats and a crooked chimney with a little cap; the poker leaned on his shoulder.",
+   "3. Working: the robe tucked up into the waist band over sturdy trousers and boots; a hat with its brim turned up at one side; a tall, narrow boiler stove with two chimneys and a pressure gauge on its side; a coal shovel hanging from the stove's frame; the poker held down by his side.",
+   "4. Wanderer: a hat with a very wide, drooping brim and a cloth hanging from its back over his neck; a long hooded cloak over the robe; a small square stove with a grille, strapped high on a wooden pack frame with bundles of kindling tied round it; the poker used as a walking stick."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 1
+ }
+];
+  var FIXES = [
+ [
+  "It came out as pixel art or soft painting",
+  "This came out in the wrong style. Redraw all four in the hand-inked, cel-shaded style of image A: bold, even dark outlines, flat colour fills with one hard-edged shadow tone, wear as a few flat patches, no soft gradients, airbrushing or painted grime, no pixel grid, no blocky pixels, no dithering. Keep the four designs and the canvas."
+ ],
+ [
+  "The four look the same",
+  "The four designs are too alike. Redraw them so each follows its own cell's description: a different helm or hood, a different build and a different way of holding what he carries, so the silhouettes differ even filled solid black. Keep the palette, the size and the canvas."
+ ],
+ [
+  "It copied the code drawing",
+  "This copies the blocky drawing in image N. Image N only says what he is and carries: draw him fresh, as a finished character in the style of image A, with real anatomy, cloth folds and detail. Keep the four designs and the canvas."
+ ],
+ [
+  "It used the wrong colours",
+  "Recolour all four with exactly the palette in this prompt's character text. No wine red, crimson or teal-green anywhere, and no amber or orange eyes or visor: his lights are cool. Keep the designs and the canvas."
+ ],
+ [
+  "It is the wrong size or drifts",
+  "Redraw them at the size the character text gives, the same in all four cells, each with the soles on the line y = 980 and the body centred on x = 256 of its cell. Keep the designs."
+ ],
+ [
+  "He looks like an enemy",
+  "He looks menacing. He is a friendly keeper met between fights: give him a calm, open stance at rest, the hands relaxed, the head level, nothing held as a weapon. Keep the designs, the palette and the canvas."
+ ],
+ [
+  "It drew the anvil or a scene",
+  "Remove everything but the character and what he carries: no anvil, no floor, no wall, no other figure. The anvil is drawn separately later. Keep the designs and the canvas."
+ ],
+ [
+  "It came back on white or a checkerboard",
+  "Remove the background completely. If you cannot make it transparent, use one flat pure blue #0000FF background instead."
+ ]
+];
+  // the shared rules, worded for whoever the book draws
+  var T = {
+ "store": "emberwake-npc-design-book",
+ "rules": [
+  "STYLE AND TECHNICAL RULES (they apply to everything in this request)",
+  "Project: \"Emberwake\", an original 2D side-view roguelite action-platformer for the browser, set in a derelict deep-space station: rusted decks and dark teal-green service corridors, lit by embers and ghost-light. Its hero is a sturdy black cat in a wine-red robe (attached image A). Between the levels he rests at a workshop kept by three station people; these images are design options for one of them.",
+  "",
+  "Look",
+  "- The same clean, hand-inked, cel-shaded 2D style as the hero in image A: bold, even dark outlines, flat colour fills with one hard-edged shadow tone per colour and at most a small highlight, simple shapes that read at a small size. Wear and rust are a few flat, hard-edged patches, never painted texture or grime (image H, a machine from the same station, shows the metal and the wear). No soft gradients or airbrushing. NOT pixel art: no pixel grid, no blocky pixels, no dithering.",
+  "- A dark outline #0E0D12 round the whole figure and its main shapes, one even weight: {outline}.",
+  "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. He faces right in a three-quarter side view, turned a little toward the viewer so both arms and both legs read, like the hero in image A.",
+  "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
+  "- Readability: he is seen against dark teal-green walls beside a hero in wine red. His main shapes are lighter and warmer than a dark teal wall, so he reads at a glance. Image S shows how big he stands beside the hero in the game.",
+  "",
+  "Canvas",
+  "- Exact canvas: {canvas}.",
+  "- Background: fully transparent (alpha) PNG. Never paint a checkerboard, paper texture, white, a dark backdrop or a scene behind him. If transparency is impossible, use one flat pure blue #0000FF background with no gradient, noise, shadow or glow.",
+  "- No grid lines, frames, borders, labels, numbers, captions, swatches, logos, signatures or watermarks. No text of any kind.",
+  "- No other characters, creatures or scenery."
+ ],
+ "motion": [],
+ "styleLock": [
+  "DESIGN RULES",
+  "- Four different designs of the same character, one per cell, each a full, finished drawing. They share his role, his size and his palette; they differ in the ways each cell gives, so there is a real choice between them.",
+  "- In every cell he stands at rest, the soles on the line y = 980, the body centred on x = 256 of its cell, the same scale in all four. Nothing crosses a cell's edge: keep 20 px clear.",
+  "- Draw him by hand in the inked, cel-shaded style. Do not build him from vector shapes or copies of one part, never add soft painted shading or grime, and never turn him into pixel art."
+ ],
+ "fxLock": [],
+ "sheet": []
+};
+
+  var state = { rules: true, done: {} };
+  try {
+    var saved = JSON.parse(localStorage.getItem(T.store) || "{}");
+    if (typeof saved.rules === "boolean") state.rules = saved.rules;
+    if (saved.done && typeof saved.done === "object") state.done = saved.done;
+  } catch (e) { /* storage unavailable: defaults */ }
+  function save() {
+    try { localStorage.setItem(T.store, JSON.stringify(state)); } catch (e) { /* not saved */ }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shared text, added to each prompt when it is copied
+  // ---------------------------------------------------------------------------
+  function fill(lines, values) {
+    return lines.map(function (l) { return l.replace(/\{(\w+)\}/g, function (m, k) { return k in values ? values[k] : m; }); }).join("\n");
+  }
+  function rules(outline, canvas) { return fill(T.rules, { outline: outline, canvas: canvas }); }
+
+  var MOTION = T.motion.join("\n");
+
+  var STYLE_LOCK = T.styleLock.join("\n");
+
+  var FX_LOCK = T.fxLock.join("\n");
+
+  function animRules(card) {
+    return fill(T.sheet, { cell: card.cell, rows: card.rows, place: WHO[card.who].place, clear: card.cell >= 1024 ? 32 : 16 });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  function shared(card) {
+    var parts = [rules(card.outline, card.canvas)];
+    var who = WHO[card.who];
+    if (who && who.text.length) parts.push(who.text.join("\n"));
+    if (card.who !== "fx" && card.who !== "weapon" && !card.model && !card.still) {
+      parts.push(MOTION);
+      parts.push(animRules(card));
+    }
+    if (card.who === "fx") parts.push(FX_LOCK);
+    else if (card.who !== "weapon") parts.push(STYLE_LOCK);
+    return parts.join("\n\n");
+  }
+  function attachLine(card) {
+    var list = card.attach.map(function (a) {
+      if (NAMES[a]) return NAMES[a];
+      var id = a.replace(/^Your approved /, "");
+      var c = CARDS.filter(function (x) { return x.id === id; })[0];
+      return "your approved sheet " + id + (c ? " (" + c.title + ")" : "");
+    });
+    return "\n\nATTACHED: " + list.join("; ") + ".";
+  }
+  function body(card) {
+    return card.text.join("\n") + attachLine(card);
+  }
+  function fullPrompt(card) {
+    return state.rules ? shared(card) + "\n\n" + body(card) : body(card);
+  }
+
+  function copyText(text, button) {
+    function ok() {
+      var label = button.textContent;
+      button.textContent = "Copied";
+      button.classList.add("copied");
+      setTimeout(function () { button.textContent = label; button.classList.remove("copied"); }, 1400);
+    }
+    function fallback() {
+      var area = el("textarea", { readonly: "readonly", "aria-hidden": "true" });
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { if (document.execCommand("copy")) ok(); } catch (e) { /* select by hand */ }
+      document.body.removeChild(area);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+    else fallback();
+  }
+
+  function progress() {
+    var n = CARDS.filter(function (c) { return state.done[c.id]; }).length;
+    document.getElementById("progress").textContent = n + " of " + CARDS.length + " done";
+  }
+
+  function thumb(letter) {
+    var item = PACK.filter(function (p) { return p[0] === letter; })[0];
+    if (!item) return el("span", { class: "thumb", style: "grid-template-columns:1fr;padding-left:10px", text: letter.replace(/^Your approved /, "Approved ") });
+    return el("a", { class: "thumb", href: "#pack" }, [
+      el("img", { src: item[1], alt: "", loading: "lazy" }),
+      el("span", {}, [el("b", { text: item[0] + " " }), document.createTextNode(item[2])])
+    ]);
+  }
+
+  function renderCard(card) {
+    var check = el("input", { type: "checkbox", id: "done-" + card.id });
+    check.checked = !!state.done[card.id];
+    var head = el("div", { class: "card-head" }, [
+      el("span", { class: "tag", text: card.id + (card.pilot ? " · make first" : "") }),
+      el("h3", { text: card.title }),
+      el("label", { class: "done", for: "done-" + card.id }, [check, document.createTextNode("Done")])
+    ]);
+    var node = el("article", { class: "card" + (check.checked ? " is-done" : ""), id: card.id }, [head, el("p", { class: "about", text: card.about })]);
+    check.addEventListener("change", function () {
+      if (check.checked) state.done[card.id] = true; else delete state.done[card.id];
+      node.classList.toggle("is-done", check.checked);
+      save();
+      progress();
+    });
+    node.appendChild(el("dl", { class: "spec" }, [
+      el("dt", { text: "Save as" }), el("dd", {}, [el("code", { text: card.file + ".png" })]),
+      el("dt", { text: "SOL canvas" }), el("dd", { text: card.canvas }),
+      el("dt", { text: "In game" }), el("dd", { text: card.game })
+    ]));
+    node.appendChild(el("div", { class: "thumbs" }, card.attach.map(thumb)));
+    var pre = el("pre", { text: body(card) });
+    var button = el("button", { class: "copy", type: "button", text: "Copy", "aria-label": "Copy the prompt for " + card.id });
+    button.addEventListener("click", function () { copyText(fullPrompt(card), button); });
+    var prompt = el("div", { class: "prompt" }, [el("div", { class: "prompt-bar" }, [el("strong", { text: "Prompt" }), el("span", { text: "The shared rules are added when you copy" }), button]), pre]);
+    node.appendChild(prompt);
+    return node;
+  }
+
+  CARDS.forEach(function (card) { document.getElementById("cards-" + card.group).appendChild(renderCard(card)); });
+
+  PACK.forEach(function (p) {
+    document.getElementById("pack-list").appendChild(el("div", { class: "ref" }, [
+      el("img", { src: p[1], alt: p[2], loading: "lazy" }),
+      el("div", {}, [el("strong", { text: p[0] + ". " + p[2] }), el("span", { text: p[3] }), el("span", {}, [el("code", { text: p[1] })])])
+    ]));
+  });
+
+  FIXES.forEach(function (f) {
+    var button = el("button", { class: "copy", type: "button", text: "Copy" });
+    button.addEventListener("click", function () { copyText(f[1], button); });
+    document.getElementById("fix-list").appendChild(el("div", { class: "prompt" }, [
+      el("div", { class: "prompt-bar" }, [el("strong", { text: f[0] }), button]),
+      el("pre", { text: f[1] })
+    ]));
+  });
+
+  var rulesBox = document.getElementById("include-rules");
+  rulesBox.checked = state.rules;
+  rulesBox.addEventListener("change", function () { state.rules = rulesBox.checked; save(); });
+  progress();
+})();
+</script>
+</body>
+</html>
