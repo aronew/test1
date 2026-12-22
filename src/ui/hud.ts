@@ -476,6 +476,8 @@ export class Hud {
   // ---- choosing a stat ----------------------------------------------------------------------------------------------------
 
   private choiceN = 0;
+  /** Whether a row of cards is up to choose from. */
+  get choosing() { return this.choiceN > 0; }
   private choiceAt = 0;
   private choiceOff: boolean[] = [];
   private choicePicked: ((i: number) => void) | null = null;

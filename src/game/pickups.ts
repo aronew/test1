@@ -16,6 +16,7 @@ import type { Gate } from '../level/Level';
 import markArt from '../data/mark-art.json';
 import npcArt from '../data/npc-art.json';
 import shopArt from '../data/workshop-art.json';
+import npcPoses from '../data/npc-poses.json';
 import type { RGB } from '../level/districts';
 import type { World } from './world';
 
@@ -44,7 +45,11 @@ interface Thing {
   slide?: Slide;
   /** The stats a Mark offers. */
   offer: Stat[];
+  /** A keeper's play: what he is doing, the beat of it he is on, how long it has left, and when he last greeted. */
+  act?: Act;
 }
+type Beat = [pose: string, secs: number, cue?: 'blow'];
+interface Act { mode: 'work' | 'greet' | 'idle' | 'talk' | 'deal'; seq: Beat[]; i: number; left: number; greeted: number; pop: number; f0: boolean }
 /**
  * A gate in a place's own art: two blades that meet across the doorway and slide apart into the ceiling and the floor,
  * cut off where they go into the stone. `k` is how far open it is (0 shut, 1 open) and `want` where it is going. An
@@ -103,18 +108,49 @@ const NPC_SCALE = 0.56;
  */
 export const NPC_ART = { drawn: true, anvil: 50, unlit: true, tint: { temperer: 0xd6d8de, stoker: 0xd6d8de, oldhand: 0xffffff } as Record<string, number> };
 const NPC_DRAWN: Partial<Record<string, keyof typeof npcArt>> = { smith: 'temperer', tutor: 'oldhand', stoker: 'stoker' };
+/**
+ * The keepers act out their days in the poses cut from their model sheets (tools/art/cut_npc_poses.py) until their own
+ * moves are drawn: on false they stand still in their picked designs. Each mode is a loop of beats (a pose and how
+ * long it holds); 'blow' rings the anvil as the beat starts. work plays while the hero is away, greet once as he
+ * comes within greetAt cells (again only after he has been gone again a while), idle while he stands near, talk while
+ * his menu is open, deal once when he takes what is offered. pop: how hard a pose lands (a little squash that
+ * settles), breathe and sway how much he breathes and rocks on his feet.
+ */
+export const NPC_PLAY = { on: true, greetAt: 4.5, greetAgain: 12, pop: 0.06, breathe: 0.014, sway: 0.018 };
+export const NPC_MOVES: Record<string, Record<Act['mode'], Beat[]>> = {
+  temperer: {
+    work: [['raise', 0.5], ['idle', 0.62, 'blow'], ['raise', 0.5], ['idle', 0.62, 'blow'], ['raise', 0.5], ['idle', 1.5, 'blow'], ['lean', 2.2]],
+    greet: [['greet', 1.4]], idle: [['lean', 3.5], ['idle', 2.5]], talk: [['talk', 1.6], ['lean', 1.4], ['greet', 1.1], ['lean', 1.5]],
+    deal: [['raise', 0.45], ['idle', 0.55, 'blow'], ['raise', 0.4], ['idle', 0.9, 'blow'], ['lean', 1]],
+  },
+  oldhand: {
+    work: [['idle', 3.2], ['talk', 2], ['idle', 2.4], ['offer', 1.4]],
+    greet: [['bow', 1.5]], idle: [['idle', 4], ['talk', 1.6]], talk: [['talk', 1.3], ['offer', 1.4], ['idle', 1.1], ['raise', 1.2]],
+    deal: [['raise', 1.1], ['offer', 1.1]],
+  },
+  stoker: {
+    work: [['idle', 3.4], ['rest', 2.2], ['idle', 2.6], ['talk', 1.2]],
+    greet: [['tip', 1.4]], idle: [['idle', 4], ['rest', 2]], talk: [['talk', 1.4], ['idle', 1.2], ['wave', 0.9], ['idle', 1]],
+    deal: [['wave', 1.2], ['tip', 1]],
+  },
+};
+const posed = (a: string) => NPC_PLAY.on && a in npcPoses;
 const npcLook = (kind: string): [string, number] => {
   const a = NPC_ART.drawn ? NPC_DRAWN[kind] : undefined;
+  if (a && posed(a)) return [`npc_pose_${a}_idle`, npcPoses[a as keyof typeof npcPoses].scale];
   return a ? [`npc_art_${a}`, npcArt[a].scale] : [`npc_${kind}`, NPC_SCALE];
 };
 /** A drawn keeper over the light map (under the glow, so his own light still falls on him), tinted into the room. */
 const npcSet = (fig: Phaser.GameObjects.Image) => {
-  if (fig.texture.key.startsWith('npc_art_') && NPC_ART.unlit) fig.setDepth(DEPTH.glow - 0.5).setTint(NPC_ART.tint[fig.texture.key.slice(8)] ?? 0xffffff);
+  const key = fig.texture.key, who = key.startsWith('npc_pose_') ? key.slice(9).split('_')[0] : key.startsWith('npc_art_') ? key.slice(8) : '';
+  if (who) fig.setData('who', who);
+  if (who && NPC_ART.unlit) fig.setDepth(DEPTH.glow - 0.5).setTint(NPC_ART.tint[who] ?? 0xffffff);
   return fig;
 };
 /** Loads the keepers drawn in SOL. */
 export function preloadNpcArt(scene: Phaser.Scene) {
   for (const [name, a] of Object.entries(npcArt)) scene.load.image(`npc_art_${name}`, `assets/npc/${a.file}`);
+  for (const [name, e] of Object.entries(npcPoses)) for (const [pose, a] of Object.entries(e.poses)) scene.load.image(`npc_pose_${name}_${pose}`, `assets/npc/poses/${a.file}`);
   for (const [name, a] of Object.entries(shopArt)) if (typeof a === 'object') scene.load.image(`ws_${name}`, `assets/props/workshop/${a.file}`);
 }
 /**
@@ -162,6 +198,21 @@ export class Pickups {
   onMark: ((offer: Stat[], taken: (s: Stat, hp: number) => void) => void) | null = null;
   /** The hero spoke to someone with something to offer: the scene stops the world, `show` puts up the cards and calls `done` once one is picked. */
   onAsk: ((show: (done: () => void) => void) => void) | null = null;
+  /** The keeper whose menu is open. */
+  private talking: Thing | null = null;
+  /** Opens a keeper's menu, and has him talk while it is open. */
+  private talk(t: Thing, show: (done: () => void) => void) {
+    this.onAsk?.(done => { this.talking = t; show(() => { if (this.talking === t) this.talking = null; done(); }); });
+  }
+  /** Starts a keeper on one of his modes, from its first beat. */
+  private cue(t: Thing, mode: Act['mode']) {
+    const who = t.imgs[0]?.getData('who') as string, play = NPC_MOVES[who];
+    if (!t.act || !play) return;
+    t.act.mode = mode;
+    t.act.seq = play[mode];
+    t.act.i = -1;
+    t.act.left = 0;
+  }
   private knackOffer: string[] | null = null;
 
   constructor(private w: World) {
@@ -955,11 +1006,12 @@ export class Pickups {
           <div class="what">Its damage${r.g.effect ? ', and what it leaves on a foe' : ''}</div><ul><li><b>&times;${TIER_MULT[r.tier].toFixed(2)} &rarr; &times;${TIER_MULT[r.tier + 1].toFixed(2)}</b></li></ul>
           <div class="life cost">${r.price} embers <span>you have ${p.shards}</span></div>`,
     }));
-    this.onAsk?.(done => w.hud.cards('The Temperer', 'Embers for a finer make: a tempered piece hits harder.', cards, i => {
+    this.talk(t, done => w.hud.cards('The Temperer', 'Embers for a finer make: a tempered piece hits harder.', cards, i => {
       done();
       const r = rows[i];
       p.shards -= r.price;
       if (r.main) p.bladeTier = r.tier + 1; else p.offTier = r.tier + 1;
+      this.cue(t, 'deal');
       const px = (t.x + 0.9) * CELL, py = (t.y - 0.9) * CELL, fx = w.fx;
       fx.sparks(px, py, 0, -1, 26, 0xffd9a0, 1.2);
       fx.ring(px, py, 120, 0xffb060, 0.3, 0.8);
@@ -984,7 +1036,7 @@ export class Pickups {
     const full = REST.knackCap > 0 && p.knacks.length >= REST.knackCap;
     const sub = full ? `You hold ${REST.knackCap} knacks, as many as anyone can. Learn another and one of them gives way.`
       : `One knack, and it stays with you. You know ${p.knacks.length ? p.knacks.map(k => KNACKS[k].name).join(', ') : 'none yet'}.`;
-    this.onAsk?.(done => w.hud.cards('The Old Hand', sub, cards, i => {
+    this.talk(t, done => w.hud.cards('The Old Hand', sub, cards, i => {
       const k = offer[i];
       // a full head: choose which knack makes room
       if (full) {
@@ -1000,6 +1052,7 @@ export class Pickups {
       const c = KNACKS[k].tint, px = t.x * CELL, py = (t.y - 1.2) * CELL, fx = w.fx;
       p.learn(k);
       t.used = true;
+      this.cue(t, 'deal');
       fx.ring(px, py, 170, c, 0.5, 0.9);
       for (let n = 0; n < 22; n++) fx.ember(px + rnd(-30, 30), py + rnd(-50, 40), rnd(-80, 80), -rnd(60, 220), 1.1, c, 1.5);
       fx.light(px, py, 480, c, 1.2, 0.5);
@@ -1015,6 +1068,7 @@ export class Pickups {
     if (brought > 0) {
       save.bank(brought);
       p.kindling = 0;
+      this.cue(t, 'deal');
       fx.ring(px, py, 150, KINDLE, 0.45, 0.9);
       for (let n = 0; n < 18; n++) fx.ember(px + rnd(-26, 26), py + rnd(-30, 40), rnd(-60, 60), -rnd(60, 220), 1.1, KINDLE, 1.5);
       fx.light(px, py, 460, KINDLE, 1.2, 0.5);
@@ -1031,6 +1085,7 @@ export class Pickups {
       w.hud.cards('The Stoker', `${lead}The fire holds <b>${have}</b> kindling. What it buys is yours in every run to come.`, cards, i => {
         const u = list[i];
         if (!save.buy(u.id, u.price)) return;
+        this.cue(t, 'deal');
         fx.ring(px, py, 190, u.tint, 0.5, 0.9);
         fx.light(px, py, 520, u.tint, 1.3, 0.6);
         w.sfx.play('pickup', 1, 0.6);
@@ -1039,7 +1094,7 @@ export class Pickups {
         show(done, `${u.name}, for good. `);
       }, 'leave', true);
     };
-    this.onAsk?.(done => show(done, said));
+    this.talk(t, done => show(done, said));
     if (!this.onAsk && brought > 0) w.hud.toast(said, 3);
   }
 
@@ -1207,6 +1262,54 @@ export class Pickups {
     }
   }
 
+  /**
+   * A keeper's play (NPC_PLAY): works while the hero is away, greets him as he comes near, turns to him (all but the
+   * Temperer, who keeps to his anvil), talks while his menu is open and acts out the deal; each pose lands with a
+   * little squash, and he breathes and rocks on his feet throughout.
+   */
+  private perform(t: Thing, dt: number) {
+    const fig = t.imgs[0], who = fig?.getData('who') as string, play = NPC_MOVES[who];
+    if (!play || !fig.texture.key.startsWith('npc_pose_')) return;
+    const w = this.w, b = w.player.body, s = fig.getData('s') as number, now = w.time;
+    const a = (t.act ??= { mode: 'work', seq: play.work, i: -1, left: 0, greeted: -1e9, pop: 0, f0: fig.flipX });
+    const close = Math.abs(t.x - b.x) < NPC_PLAY.greetAt && Math.abs(t.y - b.y) < 3;
+    // a menu left with Esc closes without a word to him
+    if (this.talking === t && !w.hud.choosing) this.talking = null;
+    const rest = (): Act['mode'] => (this.talking === t ? 'talk' : close ? 'idle' : 'work');
+    if (this.talking === t) { if (a.mode !== 'talk' && a.mode !== 'deal') this.cue(t, 'talk'); }
+    else if (a.mode === 'talk') this.cue(t, rest());
+    else if (close) { if (a.mode === 'work') this.cue(t, now - a.greeted > NPC_PLAY.greetAgain ? 'greet' : 'idle'); }
+    else if (a.mode === 'idle') this.cue(t, 'work');
+    if (close) a.greeted = now;
+    a.left -= dt;
+    if (a.left <= 0) {
+      a.i++;
+      if (a.i >= a.seq.length) {
+        if (a.mode === 'greet' || a.mode === 'deal') this.cue(t, rest());
+        a.i = 0;
+      }
+      const [pose, secs, cue] = a.seq[a.i];
+      a.left = secs * (a.mode === 'work' || a.mode === 'idle' ? rnd(0.85, 1.2) : 1);
+      const key = `npc_pose_${who}_${pose}`;
+      if (fig.texture.key !== key) { fig.setTexture(key); a.pop = 0.7; }
+      if (cue === 'blow') { this.blow(t); a.pop = 1; }
+    }
+    if (who !== 'temperer') fig.setFlipX(a.mode === 'work' ? a.f0 : b.x < t.x);
+    a.pop = Math.max(0, a.pop - dt / 0.18);
+    const sq = NPC_PLAY.pop * a.pop * a.pop;
+    fig.setScale(s * (1 + sq), s * (1 - sq + NPC_PLAY.breathe * Math.sin(t.t * 1.6)));
+    fig.setRotation(NPC_PLAY.sway * Math.sin(t.t * 0.7));
+  }
+
+  /** The Temperer's hammer lands on the anvil: sparks off its face, a flash, and a ring the hero hears from near by. */
+  private blow(t: Thing) {
+    const w = this.w, f = t.imgs[0].flipX ? -1 : 1, hx = t.x * CELL + f * (NPC_ART.anvil - 3), hy = t.y * CELL - shopArt.anvil.h - 2;
+    const d = Math.hypot(t.x - w.player.body.x, t.y - w.player.body.y);
+    w.fx.sparks(hx, hy, 0, -1, 9, 0xffd9a0, 0.7);
+    w.fx.light(hx, hy, 240, 0xffb060, 0.7, 0.2);
+    if (d < 14) w.sfx.play('clang', 0.2 * (1 - d / 14), rnd(1.3, 1.5));
+  }
+
   /** Per-frame animation and lights (the simulation may step zero or several times a frame). */
   render(dt: number) {
     const w = this.w, p = w.player, b = p.body, fx = w.fx, time = w.time;
@@ -1274,6 +1377,7 @@ export class Pickups {
         w.lighting.add(hx, hy, 280, 0x8ff5dc, (t.used ? 0.14 : 0.3) * k);
         if (!t.used && Math.random() < 0.06) fx.ember(hx + rnd(-14, 14), hy + rnd(-10, 20), 0, -30, 1.1, 0x8ff5dc, 0.9);
       }
+      if ((t.kind === 'smith' || t.kind === 'tutor' || t.kind === 'stoker') && near) this.perform(t, dt);
       if (t.kind === 'door' && near) {
         // the hatch stands open while the hero is at it; a place's own door slides open over a third of a second
         const d = Math.abs(t.x - b.x) + Math.abs(t.y - b.y);

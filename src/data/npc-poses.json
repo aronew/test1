@@ -1,0 +1,92 @@
+{
+ "temperer": {
+  "scale": 0.5,
+  "poses": {
+   "idle": {
+    "file": "temperer_idle.webp",
+    "w": 73.4,
+    "h": 104.3
+   },
+   "greet": {
+    "file": "temperer_greet.webp",
+    "w": 76.0,
+    "h": 104.0
+   },
+   "raise": {
+    "file": "temperer_raise.webp",
+    "w": 70.2,
+    "h": 109.3
+   },
+   "lean": {
+    "file": "temperer_lean.webp",
+    "w": 68.6,
+    "h": 104.0
+   },
+   "talk": {
+    "file": "temperer_talk.webp",
+    "w": 90.3,
+    "h": 105.1
+   }
+  }
+ },
+ "oldhand": {
+  "scale": 0.5,
+  "poses": {
+   "idle": {
+    "file": "oldhand_idle.webp",
+    "w": 59.2,
+    "h": 120.3
+   },
+   "bow": {
+    "file": "oldhand_bow.webp",
+    "w": 68.9,
+    "h": 108.8
+   },
+   "talk": {
+    "file": "oldhand_talk.webp",
+    "w": 62.3,
+    "h": 120.3
+   },
+   "raise": {
+    "file": "oldhand_raise.webp",
+    "w": 65.9,
+    "h": 124.5
+   },
+   "offer": {
+    "file": "oldhand_offer.webp",
+    "w": 81.6,
+    "h": 120.9
+   }
+  }
+ },
+ "stoker": {
+  "scale": 0.5,
+  "poses": {
+   "idle": {
+    "file": "stoker_idle.webp",
+    "w": 100.9,
+    "h": 110.3
+   },
+   "tip": {
+    "file": "stoker_tip.webp",
+    "w": 73.7,
+    "h": 110.0
+   },
+   "rest": {
+    "file": "stoker_rest.webp",
+    "w": 95.9,
+    "h": 111.9
+   },
+   "wave": {
+    "file": "stoker_wave.webp",
+    "w": 95.3,
+    "h": 110.8
+   },
+   "talk": {
+    "file": "stoker_talk.webp",
+    "w": 84.8,
+    "h": 111.9
+   }
+  }
+ }
+}
