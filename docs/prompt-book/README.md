@@ -26,6 +26,10 @@ and the Stoker stay station people, redrawn in the Cat's style, and this first b
 to pick from. Its images are in `npc-attach/`; its cards are in `tools/book/npc_book_data.py`; build it with
 `python3 tools/book/build_npc_book.py`. The model sheets and motion follow, written from the picks. Picked: the Temperer (TP0, cell 3), the Stoker (SK0, cell 4) and the Old Hand (a design of the creative lead's own, `npc-attach/O-oldhand-pick.webp`), cut into the game by `tools/art/cut_npc_pick.py`.
 
+Their second book is [`keeper-motion-book.html`](keeper-motion-book.html): a model sheet each, the workshop's props with the
+Temperer's anvil, and five moves each (idle, work, greeting, talking, and the moment the hero takes the offer), 19 cards
+in all. Its cards are in `tools/book/keeper_book_data.py`; build it with `python3 tools/book/build_keeper_book.py`.
+
 ## How to use a page
 
 1. Attach two style anchors: the tileset preview and one preview from the window or parallax kit.

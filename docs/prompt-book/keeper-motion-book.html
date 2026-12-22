@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Keepers' Motion Book</title>
+<meta name="claude:search" content="A prompt book for animating the friendly keepers of a side-view action-platformer: a round old smith in a patched leather hood, a tall beak-masked teacher with a cane, and a wandering stoker with a stove on his back, hand-inked and cel-shaded. Each card holds a copy-ready image prompt for one animation sheet (model sheet, idle, work loop, greeting, talking, and the moment the hero takes what each offers) or the workshop props, with its frame timings, canvas size and the images to attach, and a Done tick. Like an animation production bible or a shot list for sprite sheets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+
+/* The Emberwake prompt books.
+   Layout: a working manual. Sticky control bar, a contents rail on wide screens,
+   one reading column of rules and specs, and prompt cards you copy from.
+   Palette: the game's own: station dark, the hero's plum, ghost-light cyan, ember amber. */
+:root {
+  color-scheme: dark;
+  --bg: #120f17;
+  --panel: #1a1622;
+  --panel-2: #241d2d;
+  --line: #3a2f44;
+  --fg: #efe5da;
+  --muted: #b3a5ad;
+  --accent: #8ff5dc;
+  --accent-ink: #120f17;
+  --brass: #ffb65a;
+  --red: #ff8a70;
+  --code: #0c0a10;
+  --font-display: "Marcellus", "Cormorant Garamond", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+    --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+    --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1ebe4; --panel: #fbf7f2; --panel-2: #e8dfd6; --line: #d3c6ba;
+  --fg: #1b1420; --muted: #5a4d57; --accent: #0f6b5d; --accent-ink: #fbf7f2;
+  --brass: #8a4d10; --red: #a63a2c; --code: #fdfaf6;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { text-wrap: balance; font-weight: 400; margin: 0; }
+h1 { font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: 0.01em; }
+h2 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; }
+h3 { font-family: var(--font-body); font-weight: 600; font-size: 1.08rem; }
+p { margin: 0; max-width: 68ch; }
+code, kbd { font-family: var(--font-mono); font-size: 0.88em; background: var(--panel-2); padding: 0.05em 0.35em; border-radius: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+
+.page { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 40px; padding-block: 28px 80px; }
+@media (min-width: 1100px) { .page { grid-template-columns: 210px minmax(0, 1fr); } }
+.rail { display: none; }
+@media (min-width: 1100px) {
+  .rail { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 96px); align-self: start; }
+  .rail nav { display: grid; gap: 2px; font-size: 0.9rem; }
+  .rail a { color: var(--muted); text-decoration: none; padding: 4px 10px; border-left: 2px solid var(--line); }
+  .rail a:hover { color: var(--fg); border-left-color: var(--accent); }
+  .rail .group { margin-top: 12px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); padding-left: 12px; }
+}
+main { min-width: 0; display: grid; gap: 64px; }
+section { display: grid; gap: 20px; scroll-margin-top: 110px; }
+.lede { font-size: 1.12rem; color: var(--muted); }
+
+.hero { display: grid; gap: 14px; padding-block: 12px 4px; }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+
+.controls {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 10px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.controls .inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.controls .title { font-family: var(--font-display); font-size: 1.15rem; margin-right: auto; }
+.field { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.84rem; color: var(--fg); background: transparent; border: 0; padding: 5px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.progress { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+ol.steps li { counter-increment: step; display: grid; grid-template-columns: 2.2rem 1fr; gap: 10px; align-items: start; }
+ol.steps li::before { content: counter(step); font-family: var(--font-display); font-size: 1.3rem; color: var(--accent); line-height: 1.3; text-align: right; }
+ol.steps li > div { min-width: 0; }
+
+.note { border-left: 3px solid var(--brass); padding: 10px 14px; background: var(--panel); border-radius: 0 6px 6px 0; max-width: 72ch; }
+.note.warn { border-left-color: var(--red); }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); font-weight: 500; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td code { white-space: nowrap; }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.swatch { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; font-size: 0.84rem; }
+.swatch i { width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+.swatch b { font-weight: 500; display: block; }
+.swatch span { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); }
+
+.cols { display: grid; gap: 24px; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.figure { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.figure svg { width: 100%; height: auto; display: block; }
+.figure figcaption { font-size: 0.84rem; color: var(--muted); }
+svg .ln { stroke: var(--muted); }
+svg .acc { stroke: var(--accent); }
+svg .accf { fill: var(--accent); }
+svg .redl { stroke: var(--red); }
+svg .txt { fill: var(--fg); font-family: var(--font-mono); font-size: 11px; }
+svg .txt-m { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+
+.refs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: grid; }
+.ref img { aspect-ratio: 16 / 10; object-fit: cover; width: 100%; background: var(--code); }
+.ref div { padding: 10px 12px; display: grid; gap: 2px; font-size: 0.86rem; }
+.ref span { color: var(--muted); font-size: 0.8rem; }
+
+.cards { display: grid; gap: 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.card.is-done { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-ink); background: var(--brass); padding: 1px 8px; border-radius: 999px; }
+.card-head h3 { margin-right: auto; }
+.done { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+.done input { accent-color: var(--accent); width: 16px; height: 16px; }
+.card .about { color: var(--muted); font-size: 0.93rem; }
+dl.spec { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 0.88rem; }
+dl.spec dt { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); padding-top: 3px; }
+dl.spec dd { margin: 0; min-width: 0; }
+@media (max-width: 520px) { dl.spec { grid-template-columns: 1fr; } dl.spec dd { margin-bottom: 6px; } }
+.anims { display: flex; flex-wrap: wrap; gap: 6px; }
+.anim { font-family: var(--font-mono); font-size: 0.76rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--panel-2); white-space: nowrap; }
+.prompt { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
+.prompt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: var(--panel-2); font-size: 0.82rem; color: var(--muted); }
+.prompt-bar strong { color: var(--fg); font-weight: 600; margin-right: auto; }
+.copy { font: inherit; font-size: 0.84rem; font-weight: 600; color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.copy:hover { filter: brightness(1.06); }
+.copy.copied { background: var(--brass); }
+pre { margin: 0; padding: 14px 16px; background: var(--code); font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto; }
+details.full summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); }
+details.full pre { max-height: 360px; border-top: 1px solid var(--line); }
+
+ul.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; max-width: 78ch; }
+ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 5px; border: 2px solid var(--accent); border-radius: 3px; }
+.kv { display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+.shots { display: grid; gap: 16px; }
+.shot { position: relative; margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code); }
+.shot img { display: block; width: 100%; height: auto; }
+.pin { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-mono); font-size: 0.72rem; line-height: 1; font-weight: 500; text-decoration: none; color: #120f17; background: #8ff5dc; border: 2px solid #190e1a; border-radius: 999px; padding: 3px 6px; white-space: nowrap; }
+.pin:hover { background: #fff; }
+.pin.hero { background: #dc4bb3; }
+@media (max-width: 620px) { .pin { font-size: 0.56rem; padding: 2px 3px; border-width: 1px; } }
+.group-head { display: grid; gap: 6px; }
+.status { font-family: var(--font-mono); font-size: 0.74rem; white-space: nowrap; }
+.status.need { color: var(--red); }
+.status.ok { color: var(--accent); }
+.status.code { color: var(--muted); }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); background: var(--panel-2); border-radius: 6px; padding: 4px 10px 4px 4px; text-decoration: none; }
+.thumb img { width: 44px; height: 30px; object-fit: cover; border-radius: 3px; background: #fff; display: block; }
+.thumb b { color: var(--fg); font-weight: 600; }
+.guide { background: var(--panel-2); border-radius: 8px; padding: 10px; display: grid; gap: 6px; max-width: 460px; font-size: 0.8rem; color: var(--muted); }
+.guide img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.pack img { aspect-ratio: 2 / 1; }
+.pilot { border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; background: var(--panel); }
+.pilot strong { color: var(--accent); font-weight: 600; }
+
+/* The designs are portraits: show them whole in the image pack. */
+.pack img { aspect-ratio: 4 / 3; object-fit: contain; background: var(--panel-2); }
+</style>
+</head>
+<body>
+<div class="controls" role="region" aria-label="Prompt options">
+  <div class="inner">
+    <span class="title">The Keepers' Motion Book</span>
+    <label class="field" for="include-rules"><input type="checkbox" id="include-rules" checked> Copy shared rules with each prompt</label>
+    <span class="progress" id="progress">0 of 19 done</span>
+  </div>
+</div>
+
+<div class="page">
+  <aside class="rail" aria-label="Contents">
+    <nav>
+      <span class="group">Start</span>
+      <a href="#bar">The direction</a>
+      <a href="#cards-table">The cards</a>
+      <a href="#motion">The motion standard</a>
+      <a href="#game">What the game adds</a>
+      <a href="#workflow">How to use this book</a>
+      <a href="#pack">Images to attach</a>
+      <span class="group">Prompts</span>
+      <a href="#keys">The model sheets and the props</a>
+      <a href="#temperer">The Temperer</a>
+      <a href="#oldhand">The Old Hand</a>
+      <a href="#stoker">The Stoker</a>
+      <span class="group">Finish</span>
+      <a href="#checks">Check every result</a>
+      <a href="#fixes">If SOL falls short</a>
+      <a href="#after">What happens next</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">Emberwake · art production · the rest stop</span>
+      <h1>The Keepers' Motion</h1>
+      <p class="lede">The three keepers you picked, the Temperer, the Old Hand and the Stoker, come alive: a model sheet each, then the five moves the game plays for every one of them (an idle, the work he does when no one is near, a greeting, talking while his menu is open, and the moment the hero takes what he offers), and the workshop's props with the Temperer's anvil. 19 copy-ready prompts for GPT-6 SOL.</p>
+      <div class="meta"><span>19 sheets</span><span>512-px cells</span><span>60 fps ticks</span><span>22 December 2026</span></div>
+    </header>
+
+    <section id="bar">
+      <span class="eyebrow">Start</span>
+      <h2>The direction</h2>
+      <p>Your picks, 22 December 2026, in the order the game plays their moves.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Keeper</th><th>Idle</th><th>Work, while no one is near</th><th>Greeting</th><th>Talking</th><th>When the hero takes his offer</th></tr></thead>
+        <tbody>
+          <tr><td>The Temperer, 104 px</td><td>Breathing, the hammer across him</td><td>Hammering the bar on his anvil</td><td>Looks up, rests the hammer, raises a hand</td><td>Leaning on the hammer, talking with his hand</td><td>One great two-handed blow, then looks the work over</td></tr>
+          <tr><td>The Old Hand, 120 px</td><td>Leaning on the cane, the open hand out</td><td>Studying something in his palm</td><td>Turns his beak, bows, holds out his hand</td><td>The beak bobbing, the hand turning</td><td>Raises his palm high, sweeps it to the hero</td></tr>
+          <tr><td>The Stoker, 110 px</td><td>Leaning on the poker under the stove</td><td>Feeding a stick of kindling into the stove</td><td>Tips his hat with a finger</td><td>Nodding, the poker tapping</td><td>Takes the kindling and feeds it to the stove</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">The keepers do not fight, so every move is slow and calm; each one's key pose is big, because they show only about 110 px tall. The work loops play while the hero is away and the greeting when he comes close, so the rest stop looks busy and then turns to him. The Temperer's anvil is drawn once on its own, so his frames leave it out and every blow lands where its face will be.</p>
+    </section>
+
+    <section id="cards-table">
+      <span class="eyebrow">Start</span>
+      <h2>The cards</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Card</th><th>What</th><th>Size</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#TP1"><code>TP1</code></a></td><td>Model sheet: the Temperer</td><td>8 views, reference</td><td>First</td></tr>
+          <tr><td><a href="#OH1"><code>OH1</code></a></td><td>Model sheet: the Old Hand</td><td>8 views, reference</td><td>First</td></tr>
+          <tr><td><a href="#SK1"><code>SK1</code></a></td><td>Model sheet: the Stoker</td><td>8 views, reference</td><td>First</td></tr>
+          <tr><td><a href="#WS1"><code>WS1</code></a></td><td>The workshop's props: the anvil and the rest</td><td>8 pieces</td><td></td></tr>
+          <tr><td><a href="#TP2"><code>TP2</code></a></td><td>Temperer: idle (loops)</td><td>8 drawings, 120 ticks</td><td>First</td></tr>
+          <tr><td><a href="#TP3"><code>TP3</code></a></td><td>Temperer: at the anvil (loops)</td><td>12 drawings, 84 ticks</td><td>First</td></tr>
+          <tr><td><a href="#TP4"><code>TP4</code></a></td><td>Temperer: greeting (once)</td><td>8 drawings, 60 ticks</td><td></td></tr>
+          <tr><td><a href="#TP5"><code>TP5</code></a></td><td>Temperer: talking (loops)</td><td>8 drawings, 72 ticks</td><td></td></tr>
+          <tr><td><a href="#TP6"><code>TP6</code></a></td><td>Temperer: the tempering blow (once)</td><td>12 drawings, 104 ticks</td><td></td></tr>
+          <tr><td><a href="#OH2"><code>OH2</code></a></td><td>Old Hand: idle (loops)</td><td>8 drawings, 120 ticks</td><td>First</td></tr>
+          <tr><td><a href="#OH3"><code>OH3</code></a></td><td>Old Hand: studying his palm (loops)</td><td>12 drawings, 120 ticks</td><td></td></tr>
+          <tr><td><a href="#OH4"><code>OH4</code></a></td><td>Old Hand: greeting (once)</td><td>8 drawings, 60 ticks</td><td></td></tr>
+          <tr><td><a href="#OH5"><code>OH5</code></a></td><td>Old Hand: talking (loops)</td><td>8 drawings, 72 ticks</td><td></td></tr>
+          <tr><td><a href="#OH6"><code>OH6</code></a></td><td>Old Hand: passing on a knack (once)</td><td>8 drawings, 68 ticks</td><td></td></tr>
+          <tr><td><a href="#SK2"><code>SK2</code></a></td><td>Stoker: idle (loops)</td><td>8 drawings, 120 ticks</td><td>First</td></tr>
+          <tr><td><a href="#SK3"><code>SK3</code></a></td><td>Stoker: feeding the stove (loops)</td><td>12 drawings, 108 ticks</td><td></td></tr>
+          <tr><td><a href="#SK4"><code>SK4</code></a></td><td>Stoker: greeting (once)</td><td>8 drawings, 60 ticks</td><td></td></tr>
+          <tr><td><a href="#SK5"><code>SK5</code></a></td><td>Stoker: talking (loops)</td><td>8 drawings, 72 ticks</td><td></td></tr>
+          <tr><td><a href="#SK6"><code>SK6</code></a></td><td>Stoker: taking the kindling (once)</td><td>8 drawings, 70 ticks</td><td></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="motion">
+      <span class="eyebrow">Start</span>
+      <h2>The motion standard</h2>
+      <p>Every animation card copies these rules into its prompt.</p>
+      <ol class="steps">
+        <li><div><strong>Every frame a new drawing.</strong> No two are copies, even in a hold: a breath, a hood or a scarf still moves.</div></li>
+        <li><div><strong>Gestures read.</strong> The key pose of each move is its biggest, clearest silhouette, held for its ticks.</div></li>
+        <li><div><strong>In-betweens and easing.</strong> Each frame sits between its neighbours; frames bunch where a motion starts and stops. Only the hammer's blow gets a smear.</div></li>
+        <li><div><strong>Overlap.</strong> The Temperer's hood and apron, the Old Hand's capes and coat tails, the Stoker's hat, scarf and kindling lag behind and overshoot.</div></li>
+        <li><div><strong>Each his own weight.</strong> The Temperer heavy and sure, the Old Hand slow and precise, the Stoker steady under his stove.</div></li>
+        <li><div><strong>Everything joins.</strong> Loops run round without a hitch; each one-shot starts and ends on his idle's first pose.</div></li>
+      </ol>
+    </section>
+
+    <section id="game">
+      <span class="eyebrow">Start</span>
+      <h2>What the game adds</h2>
+      <p>Keep these out of the drawings.</p>
+      <div class="cols">
+        <div class="kv"><h3>The work</h3><ul class="checks">
+          <li>The anvil, the bar on it and the bar's heat, from the props sheet.</li>
+          <li>The sparks and the ring of every hammer blow (TP3 frame 9, TP6 frame 7).</li>
+          <li>The light in the Old Hand's palm, and the knack it sends to the hero (OH6 frame 6).</li>
+          <li>The stove's flare when it is fed (SK3 frame 9, SK6 frame 7) and the kindling's light in the Stoker's hand.</li>
+        </ul></div>
+        <div class="kv"><h3>Light and play</h3><ul class="checks">
+          <li>The glow of the lenses, the eyes and the fire, painted flat for the game to light.</li>
+          <li>Facing: the game mirrors a keeper to face the room (the Temperer always toward his anvil).</li>
+          <li>When each move plays: work while the hero is away, the greeting as he comes near, talking while the menu is open.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <span class="eyebrow">Start</span>
+      <h2>How to use this book</h2>
+      <div class="pilot">
+        <strong>Start with the three model sheets and the props, TP1, OH1, SK1 and WS1.</strong>
+        <p>Each model sheet fixes its keeper at the scale every move is drawn at, so approve them first: every other card attaches its keeper's. Then the pilots, the three idles (TP2, OH2, SK2), which play most, and the Temperer's work at the anvil (TP3), which shows whether his blows land on the anvil's face. The rest in any order.</p>
+      </div>
+      <ol class="steps">
+        <li><div><strong>Attach the images each card lists</strong>: T, O, K, G and H are in <code>docs/prompt-book/npc-attach/</code>, A in <code>hero-attach/</code>, with each approved sheet the card names.</div></li>
+        <li><div><strong>Press Copy and paste the prompt into SOL.</strong> The copy includes the shared rules and the motion standard, unless you untick the box at the top.</div></li>
+        <li><div><strong>Check the result</strong> against <a href="#checks">the checklist</a>, above all by flipping through the frames quickly. If it jumps, freezes, drifts or changes from his design, use the fixes in <a href="#fixes">If SOL falls short</a>.</div></li>
+        <li><div><strong>Save it under the card's file name and hand it to me.</strong> I cut, ground and time it in the game.</div></li>
+        <li><div><strong>Tick it done.</strong> Ticks are saved in this browser only.</div></li>
+      </ol>
+      <p class="note"><strong>Sheet sizes.</strong> Eight-frame sheets are 2048 × 1024 px (4 × 2 cells), twelve-frame sheets 2048 × 1536 px (4 × 3). If SOL cannot make a size, each card says how to split it; save the parts with <code>_a</code> and <code>_b</code> on the end of the file name, and I join them. In each cell the Temperer stands about 300 px tall (shown at 0.35), the Old Hand 440 and the Stoker 400 to the chimney (both shown at 0.27).</p>
+    </section>
+
+    <section id="pack">
+      <span class="eyebrow">Start</span>
+      <h2>Images to attach</h2>
+      <p>Your three designs, the Cat, the size guide and your Mark holder, in <code>docs/prompt-book/npc-attach/</code> and <code>hero-attach/</code>.</p>
+      <div class="refs pack" id="pack-list"></div>
+    </section>
+
+    <section id="keys" class="group-section">
+      <span class="eyebrow">Prompts · First</span>
+      <h2>The model sheets and the props</h2>
+      <p>One model sheet each that turns your design into the game's sheet, at the scale every move is drawn at; approve each before that keeper's other cards, which attach it. And the workshop's props, with the anvil the Temperer works at.</p>
+      <div class="cards" id="cards-keys"></div>
+    </section>
+
+    <section id="temperer" class="group-section">
+      <span class="eyebrow">Prompts · The Temperer</span>
+      <h2>The Temperer</h2>
+      <p>The smith at the anvil, who works on the hero's arms. His anvil is a prop of its own, so his frames leave it out and every blow lands where its face will be.</p>
+      <div class="cards" id="cards-temperer"></div>
+    </section>
+
+    <section id="oldhand" class="group-section">
+      <span class="eyebrow">Prompts · The Old Hand</span>
+      <h2>The Old Hand</h2>
+      <p>The teacher with the beak mask and the cane, who passes on knacks. The light in his palm is the game's.</p>
+      <div class="cards" id="cards-oldhand"></div>
+    </section>
+
+    <section id="stoker" class="group-section">
+      <span class="eyebrow">Prompts · The Stoker</span>
+      <h2>The Stoker</h2>
+      <p>The wanderer with the stove on his back, who takes the kindling the hero brings. The fire's flare is the game's.</p>
+      <div class="cards" id="cards-stoker"></div>
+    </section>
+
+    <section id="checks">
+      <span class="eyebrow">Finish</span>
+      <h2>Check every result</h2>
+      <div class="cols">
+        <div class="kv"><h3>Flip through it</h3><ul class="checks">
+          <li>Play the frames in order, fast. Nothing jumps, pops or freezes.</li>
+          <li>Count the drawings: as many as the card lists, and no two the same.</li>
+          <li>Loops run round without a hitch; one-shots start and end on the idle's first pose.</li>
+          <li>The key pose reads at a glance and is held.</li>
+        </ul></div>
+        <div class="kv"><h3>Same keeper</h3><ul class="checks">
+          <li>Inked and cel-shaded, not pixel art, soft painting or grime; identical in every cell to his approved model sheet.</li>
+          <li>His design's colours; no wine red, crimson or teal-green.</li>
+          <li>The right size, the same in every cell.</li>
+        </ul></div>
+        <div class="kv"><h3>In his place</h3><ul class="checks">
+          <li>The soles on the card's ground line in every frame, the body on its x.</li>
+          <li>The Temperer's blows land on y = 356 at about x = 340, and no anvil is drawn.</li>
+          <li>Nothing crosses a cell's edge.</li>
+        </ul></div>
+        <div class="kv"><h3>No painted light</h3><ul class="checks">
+          <li>No glow, sparks, trails or speed lines; lenses, eyes and fire are flat colour.</li>
+          <li>Nothing in the Old Hand's palm or the Stoker's taking hand.</li>
+          <li>The props stand on their ground line, at the Temperer's scale, with no hanging chains or wires.</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <section id="fixes">
+      <span class="eyebrow">Finish</span>
+      <h2>If SOL falls short</h2>
+      <p>Copy a fix into the same SOL conversation, with the sheet it made.</p>
+      <div class="cards" id="fix-list"></div>
+    </section>
+
+    <section id="after">
+      <span class="eyebrow">Finish</span>
+      <h2>What happens next</h2>
+      <ol class="steps">
+        <li><div><strong>I check each sheet</strong> against its card and these checks, and join any split sheets.</div></li>
+        <li><div><strong>I cut it into the game</strong>: the cells sliced, the background removed, the feet put on the ground line and each keeper scaled to his size; the props cut one by one.</div></li>
+        <li><div><strong>I give the keepers their moves</strong>: work while the hero is away, the greeting as he comes near, talking while the menu is open, the one-shot when he takes the offer, each at its card's timing, with the sparks, the light and the flare on their frames. The anvil from the props sheet replaces the code-drawn one. The stills you have now stay behind a switch.</div></li>
+        <li><div><strong>You play it</strong> and we tune how they read.</div></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PACK = [
+ [
+  "T",
+  "npc-attach/T-temperer-pick.webp",
+  "The Temperer",
+  "Your pick from TP0: canon for his shapes, colours and details. Every Temperer card, and the workshop props."
+ ],
+ [
+  "O",
+  "npc-attach/O-oldhand-pick.webp",
+  "The Old Hand",
+  "Your own design: canon for his shapes, colours and details. Every Old Hand card."
+ ],
+ [
+  "K",
+  "npc-attach/K-stoker-pick.webp",
+  "The Stoker",
+  "Your pick from SK0: canon for his shapes, colours and details. Every Stoker card."
+ ],
+ [
+  "A",
+  "hero-attach/A-cat-wine-robe.webp",
+  "The Cat",
+  "The hero: the style to match, line for line. The model sheets."
+ ],
+ [
+  "G",
+  "npc-attach/G-keepers-size-guide.webp",
+  "The size guide",
+  "The three beside the Cat at their sizes in the game. For size only. The model sheets and the props."
+ ],
+ [
+  "H",
+  "npc-attach/H-mark-holder.webp",
+  "The Mark's holder",
+  "Your machine from the same station: the metal, the rivets and the wear. The props."
+ ]
+];
+  var NAMES = {
+ "T": "T: the creative lead's approved design of the Temperer (canon for his shapes, colours and details)",
+ "O": "O: the creative lead's approved design of the Old Hand (canon for his shapes, colours and details)",
+ "K": "K: the creative lead's approved design of the Stoker (canon for his shapes, colours and details)",
+ "A": "A: the hero, a black cat in a wine-red robe (the style to match exactly)",
+ "G": "G: a size guide showing the hero and the three keepers at their sizes in the game (for size only, not for the drawing)",
+ "H": "H: a machine from the same station (for the metal, the rivets and the wear)"
+};
+  var WHO = {
+ "temperer": {
+  "text": [
+   "THE CHARACTER: THE TEMPERER, the rest stop's smith (match attached image T, his approved design, exactly: its shapes, proportions, colours and details; when his approved model sheet TP1 is attached, match that exactly)",
+   "- What he is: an older, round, heavy-set station smith. A padded hood of tan leather and canvas, stitched with crosses, falls to his shoulders; his face is hidden behind it and a dark mask, with one round brass-rimmed lens for an eye. A long dark coat patched with tan and brown squares, a stitched tan leather apron from chest to shins, brass buttons, big dark gloves, heavy boots. He works with a two-handed smith's hammer with a steel head and a wooden haft.",
+   "- How he moves: heavy and unhurried, with a craftsman's sureness: he plants his feet, his belly and shoulders carry the weight, and the hammer does the work. His hood's lappets and the apron's hem swing and settle after every move.",
+   "- Size: about 300 px tall from the soles to the top of the hood, at this cell size, the same in every cell.",
+   "- The lens is flat pale ice blue, as in his design.",
+   "- He is a friend, a keeper of the rest stop met between fights: calm, kind, a little worn. Never menacing; nothing he holds is raised as a weapon at the viewer.",
+   "- The glowing parts are painted as flat colour, as his design has them; the game adds the glow and the light.",
+   "- Never: wine red or crimson (the hero's colours), teal-green (the walls), pure green, red or blue, a cast shadow, a background, any other figure."
+  ],
+  "place": "The point between his feet is at x = 170, y = 480 in every cell, and his soles rest on that line; his body stays centred on x = 170. His anvil stands to his right but is drawn separately and never appears in these frames: its face is level at y = 356 from x = 270 to x = 410, and every blow lands there. The hammer may rise as high as y = 24 and reach as far as x = 490, never further"
+ },
+ "oldhand": {
+  "text": [
+   "THE CHARACTER: THE OLD HAND, who teaches the hero knacks (match attached image O, his approved design, exactly: its shapes, proportions, colours and details; when his approved model sheet OH1 is attached, match that exactly)",
+   "- What he is: a tall, old station hand under a deep black hood, his face a long leather beak mask with two brass-rimmed pale cyan lenses. A layered black coat with capes at the shoulders, brass toggles and studs; a high collar and a wrapped cowl. His near hand is bone white, jointed like a mannequin's, with pale cyan fingertips, and he holds it out open, palm up. His far hand rests on the crook of a black cane. Black boots with brass studs.",
+   "- How he moves: slow, patient and precise, every move long and smooth, the beak leading the head. He leans a little on the cane and never hurries. The capes and the coat's tails lag behind and settle after every move.",
+   "- Size: about 440 px tall from the soles to the top of the hood, at this cell size, the same in every cell.",
+   "- The lenses and fingertips are flat pale cyan, as in his design.",
+   "- He is a friend, a keeper of the rest stop met between fights: calm, kind, a little worn. Never menacing; nothing he holds is raised as a weapon at the viewer.",
+   "- The glowing parts are painted as flat colour, as his design has them; the game adds the glow and the light.",
+   "- Never: wine red or crimson (the hero's colours), teal-green (the walls), pure green, red or blue, a cast shadow, a background, any other figure."
+  ],
+  "place": "The point between his feet is at x = 230, y = 490 in every cell, and his soles rest on that line; his body stays centred on x = 230. His cane stands to his right, its foot on the ground near x = 330. Nothing may rise above y = 24 or reach past x = 490"
+ },
+ "stoker": {
+  "text": [
+   "THE CHARACTER: THE STOKER, who takes the kindling the hero brings (match attached image K, his approved design, exactly: its shapes, proportions, colours and details; when his approved model sheet SK1 is attached, match that exactly)",
+   "- What he is: a short, sturdy station stoker under a broad, drooping brown felt hat with patches, his face in its shadow but for two small pale blue eyes. A slate-blue scarf knotted at his throat, a long hooded brown cloak over a robe, a brass ring at the chest. On his back, on a wooden pack frame lashed with rope, a square iron stove with brass corners, a grille on its side where a cold blue fire shows through, and a chimney; bundles of kindling tied to the frame below it. In his hand an iron poker with a hooked end.",
+   "- How he moves: steady and good-humoured, bent a little under the stove's weight, his steps short. The hat's brim bobs, the scarf's ends and the cloak swing, and the kindling bundles jostle after every move.",
+   "- Size: about 400 px tall from the soles to the top of the chimney (about 320 px to the top of the hat), at this cell size, the same in every cell.",
+   "- The eyes are flat pale blue and the fire through the grille flat white and pale blue, as in his design: a cold ghost-fire, never orange.",
+   "- He is a friend, a keeper of the rest stop met between fights: calm, kind, a little worn. Never menacing; nothing he holds is raised as a weapon at the viewer.",
+   "- The glowing parts are painted as flat colour, as his design has them; the game adds the glow and the light.",
+   "- Never: wine red or crimson (the hero's colours), teal-green (the walls), pure green, red or blue, a cast shadow, a background, any other figure."
+  ],
+  "place": "The point between his feet is at x = 290, y = 490 in every cell, and his soles rest on that line; his body stays centred on x = 290. The stove on his back is to the left, its chimney rising to about y = 90. The poker may reach as far as x = 490 and the stove as far as x = 40, never further"
+ },
+ "props": {
+  "text": [
+   "THE PROPS: THE TEMPERER'S WORKSHOP (match the style, metal and wear of attached images T and H)",
+   "- What they are: the smith's tools and the workshop's furniture on a derelict station, heavy, worn and well used, built from riveted iron plate, brass and old wood.",
+   "- Colours: dark iron #4A4E58 (shadow #34373F), steel #9AA4B8, brass #B08A3E, old wood #6C5A44 (shadow #4E4032), leather #6E4A2A, rust as a few flat patches #8A5A36. The hot metal is flat orange #FF8A3A shading to pale yellow #FFF0B0 at its hottest.",
+   "- Never: chains, cables or wires hanging loose; wine red, crimson or teal-green; a cast shadow; a background."
+  ],
+  "place": ""
+ }
+};
+  var CARDS = [
+ {
+  "id": "TP1",
+  "group": "keys",
+  "who": "temperer",
+  "file": "keeper_temperer_model",
+  "title": "Model sheet: the Temperer",
+  "about": "Turns your design T into the game's sheet: the same man from every side the moves need, at the sheets' scale. Approve it before his other cards, which attach it.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Reference only",
+  "attach": [
+   "T",
+   "A",
+   "G"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a model sheet of the Temperer, one view per cell, all at the same scale with the feet on the same ground line (y = 480), centred on x = 170. Three-quarter side view facing right unless a cell says otherwise. No anvil in any cell.",
+   "",
+   "1. At rest, the view of image T: the hammer held in both hands across his front, its head to the right.",
+   "2. Seen from directly behind: the back of the padded hood and its stitching, the coat's patches, the apron's ties.",
+   "3. Seen from directly in front: the hood, the mask and the brass lens, the apron, the gloves.",
+   "4. Turned toward the viewer to greet: the lens looking out of the picture, one gloved hand raised open, the hammer hanging in the other.",
+   "5. The hammer raised high over his shoulder and behind his head in both hands, ready to strike down to the right.",
+   "6. The hammer brought down to the right, its head level at y = 356 at x = 340, where the anvil's face will be; his body bent over it.",
+   "7. Talking: the hammer's head resting on the ground by his right boot, his far hand on its haft, his near hand open in a gesture.",
+   "8. His head and the hood alone, larger, at three times this scale, centred in the cell: the lens, the mask, the stitching (a detail view only, not used in the game)."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": true,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "OH1",
+  "group": "keys",
+  "who": "oldhand",
+  "file": "keeper_oldhand_model",
+  "title": "Model sheet: the Old Hand",
+  "about": "Turns your design O into the game's sheet, at the sheets' scale. Approve it before his other cards.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Reference only",
+  "attach": [
+   "O",
+   "A",
+   "G"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a model sheet of the Old Hand, one view per cell, all at the same scale with the feet on the same ground line (y = 490), centred on x = 230. Three-quarter side view facing right unless a cell says otherwise.",
+   "",
+   "1. At rest, the view of image O: leaning a little on the cane in his far hand, the bone-white near hand held out open, palm up.",
+   "2. Seen from directly behind: the hood, the layered capes, the coat's tails, the cane past his side.",
+   "3. Seen from directly in front: the beak mask and both lenses, the toggles down the coat, the open hand.",
+   "4. Turned toward the viewer to greet: the beak and lenses looking out of the picture, the head bowed a little, the open hand held out toward the viewer.",
+   "5. Studying his palm: the open hand raised close to his lenses, the beak tilted down over it.",
+   "6. Teaching: the open hand raised high, palm up, the arm straight, the beak lifted after it.",
+   "7. Talking: the open hand turned in a small gesture at chest height, the beak turned toward the viewer.",
+   "8. His head and the hood alone, larger, at three times this scale, centred in the cell: the beak, the lenses, the stitching (a detail view only, not used in the game)."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": true,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "SK1",
+  "group": "keys",
+  "who": "stoker",
+  "file": "keeper_stoker_model",
+  "title": "Model sheet: the Stoker",
+  "about": "Turns your design K into the game's sheet, at the sheets' scale. Approve it before his other cards.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Reference only",
+  "attach": [
+   "K",
+   "A",
+   "G"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: a model sheet of the Stoker, one view per cell, all at the same scale with the feet on the same ground line (y = 490), centred on x = 290. Three-quarter side view facing right unless a cell says otherwise.",
+   "",
+   "1. At rest, the view of image K: the stove on its pack frame on his back to the left, leaning on the hooked poker in his near hand.",
+   "2. Seen from directly behind: the pack frame, the stove's back, the rope lashings and the kindling bundles, his hat's brim over them.",
+   "3. Seen from directly in front: the hat's brim and the pale eyes under it, the knotted scarf, the brass ring, the frame's straps over his shoulders.",
+   "4. Turned toward the viewer to greet: a finger tipping the hat's brim up, the eyes looking out of the picture.",
+   "5. Reaching back over his far shoulder with his free hand for a stick of kindling from the bundle on the frame.",
+   "6. Holding out his open free hand toward the viewer, palm up, to take something.",
+   "7. Talking: the poker's foot on the ground, his free hand open in a gesture.",
+   "8. The stove alone, larger, at twice this scale, centred in the cell: its grille and the blue fire behind it, the brass corners, the chimney, the frame and the kindling (a detail view only, not used in the game)."
+  ],
+  "ticks": null,
+  "model": true,
+  "pilot": true,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "WS1",
+  "group": "keys",
+  "who": "props",
+  "file": "keeper_workshop_props",
+  "title": "The workshop's props: the anvil and the rest",
+  "about": "The Temperer's anvil, drawn once on its own so he can work at the one the game places, with the bar he works on and a few pieces to furnish the workshop.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at the Temperer's scale (0.35 of the drawing), on the workshop floor",
+  "attach": [
+   "T",
+   "H",
+   "G"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the workshop's props, one per 512-px cell, left to right and top to bottom in the order listed, all at the scale of the Temperer in image T drawn 300 px tall (so the anvil comes to about his hip). Each stands on the line y = 480, centred on x = 256 of its cell, side view, the same three-quarter turn as image T. Nothing crosses a cell's edge (keep 16 px clear).",
+   "",
+   "1. The anvil on its block: a heavy dark iron anvil with a horn to the right, its flat face about 150 px long and level at y = 356, on a thick block of old wood bound with iron bands. Nothing on its face.",
+   "2. The bar he works, cold: a short bar of dark iron, about 120 px long and 14 px thick, lying flat, centred on x = 256, y = 256 (it lies on the anvil in the game).",
+   "3. The same bar, hot: the same shape, its right two thirds glowing flat orange #FF8A3A shading to pale yellow #FFF0B0 at its tip, centred on x = 256, y = 256.",
+   "4. A quench tub: a squat iron-banded wooden tub of dark water, its rim at y = 380.",
+   "5. A tool rack: a short wooden stand with three hammers and a pair of tongs resting in it, about 220 px tall.",
+   "6. A grinding wheel: a round stone on an iron frame with a foot treadle, about 240 px tall.",
+   "7. A crate of scrap: an open wooden crate of bent plates, bolts and old blades, about 140 px tall.",
+   "8. A coal bin: a riveted iron bin of black coal with a small shovel standing in it, about 160 px tall."
+  ],
+  "ticks": null,
+  "model": false,
+  "pilot": false,
+  "still": true,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "TP2",
+  "group": "temperer",
+  "who": "temperer",
+  "file": "keeper_temperer_idle",
+  "title": "Temperer: idle (loops)",
+  "about": "Standing at rest between jobs: he breathes, shifts his weight and looks over the hammer. It loops for as long as nothing else plays.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 104 px tall in the game (0.35 of the drawing), the anvil beside him",
+  "attach": [
+   "T",
+   "Your approved TP1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Temperer's idle, a loop of 8 frames, 2 seconds round. The pose of model sheet cell 1, the hammer held across his front; slow breathing that lifts his belly and shoulders, a weight shift from foot to foot, the hood's lappets settling.",
+   "",
+   "1. (15) The pose of model sheet cell 1, breathed out.",
+   "2. (15) Breathing in: the belly and shoulders lift a little, the hammer's head rises with them.",
+   "3. (15) Full breath: his head turns a little to look down along the hammer's head.",
+   "4. (15) Breathing out, the weight easing onto his back foot.",
+   "5. (15) Breathed out, settled on the back foot, the apron's hem swinging back.",
+   "6. (15) Breathing in again, his head turning back level.",
+   "7. (15) The weight moving back to the middle, the hood's lappets swinging.",
+   "8. (15) Settling into frame 1."
+  ],
+  "ticks": 120,
+  "model": false,
+  "pilot": true,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "TP3",
+  "group": "temperer",
+  "who": "temperer",
+  "file": "keeper_temperer_work",
+  "title": "Temperer: at the anvil (loops)",
+  "about": "While the hero is away he works the bar on his anvil: lift, strike, turn, again. The blow lands on frame 9, where the game rings the anvil and throws the sparks.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Shown at 104 px tall in the game (0.35 of the drawing), the anvil beside him",
+  "attach": [
+   "T",
+   "Your approved TP1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Temperer hammering at his anvil, a loop of 12 frames. The anvil is not drawn: it stands to his right, and every blow lands on its face, level at y = 356 at about x = 340. Turned toward it, side-on to the right, his feet planted wide.",
+   "",
+   "1. (10) The hammer's head resting on the anvil's face (y = 356, x = 340), both hands on the haft, his body bent over it.",
+   "2. (9) Lifting: the hammer coming up off the face, his back straightening.",
+   "3. (8) The hammer at chest height, swinging up and back.",
+   "4. (8) The hammer at his shoulder, his weight moving back.",
+   "5. (8) The hammer high over his shoulder, behind his head, his body leaning back, the lens looking at the anvil.",
+   "6. (10) The top of the swing, held: the hammer at its highest (no higher than y = 24), his whole body coiled.",
+   "7. (5) The swing coming down hard, the body leaning over.",
+   "8. (3) The fastest moment: a smear of the hammer's head down to the anvil's face.",
+   "9. (6) THE BLOW: the head lands flat on the anvil's face at y = 356, x = 340; his body bent over it, his knees bent, the hood's lappets thrown forward.",
+   "10. (7) A small rebound: the hammer bounces up a hand's width, the apron swinging forward.",
+   "11. (5) He turns the work with a small twist of his wrists, the hammer's head near the face.",
+   "12. (5) Settling the head back onto the face, leading into frame 1."
+  ],
+  "ticks": 84,
+  "model": false,
+  "pilot": true,
+  "still": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "TP4",
+  "group": "temperer",
+  "who": "temperer",
+  "file": "keeper_temperer_greet",
+  "title": "Temperer: greeting (once)",
+  "about": "When the hero comes close: he looks up from his work, rests the hammer and raises a hand. Plays once, then the idle.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 104 px tall in the game (0.35 of the drawing), the anvil beside him",
+  "attach": [
+   "T",
+   "Your approved TP1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Temperer greeting the hero, 8 frames, played once. It starts on the pose of his idle's first frame and ends back on it.",
+   "",
+   "1. (6) The pose of his idle's first frame.",
+   "2. (6) His head lifts, the lens turning toward the viewer.",
+   "3. (7) He lowers the hammer, its head swinging down to the ground by his right boot.",
+   "4. (8) His near hand comes off the haft and rises, open.",
+   "5. (10) THE GREETING, held: turned toward the viewer, the lens looking out of the picture, the gloved hand raised open beside his hood, the hammer standing on its head beside him.",
+   "6. (8) A small nod, the hood dipping.",
+   "7. (7) The hand coming down to the haft.",
+   "8. (8) Lifting the hammer back across his front, into the idle's first pose."
+  ],
+  "ticks": 60,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "TP5",
+  "group": "temperer",
+  "who": "temperer",
+  "file": "keeper_temperer_talk",
+  "title": "Temperer: talking (loops)",
+  "about": "While his menu is open: he leans on the hammer and talks with his free hand. It loops until the menu closes.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 104 px tall in the game (0.35 of the drawing), the anvil beside him",
+  "attach": [
+   "T",
+   "Your approved TP1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Temperer talking, a loop of 8 frames. The pose of model sheet cell 7: the hammer's head on the ground by his right boot, his far hand on its haft, turned a little toward the viewer.",
+   "",
+   "1. (9) The pose of model sheet cell 7, his near hand open at his belly.",
+   "2. (9) The hand rising, palm up, as he makes a point.",
+   "3. (9) The hand at chest height, his head tilting.",
+   "4. (9) The hand turning over, palm down, a short chop.",
+   "5. (9) The hand coming back toward his chest, his head nodding.",
+   "6. (9) A shrug: his shoulders up, the hand open to the side.",
+   "7. (9) The shoulders down, the hood settling.",
+   "8. (9) The hand lowering into frame 1."
+  ],
+  "ticks": 72,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "TP6",
+  "group": "temperer",
+  "who": "temperer",
+  "file": "keeper_temperer_temper",
+  "title": "Temperer: the tempering blow (once)",
+  "about": "When he works on the hero's arms: one great two-handed blow on the anvil, then he lifts the work to the light to look it over. The blow lands on frame 7.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Shown at 104 px tall in the game (0.35 of the drawing), the anvil beside him",
+  "attach": [
+   "T",
+   "Your approved TP1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Temperer's tempering blow, 12 frames, played once. The anvil is not drawn: its face is level at y = 356 at about x = 340, to his right. It starts and ends on the pose of his idle's first frame.",
+   "",
+   "1. (8) The pose of his idle's first frame.",
+   "2. (8) He turns to the anvil, the hammer coming up in both hands.",
+   "3. (10) The hammer rising higher than in his work, over his head.",
+   "4. (12) The hammer high over his head and behind it, his back arched, up on his toes.",
+   "5. (14) THE TOP, held: the biggest pose on the sheet, the hammer as high as it goes (no higher than y = 24), his whole round body stretched up.",
+   "6. (4) The fastest moment: a smear of the hammer's head down to the anvil.",
+   "7. (3) THE BLOW: the head lands on the anvil's face at y = 356, x = 340; his body bent over it, his knees deep, his weight driven down.",
+   "8. (8) Holding the blow, the hood's lappets and the apron thrown forward.",
+   "9. (10) He lets the hammer rest, his near hand lifting the work off the anvil.",
+   "10. (10) He holds the work up before his lens to look it over, his head tilted.",
+   "11. (9) A slow, satisfied nod.",
+   "12. (8) Back to the pose of his idle's first frame."
+  ],
+  "ticks": 104,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "OH2",
+  "group": "oldhand",
+  "who": "oldhand",
+  "file": "keeper_oldhand_idle",
+  "title": "Old Hand: idle (loops)",
+  "about": "Leaning on his cane, the open hand held out: he breathes, the beak turns slowly, the capes stir.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 120 px tall in the game (0.27 of the drawing)",
+  "attach": [
+   "O",
+   "Your approved OH1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Old Hand's idle, a loop of 8 frames, 2 seconds round. The pose of model sheet cell 1; slow breathing, the open hand rising and falling a little with it, the beak turning slowly, the capes and the coat's tails stirring.",
+   "",
+   "1. (15) The pose of model sheet cell 1, breathed out.",
+   "2. (15) Breathing in: the shoulders and capes lift a little, the open hand rises.",
+   "3. (15) Full breath: the beak turns a little toward the open hand.",
+   "4. (15) Breathing out, leaning more on the cane.",
+   "5. (15) Breathed out, the open hand lowest, the capes settling.",
+   "6. (15) Breathing in again, the beak turning back level.",
+   "7. (15) The beak lifting a little, looking ahead.",
+   "8. (15) Settling into frame 1."
+  ],
+  "ticks": 120,
+  "model": false,
+  "pilot": true,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "OH3",
+  "group": "oldhand",
+  "who": "oldhand",
+  "file": "keeper_oldhand_work",
+  "title": "Old Hand: studying his palm (loops)",
+  "about": "While the hero is away he studies something in his open palm, turning it to the light. The game floats a small cyan light in his palm.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Shown at 120 px tall in the game (0.27 of the drawing)",
+  "attach": [
+   "O",
+   "Your approved OH1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Old Hand studying his palm, a loop of 12 frames, 2 seconds round. Draw nothing in the palm: the game adds a small light there.",
+   "",
+   "1. (10) The pose of model sheet cell 1.",
+   "2. (10) The open hand starting to rise toward his face.",
+   "3. (10) The hand at chest height, the beak dipping to meet it.",
+   "4. (10) The pose of model sheet cell 5: the palm close before his lenses, the beak tilted over it.",
+   "5. (10) He tilts his head the other way, studying it.",
+   "6. (10) He turns the palm a little toward himself.",
+   "7. (10) Leaning closer, the lenses almost touching the fingertips.",
+   "8. (10) Drawing back a little, the head tilting, considering.",
+   "9. (10) A slow nod, as if he has understood something.",
+   "10. (10) The hand starting to lower, still open.",
+   "11. (10) The hand at chest height, the beak lifting.",
+   "12. (10) Settling into frame 1."
+  ],
+  "ticks": 120,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "OH4",
+  "group": "oldhand",
+  "who": "oldhand",
+  "file": "keeper_oldhand_greet",
+  "title": "Old Hand: greeting (once)",
+  "about": "When the hero comes close: he turns his beak toward him, bows his head and holds out his open hand. Plays once, then the idle.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 120 px tall in the game (0.27 of the drawing)",
+  "attach": [
+   "O",
+   "Your approved OH1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Old Hand greeting the hero, 8 frames, played once. It starts on the pose of his idle's first frame and ends back on it.",
+   "",
+   "1. (6) The pose of his idle's first frame.",
+   "2. (6) The beak turning toward the viewer, the lenses catching up after it.",
+   "3. (7) His back straightening a little on the cane.",
+   "4. (8) The open hand reaching forward.",
+   "5. (10) THE GREETING, held: the pose of model sheet cell 4, the beak and lenses looking out of the picture, the head bowed, the open hand held out toward the viewer.",
+   "6. (8) Rising from the bow, the capes settling forward.",
+   "7. (7) The hand drawing back.",
+   "8. (8) Into the pose of his idle's first frame."
+  ],
+  "ticks": 60,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "OH5",
+  "group": "oldhand",
+  "who": "oldhand",
+  "file": "keeper_oldhand_talk",
+  "title": "Old Hand: talking (loops)",
+  "about": "While his menu is open: he talks slowly, the beak bobbing, the open hand turning in small gestures.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 120 px tall in the game (0.27 of the drawing)",
+  "attach": [
+   "O",
+   "Your approved OH1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Old Hand talking, a loop of 8 frames. The pose of model sheet cell 7: turned a little toward the viewer, the cane hand still.",
+   "",
+   "1. (9) The pose of model sheet cell 7.",
+   "2. (9) The open hand turning palm up, the beak dipping.",
+   "3. (9) The hand lifting, the beak rising with it.",
+   "4. (9) The hand turning in a small circle, palm out.",
+   "5. (9) The beak tilting, the fingers curling a little.",
+   "6. (9) The hand opening again, palm up, a small offering.",
+   "7. (9) A slow nod, the beak dipping.",
+   "8. (9) Settling into frame 1."
+  ],
+  "ticks": 72,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "OH6",
+  "group": "oldhand",
+  "who": "oldhand",
+  "file": "keeper_oldhand_teach",
+  "title": "Old Hand: passing on a knack (once)",
+  "about": "When the hero learns a knack: he raises his open hand high, then sweeps it forward to the hero. The game sends the cyan light from his palm on frame 6.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 120 px tall in the game (0.27 of the drawing)",
+  "attach": [
+   "O",
+   "Your approved OH1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Old Hand passing on a knack, 8 frames, played once. Draw nothing in the palm: the game adds the light. It starts and ends on the pose of his idle's first frame.",
+   "",
+   "1. (8) The pose of his idle's first frame.",
+   "2. (8) The open hand starting to rise, the beak lifting after it.",
+   "3. (10) The hand rising past his shoulder.",
+   "4. (12) THE OFFER, held: the pose of model sheet cell 6, the open hand raised high, palm up, the arm straight, the beak lifted toward it, the capes thrown back.",
+   "5. (6) The hand sweeping forward and down toward the viewer, the body leaning after it.",
+   "6. (6) THE GIFT: the open hand held out toward the viewer at chest height, fingers spread, the beak pointing the same way.",
+   "7. (8) He straightens, the capes swinging forward and settling.",
+   "8. (10) Into the pose of his idle's first frame."
+  ],
+  "ticks": 68,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "SK2",
+  "group": "stoker",
+  "who": "stoker",
+  "file": "keeper_stoker_idle",
+  "title": "Stoker: idle (loops)",
+  "about": "Leaning on his poker under the stove's weight: he breathes, sways a little, the hat's brim bobs.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 110 px tall to the chimney in the game (0.27 of the drawing)",
+  "attach": [
+   "K",
+   "Your approved SK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Stoker's idle, a loop of 8 frames, 2 seconds round. The pose of model sheet cell 1; slow breathing, a gentle sway under the stove's weight, the hat's brim bobbing, the scarf's ends and the kindling stirring.",
+   "",
+   "1. (15) The pose of model sheet cell 1, breathed out.",
+   "2. (15) Breathing in: the shoulders lift, the stove rising with them.",
+   "3. (15) Full breath: swaying a little forward onto the poker.",
+   "4. (15) Breathing out, the hat's brim dipping.",
+   "5. (15) Breathed out, swaying a little back, the kindling bundles jostling.",
+   "6. (15) Breathing in again, the brim lifting.",
+   "7. (15) Swaying back to the middle, the scarf's ends swinging.",
+   "8. (15) Settling into frame 1."
+  ],
+  "ticks": 120,
+  "model": false,
+  "pilot": true,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "SK3",
+  "group": "stoker",
+  "who": "stoker",
+  "file": "keeper_stoker_work",
+  "title": "Stoker: feeding the stove (loops)",
+  "about": "While the hero is away he feeds the stove on his back: a stick of kindling from the bundle, in at the grate. The game flares the fire on frame 9.",
+  "canvas": "2048×1536 px, 4 columns × 3 rows of 512-px cells. If SOL cannot make that size, make frames 1–8 on a 2048×1024 sheet and 9–12 on a second, saved with _a and _b",
+  "game": "Shown at 110 px tall to the chimney in the game (0.27 of the drawing)",
+  "attach": [
+   "K",
+   "Your approved SK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Stoker feeding the stove on his back, a loop of 12 frames. Draw the fire as in his design in every frame: the game makes it flare.",
+   "",
+   "1. (10) The pose of model sheet cell 1.",
+   "2. (8) His free hand letting go and reaching back toward the bundle on the frame.",
+   "3. (8) The pose of model sheet cell 5: reaching back over his far shoulder to the kindling.",
+   "4. (8) Pulling a stick of kindling from the bundle.",
+   "5. (8) Bringing the stick round over his shoulder, his head turning to look back at the stove.",
+   "6. (10) Hooking the poker on the stove's little grate door and pulling it open.",
+   "7. (8) Pushing the stick in at the open door.",
+   "8. (8) The stick going in, his hand at the door.",
+   "9. (8) Swinging the door shut with the poker, his head still turned to the stove.",
+   "10. (10) Turning back to the front, patting his hands together.",
+   "11. (10) His hand returning to the poker, the stove settling on his back.",
+   "12. (12) Settling into frame 1."
+  ],
+  "ticks": 108,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 3
+ },
+ {
+  "id": "SK4",
+  "group": "stoker",
+  "who": "stoker",
+  "file": "keeper_stoker_greet",
+  "title": "Stoker: greeting (once)",
+  "about": "When the hero comes close: he looks up from under his brim and tips his hat. Plays once, then the idle.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 110 px tall to the chimney in the game (0.27 of the drawing)",
+  "attach": [
+   "K",
+   "Your approved SK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Stoker greeting the hero, 8 frames, played once. It starts on the pose of his idle's first frame and ends back on it.",
+   "",
+   "1. (6) The pose of his idle's first frame.",
+   "2. (6) His head lifting, the brim rising, the eyes showing under it.",
+   "3. (7) Turning toward the viewer, his free hand rising.",
+   "4. (8) His finger reaching the hat's brim.",
+   "5. (10) THE GREETING, held: the pose of model sheet cell 4, the brim tipped up with one finger, the eyes looking out of the picture.",
+   "6. (8) A small nod, the brim coming down.",
+   "7. (7) The hand lowering to the poker.",
+   "8. (8) Into the pose of his idle's first frame."
+  ],
+  "ticks": 60,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "SK5",
+  "group": "stoker",
+  "who": "stoker",
+  "file": "keeper_stoker_talk",
+  "title": "Stoker: talking (loops)",
+  "about": "While his menu is open: he talks with his free hand, nodding, the poker tapping the floor.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 110 px tall to the chimney in the game (0.27 of the drawing)",
+  "attach": [
+   "K",
+   "Your approved SK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Stoker talking, a loop of 8 frames. The pose of model sheet cell 7, turned a little toward the viewer.",
+   "",
+   "1. (9) The pose of model sheet cell 7.",
+   "2. (9) The free hand rising, palm up.",
+   "3. (9) A nod, the brim dipping.",
+   "4. (9) The poker lifting a little off the floor.",
+   "5. (9) The poker tapping down, the kindling jostling.",
+   "6. (9) The free hand waving toward the stove behind him.",
+   "7. (9) The hand coming back, the brim lifting.",
+   "8. (9) Settling into frame 1."
+  ],
+  "ticks": 72,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ },
+ {
+  "id": "SK6",
+  "group": "stoker",
+  "who": "stoker",
+  "file": "keeper_stoker_take",
+  "title": "Stoker: taking the kindling (once)",
+  "about": "When the hero hands over his kindling: the Stoker holds out his hand, takes it, and feeds it straight into the stove. The game flares the fire on frame 7.",
+  "canvas": "2048×1024 px, 4 columns × 2 rows of 512-px cells",
+  "game": "Shown at 110 px tall to the chimney in the game (0.27 of the drawing)",
+  "attach": [
+   "K",
+   "Your approved SK1"
+  ],
+  "outline": "4 px at this canvas size",
+  "text": [
+   "TASK: the Stoker taking the hero's kindling, 8 frames, played once. Draw nothing in his hand: the game adds the kindling's light. It starts and ends on the pose of his idle's first frame.",
+   "",
+   "1. (8) The pose of his idle's first frame.",
+   "2. (8) His free hand coming forward.",
+   "3. (10) THE TAKE, held: the pose of model sheet cell 6, the open hand held out toward the viewer, palm up.",
+   "4. (8) The hand closing, his head nodding.",
+   "5. (8) Swinging the closed hand back over his far shoulder toward the stove.",
+   "6. (8) His hand at the stove's grate, his head turned to it.",
+   "7. (10) The hand opening at the grate, letting it go in.",
+   "8. (10) Turning back to the front with a pleased nod, into the pose of his idle's first frame."
+  ],
+  "ticks": 70,
+  "model": false,
+  "pilot": false,
+  "still": false,
+  "cell": 512,
+  "rows": 2
+ }
+];
+  var FIXES = [
+ [
+  "It came out as pixel art or soft painting",
+  "This came out in the wrong style. Redraw every frame in a hand-inked, cel-shaded style: bold, even dark outlines, flat colour fills with one hard-edged shadow tone, wear as a few flat patches, no soft gradients, airbrushing or painted grime, no pixel grid, no blocky pixels, no dithering. Keep the poses, the canvas and the frame count."
+ ],
+ [
+  "He changed from his design",
+  "He must match his attached design exactly in every cell: the same shapes, proportions, colours and details, only the pose changes. Redraw the frames that drift from it. Keep the poses and the canvas."
+ ],
+ [
+  "It is the wrong size",
+  "Redraw him at the size the character text gives (his height in px at this cell size), the same in every cell, his feet on the ground line the sheet rules give. Keep the poses and the canvas."
+ ],
+ [
+  "It is not fluid: frames jump",
+  "These frames jump. Keep every key pose, and redraw the frames between them so each one sits halfway between its neighbours: no part of him moves more than about a quarter of his height from one frame to the next, except the hammer's one smear. Bunch the frames up where each motion starts and stops. Keep the canvas and the frame count."
+ ],
+ [
+  "The gesture does not read",
+  "He is shown only about 110 px tall, so the key pose must be big: open the arm wider, turn the head further, and make the held frame read even if filled solid black. Keep the timing, the canvas and the frame count."
+ ],
+ [
+  "Some drawings are copies",
+  "Some frames are copies of others. Every frame must be a new drawing: in a held pose, change something small in each one (a breath, the cloth, the hood, the scarf). Keep the poses and the canvas."
+ ],
+ [
+  "The cloth is stiff",
+  "His loose parts move with his body like rigid shapes. Redraw the hood, capes, coat, apron, scarf and kindling so they lag one or two frames behind every move and swing past when it stops. Keep his body's poses and the canvas."
+ ],
+ [
+  "It drifts around the cells",
+  "Keep the poses, but put him back on the point the sheet rules give in every frame: his soles on the ground line, his body on its x. The game does not move him; the drawing must not."
+ ],
+ [
+  "The Temperer's anvil is drawn in",
+  "Remove the anvil from every frame: it is a prop of its own. Keep everything else, with the hammer's blows landing exactly where its face was, level at y = 356 at about x = 340."
+ ],
+ [
+  "The loop or the one-shot does not join",
+  "A loop's last frame must lead straight back into its first, and a one-shot must start and end on the pose of his idle's first frame. Redraw the first and last frames so they join. Keep the rest."
+ ],
+ [
+  "Glow or effects are painted in",
+  "Remove every glow, spark, trail, speed line and effect from the frames, and anything painted in the Old Hand's palm or the Stoker's hand. Paint the lenses, eyes and fire as flat colour. Keep the hammer's smear on its frame only. The game adds the light."
+ ],
+ [
+  "It came back on white or a checkerboard",
+  "Remove the background completely. If you cannot make it transparent, use one flat pure blue #0000FF background instead."
+ ]
+];
+  // the shared rules, worded for whoever the book draws
+  var T = {
+ "store": "emberwake-keeper-motion-book",
+ "rules": [
+  "STYLE AND TECHNICAL RULES (they apply to everything in this request)",
+  "Project: \"Emberwake\", an original 2D side-view roguelite action-platformer for the browser, set in a derelict deep-space station: rusted decks and dark teal-green service corridors, lit by embers and ghost-light. Its hero is a sturdy black cat in a wine-red robe (attached image A). Between the levels he rests at a workshop kept by three station people; these images become the game's animation frames of one of them, so the technical rules matter as much as the look.",
+  "",
+  "Look",
+  "- A clean, hand-inked, cel-shaded 2D illustration matching the attached design in every shape, colour and detail: bold, even dark outlines, flat colour fills with one hard-edged shadow tone per colour and at most a small highlight, simple shapes that read at a small size. Wear is a few flat, hard-edged patches, never painted texture or grime. No soft gradients or airbrushing. NOT pixel art: no pixel grid, no blocky pixels, no dithering.",
+  "- A dark outline #0E0D12 round the whole figure and its main shapes, one even weight: {outline}.",
+  "- View: an orthographic camera, like a 2D platformer: no perspective, no camera tilt, no floor plane. He faces right in a three-quarter side view, as in his design, turned a little toward the viewer so both arms and both legs read. Keep that same turn in every frame unless a frame says otherwise.",
+  "- Even, neutral light from the front. No cast shadows, no ground shadows, no rim light, no glow, no bloom: the game adds all light.",
+  "",
+  "Canvas",
+  "- Exact canvas: {canvas}.",
+  "- Background: fully transparent (alpha) PNG. Never paint a checkerboard, paper texture, white, a dark backdrop or a scene behind it. If transparency is impossible, use one flat pure blue #0000FF background with no gradient, noise, shadow or glow.",
+  "- No grid lines, frames, borders, labels, numbers, captions, swatches, logos, signatures or watermarks. No text of any kind.",
+  "- No other characters, creatures or scenery."
+ ],
+ "motion": [
+  "THE MOTION STANDARD: FLUID, CALM AND EASY TO READ (stiff sheets are rejected)",
+  "- These frames play in order at 60 frames per second. The number before each frame is how many ticks (sixtieths of a second) it shows for.",
+  "- Every frame is a new drawing: no two frames on the sheet are copies, even in a held pose. In a hold something still moves: a breath, the cloth, a strap, the hood, the beak, the scarf.",
+  "- In-betweens: each frame sits between its neighbours. No part of him jumps more than about a quarter of his height from one frame to the next, except the hammer's head at the fastest moment of a blow, drawn as one deliberate painted smear.",
+  "- Ease in and out: frames bunch up where a motion starts and stops and spread out in its middle.",
+  "- Overlap and follow-through: the loose parts (hoods, capes, coats, the apron, the scarf, the kindling) lag one or two frames behind the body and overshoot when it stops.",
+  "- Weight: each keeper has his own weight, as his character text says. Squash a little when weight lands, keeping the volume the same.",
+  "- Arcs: heads, hands and tool tips travel on curves, never in straight lines.",
+  "- GESTURES READ: he is shown only about 110 px tall, so every gesture is big and clear. The key pose of each move is its biggest, clearest silhouette, held for the ticks the frames give.",
+  "- Loops: the last frame of a loop leads back into the first without a hitch. A one-shot starts and ends on the pose of his idle's first frame, so the game can join it to the idle."
+ ],
+ "styleLock": [
+  "MATCH HIS DESIGN",
+  "- The attached design is canon for his shapes, proportions, colours and details. When his approved model sheet is attached, match that exactly.",
+  "- Draw him by hand in the inked, cel-shaded style. Do not build him from vector shapes or repeated copies of one part, never add soft painted shading or grime, and never turn him into pixel art."
+ ],
+ "fxLock": [],
+ "sheet": [
+  "SHEET RULES",
+  "- Cells are {cell}×{cell} px: 4 columns × {rows} rows. One frame per cell, left to right, top to bottom, in the order listed.",
+  "- One fixed camera, the same scale in every cell. He faces RIGHT in every cell unless a frame says otherwise.",
+  "- {place}. He does not travel across the cell: the game moves nothing, and his feet stay put.",
+  "- Nothing crosses a cell edge; keep {clear} px clear."
+ ]
+};
+
+  var state = { rules: true, done: {} };
+  try {
+    var saved = JSON.parse(localStorage.getItem(T.store) || "{}");
+    if (typeof saved.rules === "boolean") state.rules = saved.rules;
+    if (saved.done && typeof saved.done === "object") state.done = saved.done;
+  } catch (e) { /* storage unavailable: defaults */ }
+  function save() {
+    try { localStorage.setItem(T.store, JSON.stringify(state)); } catch (e) { /* not saved */ }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shared text, added to each prompt when it is copied
+  // ---------------------------------------------------------------------------
+  function fill(lines, values) {
+    return lines.map(function (l) { return l.replace(/\{(\w+)\}/g, function (m, k) { return k in values ? values[k] : m; }); }).join("\n");
+  }
+  function rules(outline, canvas) { return fill(T.rules, { outline: outline, canvas: canvas }); }
+
+  var MOTION = T.motion.join("\n");
+
+  var STYLE_LOCK = T.styleLock.join("\n");
+
+  var FX_LOCK = T.fxLock.join("\n");
+
+  function animRules(card) {
+    return fill(T.sheet, { cell: card.cell, rows: card.rows, place: WHO[card.who].place, clear: card.cell >= 1024 ? 32 : 16 });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  function shared(card) {
+    var parts = [rules(card.outline, card.canvas)];
+    var who = WHO[card.who];
+    if (who && who.text.length) parts.push(who.text.join("\n"));
+    if (card.who !== "fx" && card.who !== "weapon" && !card.model && !card.still) {
+      parts.push(MOTION);
+      parts.push(animRules(card));
+    }
+    if (card.who === "fx") parts.push(FX_LOCK);
+    else if (card.who !== "weapon") parts.push(STYLE_LOCK);
+    return parts.join("\n\n");
+  }
+  function attachLine(card) {
+    var list = card.attach.map(function (a) {
+      if (NAMES[a]) return NAMES[a];
+      var id = a.replace(/^Your approved /, "");
+      var c = CARDS.filter(function (x) { return x.id === id; })[0];
+      return "your approved sheet " + id + (c ? " (" + c.title + ")" : "");
+    });
+    return "\n\nATTACHED: " + list.join("; ") + ".";
+  }
+  function body(card) {
+    return card.text.join("\n") + attachLine(card);
+  }
+  function fullPrompt(card) {
+    return state.rules ? shared(card) + "\n\n" + body(card) : body(card);
+  }
+
+  function copyText(text, button) {
+    function ok() {
+      var label = button.textContent;
+      button.textContent = "Copied";
+      button.classList.add("copied");
+      setTimeout(function () { button.textContent = label; button.classList.remove("copied"); }, 1400);
+    }
+    function fallback() {
+      var area = el("textarea", { readonly: "readonly", "aria-hidden": "true" });
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { if (document.execCommand("copy")) ok(); } catch (e) { /* select by hand */ }
+      document.body.removeChild(area);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+    else fallback();
+  }
+
+  function progress() {
+    var n = CARDS.filter(function (c) { return state.done[c.id]; }).length;
+    document.getElementById("progress").textContent = n + " of " + CARDS.length + " done";
+  }
+
+  function thumb(letter) {
+    var item = PACK.filter(function (p) { return p[0] === letter; })[0];
+    if (!item) return el("span", { class: "thumb", style: "grid-template-columns:1fr;padding-left:10px", text: letter.replace(/^Your approved /, "Approved ") });
+    return el("a", { class: "thumb", href: "#pack" }, [
+      el("img", { src: item[1], alt: "", loading: "lazy" }),
+      el("span", {}, [el("b", { text: item[0] + " " }), document.createTextNode(item[2])])
+    ]);
+  }
+
+  function renderCard(card) {
+    var check = el("input", { type: "checkbox", id: "done-" + card.id });
+    check.checked = !!state.done[card.id];
+    var head = el("div", { class: "card-head" }, [
+      el("span", { class: "tag", text: card.id + (card.pilot ? " · make first" : "") }),
+      el("h3", { text: card.title }),
+      el("label", { class: "done", for: "done-" + card.id }, [check, document.createTextNode("Done")])
+    ]);
+    var node = el("article", { class: "card" + (check.checked ? " is-done" : ""), id: card.id }, [head, el("p", { class: "about", text: card.about })]);
+    check.addEventListener("change", function () {
+      if (check.checked) state.done[card.id] = true; else delete state.done[card.id];
+      node.classList.toggle("is-done", check.checked);
+      save();
+      progress();
+    });
+    node.appendChild(el("dl", { class: "spec" }, [
+      el("dt", { text: "Save as" }), el("dd", {}, [el("code", { text: card.file + ".png" })]),
+      el("dt", { text: "SOL canvas" }), el("dd", { text: card.canvas }),
+      el("dt", { text: "In game" }), el("dd", { text: card.game })
+    ]));
+    node.appendChild(el("div", { class: "thumbs" }, card.attach.map(thumb)));
+    var pre = el("pre", { text: body(card) });
+    var button = el("button", { class: "copy", type: "button", text: "Copy", "aria-label": "Copy the prompt for " + card.id });
+    button.addEventListener("click", function () { copyText(fullPrompt(card), button); });
+    var prompt = el("div", { class: "prompt" }, [el("div", { class: "prompt-bar" }, [el("strong", { text: "Prompt" }), el("span", { text: "The shared rules are added when you copy" }), button]), pre]);
+    node.appendChild(prompt);
+    return node;
+  }
+
+  CARDS.forEach(function (card) { document.getElementById("cards-" + card.group).appendChild(renderCard(card)); });
+
+  PACK.forEach(function (p) {
+    document.getElementById("pack-list").appendChild(el("div", { class: "ref" }, [
+      el("img", { src: p[1], alt: p[2], loading: "lazy" }),
+      el("div", {}, [el("strong", { text: p[0] + ". " + p[2] }), el("span", { text: p[3] }), el("span", {}, [el("code", { text: p[1] })])])
+    ]));
+  });
+
+  FIXES.forEach(function (f) {
+    var button = el("button", { class: "copy", type: "button", text: "Copy" });
+    button.addEventListener("click", function () { copyText(f[1], button); });
+    document.getElementById("fix-list").appendChild(el("div", { class: "prompt" }, [
+      el("div", { class: "prompt-bar" }, [el("strong", { text: f[0] }), button]),
+      el("pre", { text: f[1] })
+    ]));
+  });
+
+  var rulesBox = document.getElementById("include-rules");
+  rulesBox.checked = state.rules;
+  rulesBox.addEventListener("change", function () { state.rules = rulesBox.checked; save(); });
+  progress();
+})();
+</script>
+</body>
+</html>
