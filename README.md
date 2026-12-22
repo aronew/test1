@@ -310,6 +310,7 @@ at the rest stop after that level, `?depth=2&boss=1` at the first boss and `?dep
 | `public/assets/par` | Relay Zero open-deck parallax: one far layer, and a mid and near layer for each of two scenes | the far station, at the kit's scroll factors (0.13, 0.34, 0.61) |
 | `public/assets/dist` | Relay Zero districts and openings: four more wall bases, the gantry lattice, open-bay frames in three sizes with masks, a 9-slice recess frame | one wall per room; gantry rooms; open bays; machinery recesses |
 | `public/assets/exp` | Relay Zero transfer deck expansion, painted edition, with the layered catwalk: catwalk and ladder pieces, lamps, wall fittings, breakables with burst frames, locker, plinth, basin, relay pylon, pressure gate, breakable bulkhead, spikes, the open hatch, three more parallax scenes, an amber far layer and a foreground layer | everything the hero walks on, breaks or uses; five far-station scenes in all; the amber far layer behind the Ash Pit; silhouettes in front of the hero on open decks |
+| `public/assets/props/waystone` | Waystone pads: one for the station, one for the Vermilion Ward, one for the wilds (heath, hollows, fen), each asleep and lit; 512 x 256, 128 px a cell, floor line at 232 | the waystones (`src/game/waypad.ts`) |
 
 `src/render/kit.ts` is the index of all five. The kits are drawn for a 12 x 7 cell camera; the game shows about
 27 x 15.5 cells, so the parallax layers are scaled up to fill the view.

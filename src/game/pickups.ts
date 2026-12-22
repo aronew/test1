@@ -302,8 +302,8 @@ export class Pickups {
         // the pylon's slot light is a white overlay on the same canvas, tinted and added over it
         let t: Thing;
         if (WAYPAD.on) {
-          // the dais in the floor (game/waypad.ts)
-          const pad = new Waypad(scene, x, y);
+          // the painted dais in the floor (game/waypad.ts)
+          const pad = new Waypad(scene, x, y, look);
           t = this.thing('tele', x, y, pad.imgs);
           this.pads.set(t, pad);
         } else {
