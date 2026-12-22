@@ -129,8 +129,8 @@ export class GameScene extends Phaser.Scene {
         setFoeArt(!foeArtOn());
         this.w.hud.toast(foeArtOn() ? 'Drawn enemies (G for the old ones)' : 'The old enemies (G for the drawn ones)', 2);
       }
-      // on the title, 1 to 5 start the run in that district (for trying one without playing through the others)
-      if (this.mode === 'title' && START_PICK.on && /^(Digit|Numpad)[1-9]$/.test(e.code) && !e.repeat) {
+      // on the title or the pause menu, 1 to 5 start a run in that district (for trying one without playing through the others)
+      if ((this.mode === 'title' || this.mode === 'paused') && START_PICK.on && /^(Digit|Numpad)[1-9]$/.test(e.code) && !e.repeat) {
         const d = +e.code.slice(-1) - 1;
         if (d < BIOMES.length) this.pickDepth = d;
       }
@@ -353,7 +353,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private refreshPause() {
-    if (this.mode === 'paused') this.w.hud.pause(true, !!this.post?.painterly, !!this.post?.bloomOn, this.w.sfx.muted, this.wipeArmed > 0 && this.clock - this.wipeArmed < 4 ? 1 : 0, this.seed);
+    if (this.mode === 'paused') this.w.hud.pause(true, !!this.post?.painterly, !!this.post?.bloomOn, this.w.sfx.muted, this.wipeArmed > 0 && this.clock - this.wipeArmed < 4 ? 1 : 0, this.seed, START_PICK.on ? BIOMES.map(b => b.name) : []);
   }
 
   // ---- camera ----------------------------------------------------------------------------------------------------------------
@@ -440,6 +440,7 @@ export class GameScene extends Phaser.Scene {
     } else if (this.mode === 'paused') {
       if (inp.hit('pause')) { this.mode = 'play'; w.hud.pause(false, false, false, false); }
       else if (inp.hit('restart')) { w.hud.pause(false, false, false, false); this.restart(); return; }
+      else if (this.pickDepth !== null) { w.hud.pause(false, false, false, false); inp.endStep(); this.startAt(this.pickDepth); return; }
       inp.endStep();
     } else if (this.mode === 'warp') {
       const m = this.minimap!;
