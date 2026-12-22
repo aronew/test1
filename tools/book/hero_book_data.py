@@ -91,6 +91,7 @@ WHO = {
             _NEVER,
         ],
     },
+    "gunner": None,
     "weapon": {
         "place": "",
         "text": [
@@ -101,6 +102,12 @@ WHO = {
     },
     "fx": {"place": "", "text": []},
 }
+
+WHO["gunner"] = {
+    "place": "The point between his feet when standing is at x = 190, y = 430 in every cell (left of centre, so the long gun fits in front of him), and his soles rest on that line; his body stays centred on x = 190. Running shows as the legs and body moving in place, never as the body travelling across the cell. In the air keep the same place as if the ground were still there",
+    "text": WHO["armed"]["text"],
+}
+
 
 def card(id, group, who, file, title, about, canvas, attach, text, ticks=None, game=GAME, model=False, pilot=False):
     return {"id": id, "group": group, "who": who, "file": file, "title": title, "about": about,
@@ -716,21 +723,21 @@ CARDS += [
 ]
 
 # ---- The off-hand, the whole of him ------------------------------------------------------------
-GUNARM = "He holds the Emberlock (attached W4, 120 px long, always that size) in his FAR paw only, like a duelist: the far arm locked straight out from the shoulder along the aim, the gun a whole arm's length in front of his chest, the near paw clenched at his side or on his hip"
+GUNARM = "He holds the Emberlock (attached W4: the HUGE, oversized hand cannon, 180 px long, nearly as long as he is tall, always exactly that size, never shrunk to fit) in his FAR paw only: the far arm locked straight out from the shoulder along the aim, the gun's grip at the end of the arm and its barrels reaching far out beyond, the near paw clenched at his side. Its weight shows: his shoulders set, his stance braced, but the aim never wavers"
 CARDS += [
-    card("H29", "armed", "armed", "cat_gun_stand", "Gun, standing: the shot, level, up and down",
-         "The whole of him, feet planted, firing the rebuilt Emberlock: a heavy kick that rocks his whole body, then the shot aimed 45 degrees up and down (the game uses the nearest of the three). Replaces H26 when he stands.",
+    card("H29", "armed", "gunner", "cat_gun_stand", "Gun, standing: the shot, level, up and down",
+         "The whole of him, feet planted, firing the oversized Emberlock: a huge kick that rocks his whole body back, then the shot aimed 45 degrees up and down (the game uses the nearest of the three). Between shots it rests on his shoulder. Replaces H26 when he stands.",
          SIXTEEN, [H1, H2, "A", "Your approved W4"], frames(
              "TASK: the Cat firing his gun standing, three-quarter side view facing right, the whole of him. " + GUNARM + ". The gun is heavy and the shot is violent: the kick throws the gun up, rocks his shoulders and head back, and pushes his weight onto the back foot for a moment, the robe and tail jolting; then he brings it back down with control. His feet stay planted. Frames 1 to 8: the level shot. Frames 9 to 12: aimed 45 degrees up. Frames 13 to 16: aimed 45 degrees down.",
              [
-                 (2, "Level: the gun swinging up from his side, the shoulders turning side-on, the stance widening."),
+                 (2, "Level: the gun swinging down off his shoulder (where it rests, barrels up behind him) into the aim, the shoulders turning side-on, the stance widening."),
                  (1, "Level: aimed: the arm locked straight out at shoulder height, the gun at its end, chin down along the arm, eyes narrowed."),
-                 (2, "Level: the shot: the gun kicking up hard (the barrels 30 degrees up), the shoulder and head thrown back, the weight onto the back foot, the robe jolting (stretch)."),
+                 (2, "Level: the shot: the huge gun kicking up hard (the barrels 40 degrees up), his whole body rocked back, the near foot sliding, the head thrown back, the robe and tail jolting (stretch)."),
                  (3, "Level: the recoil at its peak, the elbow only a little bent, the tail flicking."),
                  (3, "Level: the arm coming back down, the weight returning forward."),
                  (4, "Level: aimed level again, steady, the robe settling."),
-                 (4, "Level: lowering the arm half way."),
-                 (5, "Level: the gun hanging at his side, its weight pulling the arm straight."),
+                 (4, "Level: swinging the gun back up toward his shoulder."),
+                 (5, "Level: the gun resting back on his shoulder, the barrels pointing up behind him, a cocky, settled stance."),
                  (2, "Up: aimed 45 degrees up, the arm locked along the aim, the head tipped up."),
                  (3, "Up: the shot, the gun kicking back and up, the shoulders rocking back."),
                  (3, "Up: the recoil, the weight on the back foot."),
@@ -740,18 +747,18 @@ CARDS += [
                  (3, "Down: the recoil."),
                  (4, "Down: back on aim."),
              ]), ticks=48, pilot=True),
-    card("H30", "armed", "armed", "cat_gun_run", "Gun, running: aimed level (loop)",
+    card("H30", "armed", "gunner", "cat_gun_run", "Gun, running: aimed level (loop)",
          "Run-and-gun: his sprint from H6, legs traced frame for frame, with the gun held out level and steady at arm's length while everything else pumps. The game adds the shot's flash and jolts his whole body for the kick.",
          SIXTEEN, [H1, H2, "A", "Your approved W4", "Your approved H6"], frames(
              "TASK: the Cat running with his gun aimed straight ahead, a seamless loop of two strides, three-quarter side view facing right, the whole of him. His legs, feet, hips, robe hem and tail in each frame are exactly the attached run sheet H6's frame of the same number. " + GUNARM + ", held LEVEL and dead steady through the whole loop: the gun stays at the same height and angle while his body bobs under it, the shoulder absorbing the bounce. The near arm pumps as in H6. The torso leans forward a little less than in H6, the head steady and looking down the barrel.",
              [(2, "H6 frame %d's legs; the gun level and steady." % i) for i in range(1, 17)]), ticks=32, pilot=True),
-    card("H31", "armed", "armed", "cat_gun_run_up_down", "Gun, running: aimed up and down (loops)",
+    card("H31", "armed", "gunner", "cat_gun_run_up_down", "Gun, running: aimed up and down (loops)",
          "The same run-and-gun aimed 45 degrees up (frames 1 to 8) and 45 degrees down (9 to 16), each a loop of two strides in eight drawings, the legs traced from every other frame of H6.",
          SIXTEEN, [H1, H2, "A", "Your approved W4", "Your approved H6", "Your approved H30"], frames(
              "TASK: the Cat running with his gun aimed 45 degrees up, then 45 degrees down, three-quarter side view facing right, the whole of him, matching the attached H30 in everything but the aim. Frames 1 to 8 are one loop aimed UP, frames 9 to 16 one loop aimed DOWN. In each, the legs, feet, hips, robe hem and tail are H6's odd frames in turn (H6 frames 1, 3, 5, 7, 9, 11, 13 and 15). " + GUNARM + ", the arm and gun locked on the 45-degree line through the whole loop, the head tipped to follow the aim.",
              [(4, "Up: H6 frame %d's legs; the gun aimed 45 degrees up, steady." % (2 * i - 1)) for i in range(1, 9)]
              + [(4, "Down: H6 frame %d's legs; the gun aimed 45 degrees down, steady." % (2 * i - 1)) for i in range(1, 9)]), ticks=64),
-    card("H32", "armed", "armed", "cat_gun_air", "Gun, in the air: level, up and down",
+    card("H32", "armed", "gunner", "cat_gun_air", "Gun, in the air: level, up and down",
          "Shooting in the air: rising, at the top, falling and falling fast, each aimed level (row 1), 45 degrees up (row 2) and 45 degrees down (row 3). The legs and robe follow the jump H8.",
          TWELVE, [H1, H2, "A", "Your approved W4", "Your approved H8"], frames(
              "TASK: the Cat in the air with his gun, three-quarter side view facing right, the whole of him. Row 1 (frames 1 to 4) aimed level, row 2 (5 to 8) aimed 45 degrees up, row 3 (9 to 12) aimed 45 degrees down. In each row: rising (the legs, robe and tail of H8 frame 5), the top (H8 frame 8), falling (H8 frame 11) and falling fast (H8 frame 12). " + GUNARM + ", locked on the aim in every frame while the body and robe move.",
@@ -863,16 +870,16 @@ CARDS += [
                  "Empty.",
              ]), game="Each scaled to 0.41, like him", model=True),
     card("W4", "weapons", "weapon", "cat_emberlock", "The Emberlock, rebuilt: big and mean",
-         "The gun redrawn to be a real threat: a massive one-handed hand cannon about 60 percent of his height, so it reads from across the room and every shot feels heavy. The whole-body gun cards (H29 to H32) attach it.",
+         "The gun redrawn as a badass, OVERSIZED hand cannon: nearly as long as he is tall, absurdly heavy, and he swings it one-handed anyway. It is the first thing you see on screen. The whole-body gun cards (H29 to H32) attach it.",
          EIGHT, ["A", H1], views(
-             "TASK: the Cat's gun, the Emberlock, rebuilt, one view per cell. It is a MASSIVE one-handed hand cannon, oversized on purpose like a hero's signature weapon: 120 px long from the back of the grip to the muzzle (about 60 percent of his height, as long as from his ear tips to his knees), 44 px tall at the drum, the barrels as thick as his forearm. A chunky, top-heavy, unmistakable silhouette: a heavy revolving drum with six chambers lit white from inside; two stacked square-cut barrels with a slotted muzzle brake at the front; white-lit heat vents along the top of the barrels; a raised rail and sight on top; a big hammer at the back; a thick angled grip wrapped in dark cloth with a brass pommel; worn dark gunmetal (#3A3D44, shadow #24262B) with brass rivets (#B08A4A) and scratches. It looks dangerous, heavy and well used, never like a toy or a small pistol.",
+             "TASK: the Cat's gun, the Emberlock, rebuilt, one view per cell. It is a HUGE, OVERSIZED hand cannon, exaggerated on purpose like the signature weapon of an action-game hero: 180 px long from the back of the grip to the muzzle (90 percent of his height: nearly as long as he is tall), 66 px tall at the drum, the barrels as thick as his thigh, the muzzle as wide as his head is tall from the nose to the chin. It is far too big for him, and that is the point. A chunky, top-heavy, brutal silhouette that reads instantly even at a small size: a heavy revolving drum with six chambers lit white from inside; two stacked square-cut barrels with a slotted muzzle brake at the front; white-lit heat vents along the top of the barrels; a raised rail and sight on top; a big hammer at the back; a thick angled grip wrapped in dark cloth with a brass pommel; worn dark gunmetal (#3A3D44, shadow #24262B) with brass rivets (#B08A4A) and scratches. It looks dangerous, heavy and well used: a cannon with a grip, never a toy, never a normal-sized pistol. Cells 1, 2 and 4 are drawn at this same size, the gun alone in the cell.",
              [
                  "The Emberlock, side view, pointing right, the grip down and to the left. Put a small pure red #FF0000 dot (8 px) where his paw holds the grip and a pure blue #0000FF dot (8 px) 6 px in front of the muzzle.",
                  "The Slaglock: the same gun, its barrels and drum cracked and lit white from inside like cooling metal, the dots as in cell 1.",
-                 "SIZE CHECK: the Cat standing in his stance (as in image A, at his usual 200 px) holding the Emberlock out at arm's length to the right in his far paw, level, his near paw on his hip: the gun's length is about the length of his whole arm from shoulder to paw, and it is the first thing you see.",
+                 "SIZE CHECK: the Cat standing in his stance (as in image A, at his usual 200 px, his feet at the left of the cell so the gun fits) holding the Emberlock out at arm's length to the right in his far paw, level, his near paw clenched at his side: the gun is nearly as long as he is tall and almost as tall at the drum as his head, the first thing you see, and he holds it steady anyway.",
                  "The Emberlock seen three-quarters from the front, pointing toward the viewer and to the right, so its bulk and the drum read.",
                  "Empty.", "Empty.", "Empty.", "Empty.",
-             ]), game="Scaled to 0.41, like him: about 49 px long in the game, against his 82 px"),
+             ]), game="Scaled to 0.41, like him: about 74 px long in the game, against his 82 px"),
 ]
 
 # ---- Effects -----------------------------------------------------------------------------
