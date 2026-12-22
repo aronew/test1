@@ -122,6 +122,9 @@ export const MARKS = {
   perLevel: 1,
   splitPerLevel: 2,
   sliversPerLevel: 2,
+  /** The number shown for a stat with no points in it: the HUD, the cards and the messages count from here (1: a
+   *  fresh hero reads 1 / 1 / 1). Only what is shown; the damage and life above count points from 0. */
+  shownFrom: 1,
   /** This many slivers knit into a Mark. An elite foe and a cursed chest give slivers too. */
   sliversPerMark: 4,
   eliteSlivers: 1,

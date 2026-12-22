@@ -3,7 +3,7 @@
 import type { Player } from '../game/player';
 import { GEAR, gearName } from '../game/gear';
 import { SKILL } from '../game/skills';
-import { STAT, STATS, Stat, hpGain, statMul } from '../game/stats';
+import { STAT, STATS, Stat, hpGain, statMul, statShown } from '../game/stats';
 import { KNACKS } from '../game/perks';
 import { MARKS, META } from '../config';
 import { save } from '../game/save';
@@ -244,7 +244,7 @@ export class Hud {
     // the three stats, and slivers toward the next Mark
     const sk = `${p.stats.ire}|${p.stats.guile}|${p.stats.grit}|${p.slivers}`;
     if (sk !== L.stats) {
-      this.statsEl.innerHTML = STATS.map(s => `<span style="--c:${STAT[s].css}" title="${STAT[s].name}"><i></i>${STAT[s].name} <b>${p.stats[s]}</b></span>`).join('')
+      this.statsEl.innerHTML = STATS.map(s => `<span style="--c:${STAT[s].css}" title="${STAT[s].name}"><i></i>${STAT[s].name} <b>${statShown(p.stats[s])}</b></span>`).join('')
         + (p.slivers > 0 ? `<span class="sl">Slivers <b>${p.slivers}/${MARKS.sliversPerMark}</b></span>` : '');
       if (L.stats) { this.statsEl.classList.remove('bump'); void this.statsEl.offsetWidth; this.statsEl.classList.add('bump'); }
     }
@@ -492,7 +492,7 @@ export class Hud {
       });
       if (s === 'grit') rows.push(`<li>Your slam<b>&times;${statMul(n).toFixed(2)} &rarr; &times;${statMul(n + 1).toFixed(2)}</b></li>`);
       if (!rows.length) rows.push('<li class="none">Nothing you carry follows it yet</li>');
-      return { title: STAT[s].name, css: STAT[s].css, off: '', body: `<div class="pts">${n} &rarr; <b>${n + 1}</b></div>
+      return { title: STAT[s].name, css: STAT[s].css, off: '', body: `<div class="pts">${statShown(n)} &rarr; <b>${statShown(n + 1)}</b></div>
         <p>${STAT[s].blurb}</p>
         <div class="what">+${pct}% damage with</div><ul>${rows.join('')}</ul>
         <div class="life">+${hp} life <span>${p.maxHp} &rarr; ${p.maxHp + hp}</span></div>` };

@@ -13,6 +13,9 @@ export const STAT: Record<Stat, { name: string; color: number; css: string; blur
   grit: { name: 'Grit', color: 0x6fe08a, css: '#7ce896', blurb: 'Shields, slams and staying alive.' },
 };
 
+/** The number shown for `points` in a stat (MARKS.shownFrom for none). */
+export const statShown = (points: number) => points + MARKS.shownFrom;
+
 /** What `points` in a stat multiply the damage of gear that follows it by. */
 export const statMul = (points: number) => Math.pow(MARKS.dmgPerPoint, points);
 /** Life the next point in a stat gives to a hero who already has `have` points in it. */

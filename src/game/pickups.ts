@@ -4,7 +4,7 @@
 import * as Phaser from 'phaser';
 import { BOSS, CELL, DEPTH, LOADOUT, MARKS, META, REST } from '../config';
 import { Rng, TAU, clamp01, hash2, lerp, pick, rnd, rndInt } from '../core/util';
-import { STAT, STATS, Stat } from './stats';
+import { STAT, STATS, Stat, statShown } from './stats';
 import { GEAR, TIER_MULT, gearName, lootIds } from './gear';
 import { KNACKS } from './perks';
 import { save } from './save';
@@ -646,7 +646,7 @@ export class Pickups {
         for (let i = 0; i < 22; i++) fx.ember(px + rnd(-26, 26), py + rnd(-50, 10), rnd(-90, 90), -rnd(60, 240), 1.1, c, 1.6);
         fx.light(px, py, 480, c, 1.2, 0.5);
         w.sfx.play('pickup', 1, 0.8);
-        w.hud.toast(`${STAT[s].name} ${p.stats[s]}. Gear that follows it hits harder, and you have ${hp} more life.`, 3.4);
+        w.hud.toast(`${STAT[s].name} ${statShown(p.stats[s])}. Gear that follows it hits harder, and you have ${hp} more life.`, 3.4);
       });
     } else if (t.kind === 'pedestal' || t.kind === 'loot') {
       if (!t.weapon) return;

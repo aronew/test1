@@ -70,11 +70,12 @@ html, body {
 }
 .flask.empty { background: rgba(10, 12, 16, 0.7); box-shadow: none; border-color: rgba(233, 226, 210, 0.22); }
 .flasks kbd { margin-left: 4px; }
-.stats { display: flex; gap: 14px; padding-left: 4px; font: 500 10px/1 var(--display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+.stats { display: flex; align-items: baseline; gap: 16px; padding-left: 4px; font: 500 10px/1 var(--display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); text-shadow: 0 1px 4px #000, 0 0 2px #000; }
 .stats span { display: inline-flex; align-items: center; gap: 6px; }
 .stats i { width: 7px; height: 7px; background: var(--c); transform: rotate(45deg); box-shadow: 0 0 8px var(--c); }
-.stats b { font: 700 13px/1 var(--display); letter-spacing: 0.02em; color: var(--c, var(--ember-hot)); }
+.stats b { font: 700 20px/1 var(--display); letter-spacing: 0.02em; color: var(--c, var(--ember-hot)); text-shadow: 0 0 10px var(--c, transparent), 0 1px 3px #000; }
 .stats .sl { color: rgba(233, 226, 210, 0.45); }
+.stats .sl b { font-size: 14px; text-shadow: 0 1px 3px #000; }
 .stats.bump { animation: bump 0.3s ease-out; transform-origin: left center; }
 
 kbd {
